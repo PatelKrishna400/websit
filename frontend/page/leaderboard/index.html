@@ -16,6 +16,18 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700;800;900&family=Lilita+One&family=Titan+One&display=swap" rel="stylesheet" />
 
+  <!-- Preload shared 3D Pass chest & sticker sprites once for instant cached rendering -->
+  <link rel="preload" as="image" href="assets/hero-berserker-sticker.png" />
+  <link rel="preload" as="image" href="assets/chest-coins-free.png" />
+  <link rel="preload" as="image" href="assets/chest-coins-pass.png" />
+  <link rel="preload" as="image" href="assets/chest-tickets-free.png" />
+  <link rel="preload" as="image" href="assets/chest-tickets-pass.png" />
+  <link rel="preload" as="image" href="assets/chest-diamonds-free.png" />
+  <link rel="preload" as="image" href="assets/chest-diamonds-pass.png" />
+  <link rel="preload" as="image" href="assets/bag-stars-free.png" />
+  <link rel="preload" as="image" href="assets/bag-stars-pass.png" />
+  <link rel="preload" as="image" href="assets/chest-mega-pass.png" />
+
   <link rel="dns-prefetch" href="//libtl.com" />
   <!-- Rewarded Ads SDK -->
   <script
@@ -83,9 +95,15 @@
       position: relative;
       display: flex !important;
       flex-direction: column !important;
-      padding-bottom: 84px;
+      padding-bottom: 78px;
       box-sizing: border-box;
       overflow-x: clip;
+    }
+
+    .tier-row {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 104px;
+      contain: layout style;
     }
 
     .page-content {
@@ -767,7 +785,7 @@
     <!-- ======================================================================
          1. TOP STICKY ARCADE HUD BAR (Real Coin, Star, Ticket Balances & XP Bar)
          ====================================================================== -->
-    <header id="arcadePassHud" class="sticky top-0 z-40 bg-[#0d101b]/95 backdrop-blur-md border-b-[3px] border-[#07080e] px-2.5 pt-2 pb-2 shadow-lg">
+    <header id="arcadePassHud" class="sticky top-0 z-40 bg-[#0d101b]/[0.98] border-b-[3px] border-[#07080e] px-2.5 pt-2 pb-2 shadow-lg">
       <!-- Row 1: Three Resource Counters + Jump & Home Buttons -->
       <div class="flex items-center justify-between gap-1">
         <div class="flex items-center gap-1.5 flex-wrap">
@@ -874,7 +892,7 @@
           </div>
 
           <h1 class="font-display uppercase leading-[0.95] select-none m-0">
-            <span class="block text-sm sm:text-base text-white text-outline-sm tracking-wider">SEASON 6 • 1–500 LVLS</span>
+            <span class="block text-sm sm:text-base text-white text-outline-sm tracking-wider">SEASON <span id="passHeroSeasonNum">6</span> • 1–500 LVLS</span>
             <span class="block text-[25px] sm:text-[29px] text-[#ffcf24] text-outline-md mt-0.5">LIGHT THE FUSE</span>
           </h1>
         </div>
@@ -886,7 +904,7 @@
       </div>
 
       <!-- Two Glossy 3D Buttons Side-by-Side ('Activate' & 'Preview') -->
-      <div class="relative z-10 grid grid-cols-2 gap-2.5 mt-2.5">
+      <div class="relative z-10 grid grid-cols-2 gap-2 mt-1.5">
         <button type="button" id="btnToggleSeasonPass" onclick="openActivatePassModal()" class="btn-game btn-yellow py-2 px-3 flex items-center justify-center gap-1.5">
           <span id="activate-btn-text" class="text-base sm:text-lg text-white text-outline-sm tracking-wide">Activate (3,000 ⭐)</span>
         </button>
@@ -894,12 +912,23 @@
           <span class="text-base sm:text-lg text-white text-outline-sm tracking-wide">Preview</span>
         </button>
       </div>
+
+      <!-- Level 10+ Completed One-Time Claim All Rewards Banner (Hidden after claimed; second time never shown) -->
+      <div id="passClaimAllBanner" style="display: none;" class="relative z-10 mt-1.5 bg-gradient-to-r from-[#166534] via-[#15803d] to-[#0f766e] border-[2.5px] border-[#090b12] rounded-2xl p-2.5 shadow-[0_4px_0_#090b12] flex items-center justify-between gap-2">
+        <div class="min-w-0 flex-1">
+          <div id="passClaimAllTitle" class="font-display text-sm sm:text-base text-[#fef08a] text-outline-xs leading-tight">🎉 Level 10+ Completed! Claim All Rewards</div>
+          <div id="passClaimAllSummaryText" class="text-[11px] font-bold text-emerald-100 truncate mt-0.5">Collect all unlocked tier rewards into your balance</div>
+        </div>
+        <button type="button" id="btnClaimAllPassRewards" onclick="claimAllLevel10PassRewards()" class="btn-game btn-yellow px-3 py-2 text-xs sm:text-sm text-white text-outline-xs flex-shrink-0 whitespace-nowrap">
+          🎁 Claim All
+        </button>
+      </div>
     </section>
 
     <!-- ======================================================================
          3. STICKY COLUMN HEADERS ('FREE', 'TIER', 'PASS')
          ====================================================================== -->
-    <div id="arcadePassStickyCols" class="sticky top-[86px] z-30 bg-[#131626]/95 backdrop-blur-md border-b-[3px] border-[#090b12] px-3 py-2 shadow-md">
+    <div id="arcadePassStickyCols" class="sticky top-[86px] z-30 bg-[#131626]/[0.98] border-b-[3px] border-[#090b12] px-3 py-1.5 shadow-md">
       <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <div class="flex justify-center">
           <div class="w-full max-w-[130px] bg-gradient-to-b from-[#3ba8ff] to-[#1268d6] border-[2.5px] border-[#090b12] rounded-xl py-1 text-center shadow-[0_3px_0_#090b12]">
@@ -923,7 +952,7 @@
     <!-- ======================================================================
          4. VERTICAL 500-LEVEL COMIC TRACK (Tiers 1 to 500 Generated Dynamically)
          ====================================================================== -->
-    <main class="relative flex-1 comic-track-bg overflow-x-clip pb-24">
+    <main class="relative flex-1 comic-track-bg overflow-x-clip pb-3">
       <div class="absolute inset-0 comic-rays pointer-events-none"></div>
 
       <div id="passTrackWrap" class="relative w-full min-h-[200px]">
@@ -933,7 +962,7 @@
         </div>
 
         <!-- 1 to 500 Tiers Container -->
-        <div id="tiersContainer" class="relative z-20 flex flex-col gap-3.5 px-3 pt-4 pb-6">
+        <div id="tiersContainer" class="relative z-20 flex flex-col gap-1.5 px-3 pt-1.5 pb-2">
           <!-- Rendered by JS: Levels 1 to 500 -->
         </div>
       </div>
@@ -1635,9 +1664,10 @@
 
     try {
       if (!localStorage.getItem("task_pass_zero_v3")) {
-        const curLvl = localStorage.getItem("task_pass_level");
-        if (!curLvl || curLvl === "4" || curLvl === "1") {
+        if (localStorage.getItem("task_pass_level") === null) {
           localStorage.setItem("task_pass_level", "0");
+        }
+        if (localStorage.getItem("task_pass_total_completed") === null) {
           localStorage.setItem("task_pass_total_completed", "0");
         }
         localStorage.setItem("task_pass_zero_v3", "true");
@@ -1645,6 +1675,7 @@
     } catch(e) {}
 
     const state = {
+      seasonId: Math.max(1, parseInt(localStorage.getItem("task_pass_active_season_id") || "6", 10) || 6),
       coins: parseInt(localStorage.getItem("task_game_coins") || localStorage.getItem("user_coins") || "0", 10),
       stars: parseInt(localStorage.getItem("task_game_stars") || localStorage.getItem("user_stars") || "0", 10),
       tickets: parseInt(localStorage.getItem("task_user_tickets") || localStorage.getItem("user_tickets") || localStorage.getItem("task_game_tickets") || "0", 10),
@@ -1652,6 +1683,7 @@
       currentLevel: parseInt(localStorage.getItem("task_pass_level") || "0", 10),
       completedTasks: parseInt(localStorage.getItem("task_pass_total_completed") || "0", 10),
       passActivated: (localStorage.getItem("season_6_pass_activated") === "true"),
+      claimAllUsed: (localStorage.getItem("task_pass_claim_all_used") === "true" && parseInt(localStorage.getItem("task_pass_claim_all_season_id") || "0", 10) === Math.max(1, parseInt(localStorage.getItem("task_pass_active_season_id") || "6", 10) || 6)),
       claimed: {}
     };
 
@@ -1937,6 +1969,248 @@
         if (label) label.textContent = "Activate Pass (3,000 ⭐)";
         if (dot) dot.classList.add("hidden");
       }
+
+      updateClaimAllBanner();
+    }
+
+    function isClaimAllUsedThisSeason() {
+      const seasonStr = String(state.seasonId || 6);
+      const lsUsed = localStorage.getItem("task_pass_claim_all_used") === "true";
+      const lsSeason = localStorage.getItem("task_pass_claim_all_season_id") || seasonStr;
+      return !!(state.claimAllUsed || (lsUsed && String(lsSeason) === seasonStr));
+    }
+
+    function getClaimAllEligibleRewards() {
+      const currentLvl = Math.max(0, Math.min(MAX_TIERS, parseInt(state.currentLevel || "0", 10) || 0));
+      const eligibleKeys = [];
+      const totals = { coins: 0, stars: 0, tickets: 0, diamonds: 0 };
+      let includesFree = false;
+      if (currentLvl < 10 || isClaimAllUsedThisSeason()) {
+        return { eligibleKeys, totals, maxLevel: currentLvl, includesFree };
+      }
+
+      for (let t = 1; t <= currentLvl; t++) {
+        const tierData = getTierReward(t);
+        const freeKey = t + "_free";
+        if (!state.claimed[freeKey] && tierData && tierData.free) {
+          eligibleKeys.push(freeKey);
+          includesFree = true;
+          totals.coins += Number(tierData.free.coins || 0);
+          totals.stars += Number(tierData.free.stars || 0);
+          totals.tickets += Number(tierData.free.tickets || 0);
+          totals.diamonds += Number(tierData.free.diamonds || 0);
+        }
+        const passKey = t + "_pass";
+        if (state.passActivated && !state.claimed[passKey] && tierData && tierData.pass) {
+          eligibleKeys.push(passKey);
+          totals.coins += Number(tierData.pass.coins || 0);
+          totals.stars += Number(tierData.pass.stars || 0);
+          totals.tickets += Number(tierData.pass.tickets || 0);
+          totals.diamonds += Number(tierData.pass.diamonds || 0);
+        }
+      }
+      return { eligibleKeys, totals, maxLevel: currentLvl, includesFree };
+    }
+
+    function updateClaimAllBanner() {
+      const banner = document.getElementById("passClaimAllBanner");
+      if (!banner) return;
+      if (state.currentLevel < 10 || isClaimAllUsedThisSeason()) {
+        banner.style.display = "none";
+        return;
+      }
+      const eligible = getClaimAllEligibleRewards();
+      if (!eligible.eligibleKeys.length) {
+        banner.style.display = "none";
+        return;
+      }
+      const parts = [];
+      if (eligible.totals.coins > 0) parts.push(`${eligible.totals.coins.toLocaleString()} 🪙`);
+      if (eligible.totals.stars > 0) parts.push(`${eligible.totals.stars.toLocaleString()} ⭐`);
+      if (eligible.totals.tickets > 0) parts.push(`${eligible.totals.tickets.toLocaleString()} 🎟️`);
+      if (eligible.totals.diamonds > 0) parts.push(`${eligible.totals.diamonds.toLocaleString()} 💎`);
+
+      const titleEl = document.getElementById("passClaimAllTitle");
+      const summaryEl = document.getElementById("passClaimAllSummaryText");
+      if (titleEl) {
+        titleEl.textContent = `🎉 Level ${eligible.maxLevel} Completed! Claim All (${eligible.eligibleKeys.length})`;
+      }
+      if (summaryEl) {
+        summaryEl.textContent = parts.length > 0 ? `Add ${parts.join(" + ")} to Balance` : "Collect unlocked rewards into your balance";
+      }
+      banner.style.display = "flex";
+    }
+
+    async function claimAllLevel10PassRewards() {
+      if (state.currentLevel < 10) {
+        showToast("🔒 Complete Level 10 first to unlock Claim All!");
+        return false;
+      }
+      if (isClaimAllUsedThisSeason()) {
+        updateClaimAllBanner();
+        showToast("✓ All Level 10+ rewards already claimed for this Pass season!");
+        return false;
+      }
+
+      const eligible = getClaimAllEligibleRewards();
+      if (!eligible.eligibleKeys.length) {
+        state.claimAllUsed = true;
+        localStorage.setItem("task_pass_claim_all_used", "true");
+        localStorage.setItem("task_pass_claim_all_season_id", String(state.seasonId || 6));
+        updateClaimAllBanner();
+        showToast("✓ No remaining rewards to claim!");
+        return false;
+      }
+
+      if (isPassClaimRunning) return false;
+      isPassClaimRunning = true;
+
+      try {
+        if (eligible.includesFree) {
+          const runAd = (typeof window.runRewardedAd === 'function')
+            ? window.runRewardedAd()
+            : (typeof show_11677609 === 'function'
+                ? show_11677609('pop')
+                : (typeof window.show_11677609 === 'function' ? window.show_11677609('pop') : Promise.resolve({ success: true })));
+          const adRes = await Promise.resolve(runAd).catch(() => ({ success: true }));
+          if (adRes && adRes.success === false) {
+            showToast("❌ Watch the ad to claim unlocked Free Pass rewards!");
+            return false;
+          }
+        }
+
+        const nextClaimed = { ...state.claimed };
+        eligible.eligibleKeys.forEach((k) => { nextClaimed[k] = true; });
+        const seasonStr = String(state.seasonId || 6);
+        const claimTs = Date.now();
+        const curAds = parseInt(localStorage.getItem('ads_watched_count') || localStorage.getItem('task_game_ads_watched_count') || '0', 10) || 0;
+        const nextAds = eligible.includesFree ? (curAds + 1) : curAds;
+        const summaryObj = {
+          count: eligible.eligibleKeys.length,
+          maxLevel: eligible.maxLevel,
+          coins: eligible.totals.coins,
+          stars: eligible.totals.stars,
+          tickets: eligible.totals.tickets,
+          diamonds: eligible.totals.diamonds,
+          claimedAt: claimTs
+        };
+
+        let c = parseInt(localStorage.getItem("task_game_coins") || localStorage.getItem("user_coins") || localStorage.getItem("task_game_coins_alt") || "0", 10) || 0;
+        let s = parseInt(localStorage.getItem("task_game_stars") || localStorage.getItem("user_stars") || "0", 10) || 0;
+        let tk = parseInt(localStorage.getItem("task_user_tickets") || localStorage.getItem("user_tickets") || localStorage.getItem("task_game_tickets") || "0", 10) || 0;
+        let dm = parseInt(localStorage.getItem("task_user_diamonds") || localStorage.getItem("user_diamonds") || "0", 10) || 0;
+
+        if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
+          const mut = await window.Firebase.atomicBalanceMutation({
+            deltaCoins: eligible.totals.coins,
+            deltaStars: eligible.totals.stars,
+            deltaTickets: eligible.totals.tickets,
+            deltaDiamonds: eligible.totals.diamonds,
+            extraFields: {
+              passSeasonId: state.seasonId || 6,
+              passLevel: state.currentLevel,
+              passTotalCompleted: state.completedTasks,
+              passActivated: state.passActivated,
+              passClaimed: nextClaimed,
+              passClaimAllUsed: true,
+              passClaimAllSeasonId: state.seasonId || 6,
+              passClaimAllAt: claimTs,
+              passClaimAllSummary: summaryObj,
+              adsWatched: nextAds
+            },
+            reason: `Pass Season ${seasonStr}: Claim All Rewards (Lvls 1-${eligible.maxLevel})`,
+            txId: `pass_claim_all_s${seasonStr}`
+          });
+          if (mut && mut.ok) {
+            c = mut.coins;
+            s = mut.stars;
+            tk = mut.tickets;
+            dm = mut.diamonds !== undefined ? mut.diamonds : dm;
+          } else if (mut && mut.duplicate) {
+            state.claimed = nextClaimed;
+            state.claimAllUsed = true;
+            localStorage.setItem("season_battle_pass_claimed", JSON.stringify(nextClaimed));
+            localStorage.setItem("task_pass_claim_all_used", "true");
+            localStorage.setItem("task_pass_claim_all_season_id", seasonStr);
+            updateClaimAllBanner();
+            renderTiers();
+            showToast("✓ All Pass rewards already claimed! Second claim disabled.");
+            return false;
+          } else {
+            showToast("❌ " + ((mut && mut.error) || "Could not claim all Pass rewards."));
+            return false;
+          }
+        } else {
+          c += eligible.totals.coins;
+          s += eligible.totals.stars;
+          tk += eligible.totals.tickets;
+          dm += eligible.totals.diamonds;
+          localStorage.setItem("task_game_coins", String(c));
+          localStorage.setItem("user_coins", String(c));
+          localStorage.setItem("task_game_coins_alt", String(c));
+          localStorage.setItem("task_game_stars", String(s));
+          localStorage.setItem("user_stars", String(s));
+          localStorage.setItem("task_user_tickets", String(tk));
+          localStorage.setItem("user_tickets", String(tk));
+          localStorage.setItem("task_game_tickets", String(tk));
+          localStorage.setItem("task_user_diamonds", String(dm));
+          localStorage.setItem("user_diamonds", String(dm));
+        }
+
+        if (eligible.includesFree) {
+          localStorage.setItem('ads_watched_count', String(nextAds));
+          localStorage.setItem('task_game_ads_watched_count', String(nextAds));
+        }
+
+        state.claimed = nextClaimed;
+        state.claimAllUsed = true;
+        state.coins = c;
+        state.stars = s;
+        state.tickets = tk;
+        state.diamonds = dm;
+
+        localStorage.setItem("season_battle_pass_claimed", JSON.stringify(nextClaimed));
+        localStorage.setItem("task_pass_claim_all_used", "true");
+        localStorage.setItem("task_pass_claim_all_season_id", seasonStr);
+        localStorage.setItem("task_pass_claim_all_at", String(claimTs));
+        localStorage.setItem("task_pass_claim_all_summary", JSON.stringify(summaryObj));
+        localStorage.setItem("task_pass_active_season_id", seasonStr);
+        localStorage.setItem("tap_empire_local_mutation_at", String(claimTs));
+
+        if (window.Firebase && typeof window.Firebase.savePlayerPassDataToFirebase === 'function') {
+          await window.Firebase.savePlayerPassDataToFirebase().catch(() => {});
+        }
+        if (typeof window.saveCurrentProfileToFirestore === 'function') {
+          try { await Promise.race([Promise.resolve(window.saveCurrentProfileToFirestore()), new Promise(r => setTimeout(r, 2000))]); } catch (e) {}
+        }
+
+        if (typeof window.updateAllDomBalances === 'function') {
+          window.updateAllDomBalances(c, s, tk, dm);
+        }
+        if (typeof spawnConfetti === 'function') spawnConfetti();
+        updateHUD();
+        updateClaimAllBanner();
+        renderTiers();
+
+        try {
+          new BroadcastChannel('nova_task_sync').postMessage({
+            type: 'BALANCES_UPDATED',
+            coins: c, stars: s, tickets: tk, diamonds: dm,
+            timestamp: Date.now()
+          });
+        } catch (e) {}
+        window.dispatchEvent(new CustomEvent('balance:changed', { detail: { coins: c, stars: s, tickets: tk, diamonds: dm } }));
+
+        const wonParts = [];
+        if (eligible.totals.coins > 0) wonParts.push(`+${eligible.totals.coins.toLocaleString()} 🪙`);
+        if (eligible.totals.stars > 0) wonParts.push(`+${eligible.totals.stars.toLocaleString()} ⭐`);
+        if (eligible.totals.tickets > 0) wonParts.push(`+${eligible.totals.tickets.toLocaleString()} 🎟️`);
+        if (eligible.totals.diamonds > 0) wonParts.push(`+${eligible.totals.diamonds.toLocaleString()} 💎`);
+        showToast(`🎉 Claimed All (${eligible.eligibleKeys.length}): ${wonParts.join(" ")}`);
+        return true;
+      } finally {
+        isPassClaimRunning = false;
+      }
     }
 
     const PASS_STAR_PRICE = 3000;
@@ -2007,11 +2281,16 @@
         }
 
         let newStars = currentStars - PASS_STAR_PRICE;
+        const activeSeasonId = Math.max(1, parseInt(state.seasonId || localStorage.getItem("task_pass_active_season_id") || "6", 10) || 6);
         if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
           const mut = await window.Firebase.atomicBalanceMutation({
             deltaStars: -PASS_STAR_PRICE,
-            reason: 'Activated Season Battle Pass',
-            txId: `season_pass_activate_${Date.now()}`
+            extraFields: {
+              passSeasonId: activeSeasonId,
+              passActivated: true
+            },
+            reason: `Activated Season ${activeSeasonId} Battle Pass`,
+            txId: `season_pass_activate_s${activeSeasonId}`
           });
           if (!mut.ok) {
             closeActivatePassModal();
@@ -2030,8 +2309,11 @@
         state.stars = newStars;
         state.passActivated = true;
         localStorage.setItem("season_6_pass_activated", "true");
+        if (window.Firebase && typeof window.Firebase.savePlayerPassDataToFirebase === 'function') {
+          await window.Firebase.savePlayerPassDataToFirebase().catch(() => {});
+        }
         if (typeof window.saveCurrentProfileToFirestore === 'function') {
-          try { window.saveCurrentProfileToFirestore(); } catch(e) {}
+          try { await Promise.race([Promise.resolve(window.saveCurrentProfileToFirestore()), new Promise(r => setTimeout(r, 2000))]); } catch(e) {}
         }
 
         closeActivatePassModal();
@@ -2221,6 +2503,29 @@
       openActivatePassModal();
     }
 
+    // Warm-decode all 9 shared Pass chest PNG sprites once so 1..500 tiers render instantaneously on fast scroll
+    const PASS_SPRITE_URLS = [
+      'assets/chest-coins-free.png',
+      'assets/chest-coins-pass.png',
+      'assets/chest-tickets-free.png',
+      'assets/chest-tickets-pass.png',
+      'assets/chest-diamonds-free.png',
+      'assets/chest-diamonds-pass.png',
+      'assets/bag-stars-free.png',
+      'assets/bag-stars-pass.png',
+      'assets/chest-mega-pass.png'
+    ];
+    try {
+      if (typeof Image === 'function') {
+        PASS_SPRITE_URLS.forEach((url) => {
+          const img = new Image();
+          img.decoding = 'async';
+          img.src = url;
+          if (typeof img.decode === 'function') img.decode().catch(() => {});
+        });
+      }
+    } catch (e) {}
+
     function getPassRewardSvg(track, reward, tier) {
       let src = 'assets/chest-coins-free.png';
       let alt = 'Coins Chest';
@@ -2242,8 +2547,7 @@
         src = track === 'pass' ? 'assets/chest-coins-pass.png' : 'assets/chest-coins-free.png';
         alt = track === 'pass' ? 'Royal Coins Chest' : 'Wooden Coins Chest';
       }
-      const loadingAttr = tier > 12 ? 'loading="lazy"' : 'loading="eager"';
-      return `<img src="${src}" alt="${alt}" ${loadingAttr} decoding="async" class="w-16 h-16 sm:w-20 sm:h-20 object-contain drop-shadow-[0_4px_6px_rgba(0,0,0,0.45)] pointer-events-none select-none" style="background: transparent; border: none; border-radius: 0; box-shadow: none;" />`;
+      return `<img src="${src}" alt="${alt}" width="64" height="64" loading="eager" decoding="async" class="w-14 h-14 sm:w-16 sm:h-16 object-contain pointer-events-none select-none" style="background: transparent; border: none; border-radius: 0;" />`;
     }
 
     function renderTiers() {
@@ -2275,40 +2579,38 @@
         const freeAmt = (data.free.coins || data.free.stars || data.free.tickets || data.free.diamonds || 0).toLocaleString();
         const freeUnit = data.free.type === 'stars' ? '⭐' : (data.free.type === 'diamonds' ? '💎' : (data.free.type === 'tickets' ? '🎟️' : '🪙'));
         const freeActionBadge = freeClaimed
-          ? `<div class="absolute -top-2 -right-2 w-7 h-7 z-20 drop-shadow">${checkSvg}</div>`
+          ? `<div class="absolute -top-2 -right-2 w-7 h-7 z-20">${checkSvg}</div>`
           : (reached
-              ? `<span class="absolute top-1.5 left-1.5 z-20 px-1.5 py-0.5 rounded-md bg-[#10b981] border border-[#11131e] font-ui font-extrabold text-[9px] text-white">Watch Ad 📺</span>`
-              : `<span class="absolute top-1.5 left-1.5 z-20 px-1.5 py-0.5 rounded-md bg-[#0f172a]/85 border border-[#11131e] font-ui font-bold text-[9px] text-slate-300">🔒 Lvl ${t}</span>`);
+              ? `<span class="absolute top-1 left-1 z-20 px-1.5 py-0.5 rounded-md bg-[#10b981] border border-[#11131e] font-ui font-extrabold text-[9px] text-white">Watch Ad 📺</span>`
+              : `<span class="absolute top-1 left-1 z-20 px-1.5 py-0.5 rounded-md bg-[#0f172a]/90 border border-[#11131e] font-ui font-bold text-[9px] text-slate-300">🔒 Lvl ${t}</span>`);
 
         const passAmt = (data.pass.coins || data.pass.stars || data.pass.tickets || data.pass.diamonds || 0).toLocaleString();
         const passUnit = data.pass.type === 'stars' ? '⭐' : (data.pass.type === 'diamonds' ? '💎' : (data.pass.type === 'tickets' ? '🎟️' : '🪙'));
         const passTopBadge = passClaimed
-          ? `<div class="absolute -top-2 -right-2 w-7 h-7 z-20 drop-shadow">${checkSvg}</div>`
-          : `<div class="padlock-badge ${state.passActivated ? 'padlock-unlocked' : ''} absolute -top-2.5 -right-2 w-7 h-8 z-20 drop-shadow">${lockSvg}</div>`;
+          ? `<div class="absolute -top-2 -right-2 w-7 h-7 z-20">${checkSvg}</div>`
+          : `<div class="padlock-badge ${state.passActivated ? 'padlock-unlocked' : ''} absolute -top-2 -right-2 w-6 h-7 z-20">${lockSvg}</div>`;
         const passClaimGlow = (reached && state.passActivated && !passClaimed) ? " card-claimable" : "";
         const passActionBadge = (!passClaimed && reached && state.passActivated)
-          ? `<span class="absolute top-1.5 left-1.5 z-20 px-1.5 py-0.5 rounded-md bg-[#22c55e] border border-[#11131e] font-ui font-extrabold text-[9px] text-white">Claim!</span>`
+          ? `<span class="absolute top-1 left-1 z-20 px-1.5 py-0.5 rounded-md bg-[#22c55e] border border-[#11131e] font-ui font-extrabold text-[9px] text-white">Claim!</span>`
           : "";
 
         html += `
-          <div class="tier-row grid grid-cols-[1fr_auto_1fr] items-center gap-2.5${isCurrent ? ' current' : ''}" id="tier-row-${t}" data-tier="${t}" data-reached="${reached}">
-            <div onclick="handleCardClick(${t}, 'free')" class="reward-card card-free h-32 sm:h-36 p-2 flex flex-col items-center justify-center relative" title="Tier ${t} Free: ${data.free.title}">
-              <div class="card-gleam"></div>
+          <div class="tier-row grid grid-cols-[1fr_auto_1fr] items-center gap-2${isCurrent ? ' current' : ''}" id="tier-row-${t}" data-tier="${t}" data-reached="${reached}">
+            <div onclick="handleCardClick(${t}, 'free')" class="reward-card card-free h-24 sm:h-28 p-1.5 flex flex-col items-center justify-center relative" title="Tier ${t} Free: ${data.free.title}">
               ${freeActionBadge}
               ${getPassRewardSvg('free', data.free, t)}
-              <span class="font-display text-lg text-white text-outline-sm leading-none mt-0.5">+${freeAmt} ${freeUnit}</span>
+              <span class="font-display text-base sm:text-lg text-white text-outline-sm leading-none mt-0.5">+${freeAmt} ${freeUnit}</span>
             </div>
 
-            <div class="tier-badge relative z-20 w-11 h-10 ${badgeBg} border-[3px] border-[#11131e] rounded-xl flex items-center justify-center shadow-[0_3px_0_#11131e]" id="badge-${t}">
-              <span class="font-display text-lg text-white text-outline-sm">${t}</span>
+            <div class="tier-badge relative z-20 w-10 h-9 ${badgeBg} border-[3px] border-[#11131e] rounded-xl flex items-center justify-center shadow-[0_3px_0_#11131e]" id="badge-${t}">
+              <span class="font-display text-base sm:text-lg text-white text-outline-sm">${t}</span>
             </div>
 
-            <div id="pass-card-${t}" onclick="handleCardClick(${t}, 'pass')" class="reward-card card-pass${passClaimGlow} h-32 sm:h-36 p-2 flex flex-col items-center justify-center relative" title="Tier ${t} Pass: ${data.pass.title}">
-              <div class="card-gleam"></div>
+            <div id="pass-card-${t}" onclick="handleCardClick(${t}, 'pass')" class="reward-card card-pass${passClaimGlow} h-24 sm:h-28 p-1.5 flex flex-col items-center justify-center relative" title="Tier ${t} Pass: ${data.pass.title}">
               ${passTopBadge}
               ${passActionBadge}
               ${getPassRewardSvg('pass', data.pass, t)}
-              <span class="font-display text-lg text-white text-outline-sm leading-none mt-0.5">+${passAmt} ${passUnit}</span>
+              <span class="font-display text-base sm:text-lg text-white text-outline-sm leading-none mt-0.5">+${passAmt} ${passUnit}</span>
             </div>
           </div>
         `;
@@ -2394,19 +2696,22 @@
         let dm = parseInt(localStorage.getItem("task_user_diamonds") || localStorage.getItem("user_diamonds") || "0", 10) || 0;
 
         if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
+          const curSeasonId = Math.max(1, parseInt(state.seasonId || localStorage.getItem("task_pass_active_season_id") || "6", 10) || 6);
           const mut = await window.Firebase.atomicBalanceMutation({
             deltaCoins: reward.coins || 0,
             deltaStars: reward.stars || 0,
             deltaTickets: reward.tickets || 0,
             deltaDiamonds: reward.diamonds || 0,
             extraFields: {
+              passSeasonId: curSeasonId,
               passClaimed: nextClaimed,
               passLevel: state.currentLevel,
               passTotalCompleted: state.completedTasks,
+              passActivated: state.passActivated,
               adsWatched: nextAds
             },
-            reason: `Pass Tier ${tier} (${track})`,
-            txId: `pass_claim_${tier}_${track}`
+            reason: `Pass S${curSeasonId} Tier ${tier} (${track})`,
+            txId: `pass_claim_s${curSeasonId}_${tier}_${track}`
           });
           if (mut && mut.ok) {
             c = mut.coins;
@@ -2465,6 +2770,9 @@
         state.stars = s;
         state.tickets = tk;
         state.diamonds = dm;
+        if (window.Firebase && typeof window.Firebase.savePlayerPassDataToFirebase === 'function') {
+          await window.Firebase.savePlayerPassDataToFirebase().catch(() => {});
+        }
         if (typeof window.saveCurrentProfileToFirestore === 'function') {
           try {
             await Promise.race([Promise.resolve(window.saveCurrentProfileToFirestore()), new Promise(r => setTimeout(r, 2000))]);
@@ -2475,6 +2783,7 @@
         }
 
         updateHUD();
+        updateClaimAllBanner();
         renderTiers();
         renderHorizontalLevelTrack();
         showToast("🎉 Claimed " + reward.title + "!");
@@ -2634,24 +2943,35 @@
       try {
         const rawCfg = localStorage.getItem("task_pass_config");
         if (rawCfg) passConfig = JSON.parse(rawCfg);
+        state.seasonId = Math.max(1, parseInt(localStorage.getItem("task_pass_active_season_id") || "6", 10) || 6);
         state.currentLevel = parseInt(localStorage.getItem("task_pass_level") || "0", 10);
         state.completedTasks = parseInt(localStorage.getItem("task_pass_total_completed") || "0", 10);
         state.passActivated = (localStorage.getItem("season_6_pass_activated") === "true");
+        state.claimAllUsed = (localStorage.getItem("task_pass_claim_all_used") === "true" && parseInt(localStorage.getItem("task_pass_claim_all_season_id") || "0", 10) === state.seasonId);
         const rawClaimed = localStorage.getItem("season_battle_pass_claimed");
-        if (rawClaimed) state.claimed = JSON.parse(rawClaimed) || {};
+        state.claimed = rawClaimed ? (JSON.parse(rawClaimed) || {}) : {};
+        const seasonNumEl = document.getElementById("passHeroSeasonNum");
+        if (seasonNumEl) seasonNumEl.textContent = String(state.seasonId);
       } catch(e) {}
       updateHUD();
       if (typeof updateTaskPassUI === "function") updateTaskPassUI();
       updateTaskPassWidget();
+      updateClaimAllBanner();
       renderTiers();
     }
 
     window.addEventListener("balance:synced", syncPassStateFromStorage);
     window.addEventListener("profile:cloudSynced", syncPassStateFromStorage);
+    window.addEventListener("pass:restarted", () => {
+      syncPassStateFromStorage();
+      updatePassHeroSeasonTimer();
+      if (typeof window.scrollTo === "function") window.scrollTo(0, 0);
+      showToast(`🔄 New Pass Event Season ${state.seasonId} started automatically by Timer!`);
+    });
 
-    // Real-Time Cross-Window Synchronization (Admin Pass Edits)
+    // Real-Time Cross-Window Synchronization (Admin Pass Edits & Timer Rollover)
     window.addEventListener("storage", (e) => {
-      if (e.key === "task_pass_config" || e.key === "season_6_pass_activated" || e.key === "season_battle_pass_claimed" || e.key === "task_pass_level" || e.key === "task_pass_total_completed") {
+      if (["task_pass_config", "season_6_pass_activated", "season_battle_pass_claimed", "task_pass_level", "task_pass_total_completed", "task_pass_active_season_id", "task_pass_claim_all_used", "task_pass_claim_all_season_id"].includes(e.key)) {
         syncPassStateFromStorage();
       }
     });
@@ -2669,18 +2989,12 @@
           }
           updatePassHeroSeasonTimer();
         }
+        if (msg && msg.data && msg.data.type === "PASS_EVENT_RESTARTED") {
+          syncPassStateFromStorage();
+          updatePassHeroSeasonTimer();
+        }
         if (msg && msg.data && (msg.data.type === "SETTINGS_UPDATED" || msg.data.type === "PASS_ACTIVATED" || msg.data.type === "PASS_CONFIG_UPDATED" || msg.data.type === "TASKS_RESTORED" || msg.data.type === "TASKS_UPDATED" || msg.data.type === "TASK_COMPLETED" || msg.data.type === "BALANCES_UPDATED")) {
-          try {
-            if (typeof syncTaskPassFromCompletedTasks === 'function') syncTaskPassFromCompletedTasks();
-            const rawCfg = localStorage.getItem("task_pass_config");
-            if (rawCfg) passConfig = JSON.parse(rawCfg);
-            state.currentLevel = parseInt(localStorage.getItem("task_pass_level") || "0", 10);
-            state.completedTasks = parseInt(localStorage.getItem("task_pass_total_completed") || "0", 10);
-            state.passActivated = (localStorage.getItem("season_6_pass_activated") === "true");
-          } catch(e) {}
-          updateHUD();
-          updateTaskPassWidget();
-          renderTiers();
+          syncPassStateFromStorage();
           updatePassHeroSeasonTimer();
         }
       };
@@ -2695,27 +3009,39 @@
       return `${d}d ${h.toString().padStart(2, '0')}h ${m.toString().padStart(2, '0')}m ${s.toString().padStart(2, '0')}s`;
     }
 
+    let _heroRolloverChecking = false;
     function updatePassHeroSeasonTimer() {
       const el = document.getElementById("passHeroSeasonCountdown");
       if (!el) return;
-      const appCfg = (window.TapEmpireUtils && typeof window.TapEmpireUtils.getAppSettings === 'function')
-        ? window.TapEmpireUtils.getAppSettings()
+      const now = Date.now();
+      const evt = (window.TapEmpireUtils && typeof window.TapEmpireUtils.getPassEventState === 'function')
+        ? window.TapEmpireUtils.getPassEventState(now)
         : null;
-      let startTime = parseInt(localStorage.getItem('season_pass_start_timestamp') || '0', 10) || 0;
-      if (!startTime && appCfg && appCfg.seasonPass && appCfg.seasonPass.startTime > 0) {
-        startTime = Number(appCfg.seasonPass.startTime) || 0;
+
+      let startTime = evt ? evt.startTime : (parseInt(localStorage.getItem('season_pass_start_timestamp') || '0', 10) || 0);
+      let endTime = evt ? evt.endTime : (parseInt(localStorage.getItem('season_pass_end_timestamp') || '0', 10) || 0);
+      if (!endTime || isNaN(endTime)) {
+        endTime = now + 21 * 86400000;
+        localStorage.setItem('season_pass_end_timestamp', endTime.toString());
       }
-      let endTime = parseInt(localStorage.getItem('season_pass_end_timestamp') || '0', 10) || 0;
-      if ((!endTime || endTime <= 0) && appCfg && appCfg.seasonPass && appCfg.seasonPass.endTime > 0) {
-        endTime = Number(appCfg.seasonPass.endTime) || 0;
-      }
-      if (!endTime || isNaN(endTime) || endTime <= Date.now()) {
-        if (!endTime || isNaN(endTime)) {
-          endTime = Date.now() + 21 * 86400000;
-          localStorage.setItem('season_pass_end_timestamp', endTime.toString());
+
+      const seasonNum = evt ? evt.seasonNumber : Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6);
+      const seasonNumEl = document.getElementById("passHeroSeasonNum");
+      if (seasonNumEl) seasonNumEl.textContent = String(seasonNum);
+
+      // Timer-Only Automatic Restart (without admin permission) when endTime expires
+      const rawStoredEnd = parseInt(localStorage.getItem('season_pass_end_timestamp') || '0', 10) || 0;
+      if (((evt && evt.restartedByTimer) || (rawStoredEnd > 0 && now >= rawStoredEnd)) && !_heroRolloverChecking) {
+        const rolloverFn = (window.Firebase && window.Firebase.checkAndRolloverPassEventByTimer) || (window.TapEmpireUtils && window.TapEmpireUtils.checkAndRolloverPassEventByTimer);
+        if (typeof rolloverFn === 'function') {
+          _heroRolloverChecking = true;
+          Promise.resolve(rolloverFn(now)).catch(() => {}).finally(() => {
+            _heroRolloverChecking = false;
+            syncPassStateFromStorage();
+          });
         }
       }
-      const now = Date.now();
+
       if (startTime > now) {
         el.style.color = "#fde047";
         el.textContent = `🚀 Coming Soon: ${formatSeasonDuration(startTime - now)}`;
@@ -2723,12 +3049,12 @@
       }
       const diff = endTime - now;
       if (diff <= 0) {
-        el.style.color = "#f87171";
-        el.textContent = "⏱️ Season Ended";
+        el.style.color = "#fde047";
+        el.textContent = "🔄 Restarting Pass Event...";
         return;
       }
       el.style.color = "#38bdf8";
-      el.textContent = `⏱️ Season Ends: ${formatSeasonDuration(diff)}`;
+      el.textContent = `⏱️ Season ${seasonNum} Ends: ${formatSeasonDuration(diff)}`;
     }
     window.addEventListener("settings:changed", updatePassHeroSeasonTimer);
     setInterval(updatePassHeroSeasonTimer, 1000);
@@ -2754,6 +3080,11 @@
     window.toggleActivatePass = toggleActivatePass;
     window.updateTaskPassWidget = updateTaskPassWidget;
     window.getLevelReward = getLevelReward;
+    window.claimAllLevel10PassRewards = claimAllLevel10PassRewards;
+    window.updateClaimAllBanner = updateClaimAllBanner;
+    window.getClaimAllEligibleRewards = getClaimAllEligibleRewards;
+    window.syncPassStateFromStorage = syncPassStateFromStorage;
+    window.updatePassHeroSeasonTimer = updatePassHeroSeasonTimer;
   </script>
   <script src="../../task-engine.js"></script>
   <script src="script.js"></script>

@@ -47,10 +47,17 @@
       }
     },
 
+    "pass_events": {
+      ".read": true,
+      "$eventId": {
+        ".write": "auth != null && ((root.child('system/admin_lock/active').val() === true && root.child('system/admin_lock/holderAuthUid').val() === auth.uid) || !data.exists() || (data.hasChild('endTime') && now >= data.child('endTime').val() && newData.child('seasonNumber').isNumber() && newData.child('seasonNumber').val() > data.child('seasonNumber').val() && newData.child('endTime').isNumber() && newData.child('endTime').val() > data.child('endTime').val()))"
+      }
+    },
+
     "players_data": {
       "$uid": {
-        ".read": "auth != null && ($uid === auth.uid || root.child('system/admin_lock/holderAuthUid').val() === auth.uid)",
-        ".write": "auth != null && ((root.child('system/admin_lock/active').val() === true && root.child('system/admin_lock/holderAuthUid').val() === auth.uid) || $uid === auth.uid || !data.exists())"
+        ".read": "auth != null && ($uid === auth.uid || data.child('ownerAuthUid').val() === auth.uid || root.child('system/admin_lock/holderAuthUid').val() === auth.uid)",
+        ".write": "auth != null && ((root.child('system/admin_lock/active').val() === true && root.child('system/admin_lock/holderAuthUid').val() === auth.uid) || $uid === auth.uid || !data.exists() || data.child('ownerAuthUid').val() === auth.uid)"
       }
     },
 

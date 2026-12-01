@@ -28,6 +28,7 @@
 
   const STREAK_COUNT_KEY = 'task_daily_streak_count';
   const STREAK_LAST_DATE_KEY = 'task_daily_streak_last_date';
+  const STREAK_PENALTY_KEY = 'task_daily_streak_penalty_date';
   const USER_TICKETS_KEY = 'task_user_tickets';
   const USER_COINS_KEY = 'task_game_coins';
   const USER_COINS_ALT_KEY = 'user_coins';

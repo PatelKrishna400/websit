@@ -309,6 +309,7 @@ function renderWalletUltraMilestones() {
   const w = getWalletSettings();
   const list = Array.isArray(w.ultraMilestones) ? w.ultraMilestones.filter(m => m && m.enabled !== false) : [];
   if (list.length === 0) {
+    container.dataset.lastRenderedHtml = '';
     container.innerHTML = `<div style="padding:1rem;text-align:center;color:#94a3b8;font-size:0.8rem;">No offers configured in Admin Panel yet.</div>`;
     return;
   }
@@ -316,7 +317,7 @@ function renderWalletUltraMilestones() {
   const credits = getUltraCredits();
   const currentStars = parseInt(localStorage.getItem('task_game_stars') || '0', 10) || 0;
 
-  container.innerHTML = list.map(m => {
+  const nextHtml = list.map(m => {
     const id = String(m.id || `ultra_ms_${m.requiredUltraTasks}`);
     const req = Math.max(1, parseInt(m.requiredUltraTasks || 20, 10) || 20);
     const deduct = Math.max(0, parseInt(m.deductUltraTasks !== undefined ? m.deductUltraTasks : req, 10) || 0);
@@ -333,7 +334,7 @@ function renderWalletUltraMilestones() {
     return `
       <div class="giftcard-card" data-milestone-id="${escapeHtml(id)}" style="border-color: ${canUnlock ? 'rgba(52, 211, 153, 0.55)' : 'rgba(250, 204, 21, 0.45)'}; box-shadow: 0 4px 16px rgba(250, 204, 21, 0.12);">
         <div class="giftcard-media">
-          <img src="${imgPath}" alt="${safeTitle}" class="giftcard-img" loading="lazy" decoding="async" />
+          <img src="${imgPath}" alt="${safeTitle}" class="giftcard-img" loading="eager" decoding="sync" />
         </div>
         <div class="giftcard-content">
           <div class="giftcard-meta">
@@ -365,6 +366,10 @@ function renderWalletUltraMilestones() {
       </div>
     `;
   }).join('');
+  if (container.dataset.lastRenderedHtml !== nextHtml) {
+    container.dataset.lastRenderedHtml = nextHtml;
+    container.innerHTML = nextHtml;
+  }
 }
 
 function openConfiguredOneTimeOffer() {

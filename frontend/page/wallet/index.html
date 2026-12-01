@@ -63,7 +63,7 @@
       </div>
 
       <!-- Wallet Vouchers Mode Switcher Tabs (Standard Vouchers / Time Offer) -->
-      <div class="wallet-nav-switcher" style="display: flex; gap: 6px; margin-bottom: 0.45rem;">
+      <div class="wallet-nav-switcher" style="display: flex; gap: 6px; margin-bottom: 0;">
         <button type="button" class="wallet-switcher-tab active" id="tabWalletStandard" onclick="switchWalletTab('standard')" style="flex: 1; padding: 0.48rem 0.75rem; border-radius: 10px; font-size: 0.78rem; font-weight: 800; border: 1.5px solid rgba(56, 189, 248, 0.35); background: linear-gradient(135deg, #0b1536 0%, #060e24 100%); color: #ffffff; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s ease;">
           <img src="../../assets/stickers/sticker-gift.png" alt="" class="ui-3d-sticker-sm" />
           <span>Vouchers &amp; Milestones</span>
@@ -76,7 +76,7 @@
       </div>
 
       <!-- Wallet-Only Ultra Task Credits Strip (Independent of Pass Page) -->
-      <div id="walletUltraCreditsStrip" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0.55rem 0.8rem;border-radius:12px;background:linear-gradient(135deg,rgba(66,32,6,0.75),rgba(15,23,42,0.92));border:1.5px solid rgba(250,204,21,0.45);margin-bottom:0.25rem;flex-wrap:wrap;">
+      <div id="walletUltraCreditsStrip" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0.5rem 0.78rem;border-radius:12px;background:linear-gradient(135deg,rgba(66,32,6,0.75),rgba(15,23,42,0.92));border:1.5px solid rgba(250,204,21,0.45);margin-bottom:0;flex-wrap:wrap;">
         <div style="font-size:0.78rem;font-weight:900;color:#fde047;display:flex;align-items:center;gap:6px;">
           <img src="../../assets/stickers/sticker-bolt.png" alt="" class="ui-3d-sticker-sm" />
           <span>Available Ultra Credits:</span>
@@ -91,7 +91,7 @@
       <div class="giftcard-list" id="walletViewStandard">
 
         <!-- Dynamic Gift Cards & Ultra Milestone Offers (Single unified non-duplicated list) -->
-        <div id="walletUltraMilestonesContainer" style="display:flex;flex-direction:column;gap:0.6rem;"></div>
+        <div id="walletUltraMilestonesContainer" style="display:flex;flex-direction:column;gap:0.38rem;"></div>
 
       </div>
 
@@ -100,7 +100,7 @@
         <div id="walletOneTimeOfferContainer">
           <div class="giftcard-card" id="cardOption50" style="border-color: rgba(244, 63, 94, 0.55); box-shadow: 0 0 25px rgba(244, 63, 94, 0.2);">
             <div class="giftcard-media">
-              <img src="assets/amazon_50.jpg" alt="₹50 Amazon Shopping Voucher" class="giftcard-img" loading="lazy" decoding="async" />
+              <img src="assets/amazon_50.jpg" alt="₹50 Amazon Shopping Voucher" class="giftcard-img" loading="eager" decoding="sync" />
             </div>
             <div class="giftcard-content">
               <div class="giftcard-meta">

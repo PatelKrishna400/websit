@@ -6021,6 +6021,10 @@ function renderAdminPassPanel() {
 }
 
 function getStoredSeasonPassEndTime() {
+  if (window.TapEmpireUtils && typeof window.TapEmpireUtils.getPassEventState === 'function') {
+    const resolved = window.TapEmpireUtils.getPassEventState();
+    if (resolved && resolved.endTime > 0) return resolved.endTime;
+  }
   const stored = localStorage.getItem('season_pass_end_timestamp');
   if (stored) {
     const val = parseInt(stored, 10);
@@ -6112,10 +6116,31 @@ async function saveAdminSeasonTimer() {
 
   localStorage.setItem('season_pass_end_timestamp', targetTimestamp.toString());
 
+  const existingPassEvt = (window.TapEmpireUtils && typeof window.TapEmpireUtils.getPassEventState === 'function')
+    ? window.TapEmpireUtils.getPassEventState()
+    : null;
+  const seasonNum = Math.max(1, Number((existingPassEvt && existingPassEvt.seasonNumber) || 6) || 6);
+  const effectiveStart = startTimestamp > Date.now() ? startTimestamp : Date.now();
+  const cycleDurationMs = Math.max(60000, targetTimestamp - effectiveStart);
+
   if (window.TapEmpireUtils && typeof window.TapEmpireUtils.saveAppSettingsToCloud === 'function') {
     await window.TapEmpireUtils.saveAppSettingsToCloud({
-      seasonPass: { startTime: startTimestamp, endTime: targetTimestamp }
+      seasonPass: {
+        seasonNumber: seasonNum,
+        startTime: startTimestamp,
+        endTime: targetTimestamp,
+        cycleDurationMs
+      }
     }).catch(() => {});
+  }
+  if (window.TapEmpireUtils && typeof window.TapEmpireUtils.savePassEventToCloud === 'function') {
+    await window.TapEmpireUtils.savePassEventToCloud({
+      seasonNumber: seasonNum,
+      startTime: startTimestamp,
+      endTime: targetTimestamp,
+      cycleDurationMs,
+      lastRestartReason: 'admin_timer'
+    }, { isTimerRollover: false }).catch(() => {});
   }
 
   try {

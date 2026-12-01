@@ -1183,6 +1183,9 @@
       const pendingMap = getPendingPrizesMap();
       pendingMap[taskId] = Date.now();
       savePendingPrizesMap(pendingMap);
+      if (!wasOpenedInQuota) {
+        recordCategoryTaskOpened(cat, taskId);
+      }
 
       closeVerifyModal();
       refreshAllTaskViews();
@@ -1575,10 +1578,17 @@
         balCh.close();
       }
     } catch (e) {}
+    const jobs = [];
     if (typeof window.saveCurrentProfileToFirestore === 'function') {
+      jobs.push(Promise.resolve(window.saveCurrentProfileToFirestore()));
+    }
+    if (window.Firebase && typeof window.Firebase.savePlayerPassDataToFirebase === 'function') {
+      jobs.push(Promise.resolve(window.Firebase.savePlayerPassDataToFirebase()));
+    }
+    if (jobs.length > 0) {
       try {
         return Promise.race([
-          Promise.resolve(window.saveCurrentProfileToFirestore()),
+          Promise.allSettled(jobs).then(() => true),
           new Promise(r => setTimeout(r, 2000))
         ]).catch(() => false);
       } catch (e) {}
@@ -1641,8 +1651,8 @@
     const theme = getCategoryTheme(limitInfo.cat);
     const label = labelOverride || `${meta.title} Progress`;
     return `
-      <div class="tap-progress-card" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.8rem 0.95rem;margin-bottom:0.85rem;box-shadow:${theme.glow};">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;font-weight:900;margin-bottom:0.5rem;gap:8px;flex-wrap:wrap;">
+      <div class="tap-progress-card" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.62rem 0.85rem;margin-bottom:0.35rem;box-shadow:${theme.glow};">
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;font-weight:900;margin-bottom:0.35rem;gap:8px;flex-wrap:wrap;">
           <span style="color:#ffffff;">${escapeHtml(label)}</span>
           <span style="color:${theme.accent};">Completed: <b>${limitInfo.completedToday}</b> / ${limitInfo.limit} &bull; Remaining: <b style="color:#34d399;">${limitInfo.remainingToday}</b></span>
         </div>
@@ -1720,15 +1730,14 @@
         ? 'linear-gradient(135deg,#f59e0b 0%,#d97706 100%)'
         : 'linear-gradient(135deg,#10b981 0%,#059669 100%)';
       actionHtml = `<button type="button" class="btn-tg-collect-prize" onclick="TapEngine.openTaskPrizePopup('${escapeHtml(task.id)}')" style="padding:0.45rem 0.9rem;border-radius:10px;border:none;background:${prizeBtnBg};color:#fff;font-size:0.76rem;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,0.3);">${prizeBtnLabel}</button>`;
-    } else if (!opened) {
-      actionHtml = `<button type="button" class="btn-tg-open" onclick="TapEngine.handleOpenTask('${escapeHtml(task.id)}')" style="padding:0.45rem 0.95rem;border-radius:10px;border:1px solid ${theme.border};background:${theme.btnBg};color:#fff;font-size:0.78rem;font-weight:900;cursor:pointer;white-space:nowrap;">▶ Open</button>`;
     } else {
-      const waitLeft = (cat === 'star' || !opened.readyAt) ? 0 : Math.max(0, Math.ceil((opened.readyAt - Date.now()) / 1000));
-      if (waitLeft > 0) {
-        actionHtml = `<button type="button" disabled data-wait-ready="${opened.readyAt}" style="padding:0.44rem 0.85rem;border-radius:9px;border:1px solid ${theme.border};background:#1e293b;color:#cbd5e1;font-size:0.75rem;font-weight:800;">⏳ ${waitLeft}s</button>`;
-      } else {
-        actionHtml = `<button type="button" class="btn-tg-verify" onclick="TapEngine.openVerifyModal('${escapeHtml(task.id)}')" style="padding:0.45rem 0.95rem;border-radius:9px;border:none;background:linear-gradient(135deg,#10b981 0%,#059669 100%);color:#fff;font-size:0.78rem;font-weight:900;cursor:pointer;white-space:nowrap;">✓ Verify</button>`;
-      }
+      const safeId = escapeHtml(task.id);
+      const waitLeft = (opened && cat !== 'star' && opened.readyAt) ? Math.max(0, Math.ceil((opened.readyAt - Date.now()) / 1000)) : 0;
+      const openBtnHtml = `<button type="button" class="btn-tg-open" onclick="TapEngine.handleOpenTask('${safeId}')" style="padding:0.42rem 0.72rem;border-radius:9px;border:1px solid ${theme.border};background:${theme.btnBg};color:#fff;font-size:0.74rem;font-weight:900;cursor:pointer;white-space:nowrap;">▶ Open</button>`;
+      const verifyBtnHtml = waitLeft > 0
+        ? `<button type="button" class="btn-tg-verify" disabled data-wait-ready="${opened.readyAt}" style="padding:0.42rem 0.72rem;border-radius:9px;border:1px solid ${theme.border};background:#1e293b;color:#cbd5e1;font-size:0.74rem;font-weight:800;white-space:nowrap;">⏳ ${waitLeft}s</button>`
+        : `<button type="button" class="btn-tg-verify" onclick="TapEngine.openVerifyModal('${safeId}')" style="padding:0.42rem 0.72rem;border-radius:9px;border:none;background:linear-gradient(135deg,#10b981 0%,#059669 100%);color:#fff;font-size:0.74rem;font-weight:900;cursor:pointer;white-space:nowrap;">✓ Verify</button>`;
+      actionHtml = `<div class="tap-task-actions-pair" style="display:flex;align-items:center;gap:6px;">${openBtnHtml}${verifyBtnHtml}</div>`;
     }
 
     // No external links displayed inside ANY task card across all task tabs
@@ -1737,7 +1746,7 @@
     const cardExtraCls = isCommonClean ? ' tap-common-task-card' : '';
 
     return `
-      <div class="tap-task-card${cardExtraCls}" data-task-id="${escapeHtml(task.id)}" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.85rem;margin-bottom:0.65rem;display:flex;flex-direction:column;gap:6px;box-shadow:${theme.glow};">
+      <div class="tap-task-card${cardExtraCls}" data-task-id="${escapeHtml(task.id)}" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.65rem 0.85rem;margin-bottom:0.35rem;display:flex;flex-direction:column;gap:4px;box-shadow:${theme.glow};">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
           <div style="flex:1;min-width:0;">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:${hideDetails ? '0' : '4px'};">
@@ -1791,8 +1800,8 @@
         : '';
 
       return `
-        <div style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:16px;padding:0.95rem;margin-bottom:0.85rem;box-shadow:${theme.glow};">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:0.75rem;padding-bottom:0.65rem;border-bottom:1px solid ${theme.border};">
+        <div style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:16px;padding:0.78rem;margin-bottom:0.38rem;box-shadow:${theme.glow};">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:0.45rem;padding-bottom:0.45rem;border-bottom:1px solid ${theme.border};">
             <div>
               <div style="font-weight:900;font-size:0.95rem;color:${theme.accent};">💎 Pro Package #${packIdx + 1} (${bundle.tasks.length} Tasks)</div>
               <div data-countdown-end="${bundle.sharedEndMs || ''}" style="font-size:0.76rem;font-weight:800;color:#e2e8f0;margin-top:2px;">${timerText}</div>
@@ -1821,20 +1830,19 @@
     const cfg = getSettings();
     let bannerHtml = renderProgressBarHtml(limitInfo, options.progressTitle);
 
-    // Common: Progressive Daily Streak & Conditional "+20 Renew Tasks" Watch Ad once quota is completed
+    // Common: Only render conditional Watch Ad Renew strip when daily quota is finished
     if (cat === 'common') {
-      const prog = getDailyProgressionState();
       const allowAd = cfg.dailyProgression && cfg.dailyProgression.allowAdExtraTasks !== false;
       const renewCount = Math.max(1, parseInt((cfg.dailyProgression && cfg.dailyProgression.adExtraTaskCount) || '20', 10) || 20);
       const isQuotaFinished = limitInfo.remainingToday <= 0;
-      bannerHtml += `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:${theme.pillBg};border:1.5px solid ${isQuotaFinished ? '#38bdf8' : theme.border};border-radius:14px;padding:0.7rem 0.9rem;margin-bottom:0.75rem;box-shadow:0 4px 14px rgba(56,189,248,0.14);">
-          <div style="font-size:0.76rem;font-weight:800;color:#e0f2fe;">
-            🔥 Day ${prog.dayNumber} &bull; Streak: <b style="color:#fbbf24;">${prog.streakDays}d</b> &bull; ${isQuotaFinished ? '<b style="color:#fde047;">Daily Limit Reached!</b>' : '🎟️ Free Tickets • No Repeat'}
+      if (allowAd && isQuotaFinished) {
+        bannerHtml += `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:${theme.pillBg};border:1.5px solid #38bdf8;border-radius:14px;padding:0.58rem 0.85rem;margin-bottom:0.35rem;box-shadow:0 4px 14px rgba(56,189,248,0.14);">
+            <div style="font-size:0.76rem;font-weight:800;color:#fde047;">Daily Limit Reached!</div>
+            <button type="button" id="btnWatchAdRenewCommon" onclick="TapEngine.watchAdForExtraCommonTasks()" style="padding:0.42rem 0.85rem;border-radius:10px;border:1px solid #bae6fd;background:${theme.btnBg};color:#fff;font-size:0.76rem;font-weight:900;cursor:pointer;">📺 Watch Ad (+${renewCount} Renew Tasks)</button>
           </div>
-          ${(allowAd && isQuotaFinished) ? `<button type="button" id="btnWatchAdRenewCommon" onclick="TapEngine.watchAdForExtraCommonTasks()" style="padding:0.46rem 0.9rem;border-radius:10px;border:1px solid #bae6fd;background:${theme.btnBg};color:#fff;font-size:0.76rem;font-weight:900;cursor:pointer;">📺 Watch Ad (+${renewCount} Renew Tasks)</button>` : ''}
-        </div>
-      `;
+        `;
+      }
     }
 
     // Star Unlock Tracker Banner (Every N Google Form Tasks = 1 Star Task Unlock — VIP Plan Removed)
@@ -1842,7 +1850,7 @@
       const starProg = getStarUnlockProgress();
       const neededMore = Math.max(0, starProg.globalReq - starProg.availableGoogleCredits);
       bannerHtml += `
-        <div id="starGoogleUnlockBanner" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.8rem 0.9rem;margin-bottom:0.85rem;box-shadow:${theme.glow};">
+        <div id="starGoogleUnlockBanner" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.65rem 0.85rem;margin-bottom:0.38rem;box-shadow:${theme.glow};">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <div>
               <div style="font-weight:900;color:#fde047;font-size:0.86rem;">📝 ${starProg.globalReq} Google Form Tasks = 1 ⭐ Star Unlock</div>

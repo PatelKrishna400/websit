@@ -445,8 +445,8 @@ body {
 
 /* Ticket Store Section Header */
 .shop-section-header {
-  margin-top: 0.75rem;
-  margin-bottom: 0.4rem;
+  margin-top: 0.2rem;
+  margin-bottom: 0.15rem;
 }
 
 .shop-section-title {
@@ -1304,9 +1304,9 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
 .shop-square-grid {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 0.52rem !important;
+  gap: 0.35rem !important;
   width: 100% !important;
-  margin-top: 0.15rem;
+  margin-top: 0;
 }
 
 .shop-square-card {
@@ -1568,4 +1568,20 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
   align-items: center !important;
   justify-content: center !important;
   gap: 3px !important;
+}
+
+/* Compact uniform spacing between shop tabs */
+.mobile-container {
+  padding-bottom: 76px;
+}
+.page-content {
+  padding: 0.52rem 0.78rem 8px 0.78rem;
+  gap: 0.32rem;
+}
+.shop-list,
+.shop-grid {
+  gap: 0.35rem;
+}
+.shop-section-header:first-child {
+  margin-top: 0;
 }

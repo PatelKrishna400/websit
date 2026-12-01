@@ -875,6 +875,12 @@ const CLOUD_STATE_SYNC_KEYS = new Set([
   'season_battle_pass_claimed',
   'task_pass_level',
   'task_pass_total_completed',
+  'task_pass_active_season_id',
+  'task_pass_claim_all_used',
+  'task_pass_claim_all_season_id',
+  'task_pass_claim_all_at',
+  'task_pass_claim_all_summary',
+  'tap_empire_pass_history',
   'referral_star_milestones_claimed',
   'user_referral_code',
   'task_game_user_referral_code',
@@ -1040,8 +1046,14 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
       vipPassActive: localStorage.getItem('task_vip_pass_active') === 'true',
       categoryDailyCounts: safeJson('tap_empire_category_daily_counts') || {},
       shopUnlocks: safeJson('task_game_shop_unlocks') || {},
+      passSeasonId: Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6),
       passActivated: localStorage.getItem('season_6_pass_activated') === 'true',
       passClaimed: safeJson('season_battle_pass_claimed') || {},
+      passClaimAllUsed: localStorage.getItem('task_pass_claim_all_used') === 'true',
+      passClaimAllSeasonId: Math.max(0, parseInt(localStorage.getItem('task_pass_claim_all_season_id') || '0', 10) || 0),
+      passClaimAllAt: Math.max(0, parseInt(localStorage.getItem('task_pass_claim_all_at') || '0', 10) || 0),
+      passClaimAllSummary: safeJson('task_pass_claim_all_summary') || null,
+      passHistory: safeJson('tap_empire_pass_history') || {},
       referralMilestonesClaimed: safeJson('referral_star_milestones_claimed') || {},
       userReferralCode: String(localStorage.getItem('user_referral_code') || localStorage.getItem('task_game_user_referral_code') || ''),
       referralsList: safeJson('task_game_referrals_list') || [],
@@ -1223,6 +1235,13 @@ function applyIncomingUserCloudData(data, { forceBalanceEvents = false } = {}) {
       rawSetItem('task_game_shop_unlocks', JSON.stringify(data.shopUnlocks));
       changed = true;
     }
+    if (typeof data.passSeasonId === 'number' && data.passSeasonId >= 1) {
+      const localSeasonId = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6);
+      if (data.passSeasonId > localSeasonId) {
+        rawSetItem('task_pass_active_season_id', String(data.passSeasonId));
+        changed = true;
+      }
+    }
     if (typeof data.passActivated === 'boolean') {
       rawSetItem('season_6_pass_activated', data.passActivated ? 'true' : 'false');
       changed = true;
@@ -1231,6 +1250,25 @@ function applyIncomingUserCloudData(data, { forceBalanceEvents = false } = {}) {
       const mergedPassClaimed = isResetNewer ? data.passClaimed : { ...parseLocalObj('season_battle_pass_claimed'), ...data.passClaimed };
       rawSetItem('season_battle_pass_claimed', JSON.stringify(mergedPassClaimed));
       changed = true;
+    }
+    if (typeof data.passClaimAllUsed === 'boolean') {
+      const curUsed = localStorage.getItem('task_pass_claim_all_used') === 'true';
+      const nextUsed = isResetNewer ? data.passClaimAllUsed : (curUsed || data.passClaimAllUsed);
+      rawSetItem('task_pass_claim_all_used', nextUsed ? 'true' : 'false');
+      changed = true;
+    }
+    if (typeof data.passClaimAllSeasonId === 'number' && data.passClaimAllSeasonId >= 0) {
+      rawSetItem('task_pass_claim_all_season_id', String(data.passClaimAllSeasonId));
+    }
+    if (typeof data.passClaimAllAt === 'number' && data.passClaimAllAt >= 0) {
+      rawSetItem('task_pass_claim_all_at', String(data.passClaimAllAt));
+    }
+    if (data.passClaimAllSummary && typeof data.passClaimAllSummary === 'object') {
+      rawSetItem('task_pass_claim_all_summary', JSON.stringify(data.passClaimAllSummary));
+    }
+    if (data.passHistory && typeof data.passHistory === 'object') {
+      const mergedHist = isResetNewer ? data.passHistory : { ...parseLocalObj('tap_empire_pass_history'), ...data.passHistory };
+      rawSetItem('tap_empire_pass_history', JSON.stringify(mergedHist));
     }
     if (data.pendingPrizes && typeof data.pendingPrizes === 'object') {
       rawSetItem('tap_empire_pending_prizes', JSON.stringify(data.pendingPrizes));
@@ -3085,6 +3123,11 @@ function resetLocalPlayerSessionKeys() {
     rawSetItem('task_vip_pass_active', 'false');
     rawSetItem('season_6_pass_activated', 'false');
     rawSetItem('season_battle_pass_claimed', '{}');
+    rawSetItem('task_pass_claim_all_used', 'false');
+    rawSetItem('task_pass_claim_all_season_id', '0');
+    rawSetItem('task_pass_claim_all_at', '0');
+    rawSetItem('task_pass_claim_all_summary', '{}');
+    rawSetItem('tap_empire_pass_history', '{}');
     rawSetItem('wallet_one_time_offer_claimed', 'false');
     localStorage.removeItem('premium_vip_activated_at');
     localStorage.removeItem('season_pass_start_date');
@@ -4170,6 +4213,8 @@ const DEFAULT_APP_SETTINGS = {
     { level: 5, title: 'Level 5', requirementTasks: 50, rewardCoins: 500, rewardStars: 120, unlockCost: 0, unlockCurrency: 'coins', active: true }
   ],
   seasonPass: {
+    seasonNumber: 6,
+    cycleDurationMs: 21 * 86400000,
     startTime: 0,
     endTime: 0
   },
@@ -4245,6 +4290,8 @@ function mergeAppSettings(incoming) {
     walletOffers: mergeWalletOffers(DEFAULT_APP_SETTINGS.walletOffers, src.walletOffers),
     eventLevels: Array.isArray(src.eventLevels) && src.eventLevels.length > 0 ? src.eventLevels : DEFAULT_APP_SETTINGS.eventLevels.map(l => ({ ...l })),
     seasonPass: {
+      seasonNumber: Math.max(1, parseInt((src.seasonPass && src.seasonPass.seasonNumber) ?? DEFAULT_APP_SETTINGS.seasonPass.seasonNumber ?? 6, 10) || 6),
+      cycleDurationMs: Math.max(60000, parseInt((src.seasonPass && src.seasonPass.cycleDurationMs) ?? DEFAULT_APP_SETTINGS.seasonPass.cycleDurationMs ?? (21 * 86400000), 10) || (21 * 86400000)),
       startTime: Math.max(0, Number((src.seasonPass && src.seasonPass.startTime) ?? DEFAULT_APP_SETTINGS.seasonPass.startTime ?? 0) || 0),
       endTime: Math.max(0, Number((src.seasonPass && src.seasonPass.endTime) ?? DEFAULT_APP_SETTINGS.seasonPass.endTime ?? 0) || 0)
     },
@@ -4252,19 +4299,38 @@ function mergeAppSettings(incoming) {
   };
 }
 
+const PASS_EVENT_STORAGE_KEY = 'tap_empire_pass_event';
+const PASS_HISTORY_STORAGE_KEY = 'tap_empire_pass_history';
+const DEFAULT_PASS_CYCLE_MS = 21 * 86400000;
+
+function safeParseLocalJson(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function syncSeasonPassTimersToStorage(seasonPass) {
   if (!seasonPass || typeof seasonPass !== 'object') return;
   try {
     if (typeof seasonPass.startTime === 'number') {
-      if (seasonPass.startTime > 0) {
-        localStorage.setItem('season_pass_start_timestamp', String(seasonPass.startTime));
-      } else {
-        localStorage.setItem('season_pass_start_timestamp', '0');
-      }
+      rawSetItem('season_pass_start_timestamp', String(seasonPass.startTime > 0 ? seasonPass.startTime : 0));
     }
     if (typeof seasonPass.endTime === 'number' && seasonPass.endTime > 0) {
-      localStorage.setItem('season_pass_end_timestamp', String(seasonPass.endTime));
+      rawSetItem('season_pass_end_timestamp', String(seasonPass.endTime));
     }
+    const existing = safeParseLocalJson(PASS_EVENT_STORAGE_KEY) || {};
+    const mergedEvt = {
+      ...existing,
+      seasonNumber: Math.max(1, parseInt(seasonPass.seasonNumber || existing.seasonNumber || '6', 10) || 6),
+      cycleDurationMs: Math.max(60000, parseInt(seasonPass.cycleDurationMs || existing.cycleDurationMs || DEFAULT_PASS_CYCLE_MS, 10) || DEFAULT_PASS_CYCLE_MS),
+      startTime: Number(seasonPass.startTime !== undefined ? seasonPass.startTime : (existing.startTime || 0)) || 0,
+      endTime: Number(seasonPass.endTime !== undefined ? seasonPass.endTime : (existing.endTime || 0)) || 0,
+      updatedAt: Date.now()
+    };
+    rawSetItem(PASS_EVENT_STORAGE_KEY, JSON.stringify(mergedEvt));
   } catch (e) {}
 }
 
@@ -4405,6 +4471,462 @@ function listenToAppSettings(callback) {
   };
 }
 
+// =============================================================================
+// PASS PAGE FIREBASE DATA STORE & TIMER-ONLY EVENT ROLLOVER (WITHOUT ADMIN PERMISSION)
+// =============================================================================
+let _passRolloverInFlight = null;
+
+function resolveDeterministicPassTimerState(rawCfg = null, now = Date.now()) {
+  const storedEvt = safeParseLocalJson(PASS_EVENT_STORAGE_KEY) || {};
+  const appCfg = getAppSettings();
+  const appPass = (appCfg && appCfg.seasonPass && typeof appCfg.seasonPass === 'object') ? appCfg.seasonPass : {};
+  const src = (rawCfg && typeof rawCfg === 'object') ? rawCfg : {
+    seasonNumber: storedEvt.seasonNumber || appPass.seasonNumber || 6,
+    cycleDurationMs: storedEvt.cycleDurationMs || appPass.cycleDurationMs || DEFAULT_PASS_CYCLE_MS,
+    startTime: parseInt(localStorage.getItem('season_pass_start_timestamp') || '0', 10) || storedEvt.startTime || appPass.startTime || 0,
+    endTime: parseInt(localStorage.getItem('season_pass_end_timestamp') || '0', 10) || storedEvt.endTime || appPass.endTime || 0
+  };
+
+  const baseSeason = Math.max(1, parseInt(src.seasonNumber || '6', 10) || 6);
+  const startTime = Math.max(0, Number(src.startTime || 0) || 0);
+  let endTime = Math.max(0, Number(src.endTime || 0) || 0);
+  const cycleDurationMs = Math.max(
+    60000,
+    Number(src.cycleDurationMs || 0) ||
+      ((endTime > startTime && startTime > 0) ? (endTime - startTime) : DEFAULT_PASS_CYCLE_MS)
+  );
+
+  if (!endTime || isNaN(endTime)) {
+    const initEnd = (startTime > now ? startTime : now) + cycleDurationMs;
+    return {
+      seasonNumber: baseSeason,
+      startTime,
+      endTime: initEnd,
+      cycleDurationMs,
+      status: startTime > now ? 'upcoming' : 'active',
+      restartedByTimer: false,
+      initializedDefault: true,
+      updatedAt: now
+    };
+  }
+
+  if (startTime > now) {
+    return {
+      seasonNumber: baseSeason,
+      startTime,
+      endTime: Math.max(startTime + cycleDurationMs, endTime),
+      cycleDurationMs,
+      status: 'upcoming',
+      restartedByTimer: false,
+      updatedAt: now
+    };
+  }
+
+  if (now >= endTime) {
+    const cyclesPassed = Math.floor((now - endTime) / cycleDurationMs) + 1;
+    const nextSeasonNumber = baseSeason + cyclesPassed;
+    const nextStartTime = endTime + (cyclesPassed - 1) * cycleDurationMs;
+    const nextEndTime = endTime + cyclesPassed * cycleDurationMs;
+    return {
+      seasonNumber: nextSeasonNumber,
+      previousSeasonNumber: baseSeason,
+      startTime: nextStartTime,
+      endTime: nextEndTime,
+      cycleDurationMs,
+      lastRestartedAt: now,
+      lastRestartReason: 'timer',
+      status: 'active',
+      restartedByTimer: true,
+      updatedAt: now
+    };
+  }
+
+  return {
+    seasonNumber: baseSeason,
+    startTime,
+    endTime,
+    cycleDurationMs,
+    status: 'active',
+    restartedByTimer: false,
+    updatedAt: Number(src.updatedAt || now)
+  };
+}
+
+function getPassEventState(now = Date.now()) {
+  return resolveDeterministicPassTimerState(null, now);
+}
+
+function syncPassEventToStorage(evt) {
+  if (!evt || typeof evt !== 'object') return null;
+  const clean = {
+    seasonNumber: Math.max(1, parseInt(evt.seasonNumber || '6', 10) || 6),
+    startTime: Math.max(0, Number(evt.startTime || 0) || 0),
+    endTime: Math.max(0, Number(evt.endTime || 0) || 0),
+    cycleDurationMs: Math.max(60000, Number(evt.cycleDurationMs || DEFAULT_PASS_CYCLE_MS) || DEFAULT_PASS_CYCLE_MS),
+    lastRestartedAt: Number(evt.lastRestartedAt || 0) || 0,
+    lastRestartReason: String(evt.lastRestartReason || 'timer'),
+    updatedAt: Number(evt.updatedAt || Date.now()) || Date.now()
+  };
+  try {
+    rawSetItem(PASS_EVENT_STORAGE_KEY, JSON.stringify(clean));
+    rawSetItem('season_pass_start_timestamp', String(clean.startTime));
+    if (clean.endTime > 0) rawSetItem('season_pass_end_timestamp', String(clean.endTime));
+    if (!localStorage.getItem('task_pass_active_season_id')) {
+      rawSetItem('task_pass_active_season_id', String(clean.seasonNumber));
+    }
+    const appCur = getAppSettings();
+    if (appCur && typeof appCur === 'object') {
+      appCur.seasonPass = {
+        seasonNumber: clean.seasonNumber,
+        cycleDurationMs: clean.cycleDurationMs,
+        startTime: clean.startTime,
+        endTime: clean.endTime
+      };
+      rawSetItem(APP_SETTINGS_STORAGE_KEY, JSON.stringify(appCur));
+    }
+  } catch (e) {}
+  return clean;
+}
+
+async function savePassEventToCloud(evt, { isTimerRollover = false } = {}) {
+  const clean = syncPassEventToStorage(evt);
+  if (!clean) return { ok: false };
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { ok: false, offline: true, event: clean };
+  }
+  if ((db || rtdb) && auth && !auth.currentUser) {
+    await ensureFirebaseAuthReady(2000);
+  }
+  let ok = false;
+  let blockedByCloudTimer = false;
+  let authoritativeEvent = clean;
+
+  if (db && !isFirestoreQuotaBlocked()) {
+    try {
+      const evRef = doc(db, 'pass_events', 'current');
+      if (isTimerRollover) {
+        await runTransactionWithTimeout(db, async (tx) => {
+          const snap = await tx.get(evRef);
+          if (!snap.exists()) {
+            tx.set(evRef, clean);
+            return;
+          }
+          const cur = snap.data() || {};
+          if (typeof cur.endTime === 'number' && Date.now() >= cur.endTime && clean.seasonNumber > Number(cur.seasonNumber || 0)) {
+            tx.set(evRef, clean, { merge: true });
+          } else {
+            blockedByCloudTimer = true;
+            authoritativeEvent = cur;
+          }
+        }, 2500);
+      } else {
+        await Promise.race([
+          setDoc(evRef, clean, { merge: true }),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('TX_TIMEOUT')), 2500))
+        ]);
+      }
+      if (blockedByCloudTimer && authoritativeEvent) {
+        syncPassEventToStorage(authoritativeEvent);
+        return { ok: false, blockedByCloudTimer: true, event: authoritativeEvent };
+      }
+      ok = true;
+    } catch (err) {
+      markFirestoreQuotaBlocked(err);
+    }
+  }
+  if (rtdb && !blockedByCloudTimer && !(typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    try {
+      await Promise.race([
+        update(ref(rtdb, 'pass_events/current'), clean),
+        new Promise((r) => setTimeout(r, 2000))
+      ]);
+      ok = true;
+    } catch (e) {}
+  }
+  return { ok, blockedByCloudTimer: false, event: clean };
+}
+
+function getLocalPlayerPassSnapshot() {
+  const activeEvent = getPassEventState();
+  const seasonId = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || String(activeEvent.seasonNumber || 6), 10) || 6);
+  return {
+    passSeasonId: seasonId,
+    seasonId,
+    passLevel: Math.max(0, Math.min(500, parseInt(localStorage.getItem('task_pass_level') || '0', 10) || 0)),
+    passTotalCompleted: Math.max(0, parseInt(localStorage.getItem('task_pass_total_completed') || '0', 10) || 0),
+    passActivated: localStorage.getItem('season_6_pass_activated') === 'true',
+    passClaimed: safeParseLocalJson('season_battle_pass_claimed') || {},
+    passClaimAllUsed: localStorage.getItem('task_pass_claim_all_used') === 'true',
+    passClaimAllSeasonId: Math.max(0, parseInt(localStorage.getItem('task_pass_claim_all_season_id') || '0', 10) || 0),
+    passClaimAllAt: Math.max(0, parseInt(localStorage.getItem('task_pass_claim_all_at') || '0', 10) || 0),
+    passClaimAllSummary: safeParseLocalJson('task_pass_claim_all_summary') || null,
+    pastSeasons: safeParseLocalJson(PASS_HISTORY_STORAGE_KEY) || {},
+    updatedAt: Date.now()
+  };
+}
+
+async function savePlayerPassDataToFirebase(overridePass = null) {
+  const base = getLocalPlayerPassSnapshot();
+  const merged = (overridePass && typeof overridePass === 'object') ? { ...base, ...overridePass, updatedAt: Date.now() } : base;
+  const uid = getEffectivePlayerUid();
+  if (!uid) return false;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  if ((db || rtdb) && auth && !auth.currentUser) {
+    await ensureFirebaseAuthReady(2000);
+  }
+  const authUid = (auth && auth.currentUser && auth.currentUser.uid) ? auth.currentUser.uid : uid;
+  const payload = {
+    ...merged,
+    uid: String(uid),
+    ownerAuthUid: authUid
+  };
+  let ok = false;
+  if (db && !isFirestoreQuotaBlocked()) {
+    try {
+      await Promise.race([
+        Promise.all([
+          setDoc(doc(db, 'players_data', `${uid}_pass`), payload, { merge: true }),
+          setDoc(doc(db, 'users', String(uid)), {
+            passSeasonId: payload.passSeasonId,
+            passLevel: payload.passLevel,
+            passTotalCompleted: payload.passTotalCompleted,
+            passActivated: payload.passActivated,
+            passClaimed: payload.passClaimed,
+            passClaimAllUsed: payload.passClaimAllUsed,
+            passClaimAllSeasonId: payload.passClaimAllSeasonId,
+            passClaimAllAt: payload.passClaimAllAt,
+            passClaimAllSummary: payload.passClaimAllSummary,
+            passHistory: payload.pastSeasons,
+            ownerAuthUid: authUid,
+            updatedAt: payload.updatedAt
+          }, { merge: true })
+        ]),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('TX_TIMEOUT')), 2200))
+      ]);
+      ok = true;
+    } catch (err) {
+      markFirestoreQuotaBlocked(err);
+    }
+  }
+  if (rtdb && !(typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    try {
+      await Promise.race([
+        Promise.all([
+          update(ref(rtdb, `players_data/${uid}/pass`), payload),
+          update(ref(rtdb, `users/${uid}`), {
+            passSeasonId: payload.passSeasonId,
+            passLevel: payload.passLevel,
+            passTotalCompleted: payload.passTotalCompleted,
+            passActivated: payload.passActivated,
+            passClaimed: payload.passClaimed,
+            passClaimAllUsed: payload.passClaimAllUsed,
+            passClaimAllSeasonId: payload.passClaimAllSeasonId,
+            passClaimAllAt: payload.passClaimAllAt,
+            passClaimAllSummary: payload.passClaimAllSummary,
+            ownerAuthUid: authUid,
+            updatedAt: payload.updatedAt
+          })
+        ]),
+        new Promise((r) => setTimeout(r, 2000))
+      ]);
+      ok = true;
+    } catch (e) {}
+  }
+  return ok;
+}
+
+async function loadPlayerPassDataFromFirebase() {
+  const uid = getEffectivePlayerUid();
+  if (!uid) return null;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return getLocalPlayerPassSnapshot();
+  if ((db || rtdb) && auth && !auth.currentUser) {
+    await ensureFirebaseAuthReady(2000);
+  }
+  let cloudPass = null;
+  if (db && !isFirestoreQuotaBlocked()) {
+    try {
+      const snap = await Promise.race([
+        getDoc(doc(db, 'players_data', `${uid}_pass`)),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('TX_TIMEOUT')), 2200))
+      ]);
+      if (snap && snap.exists()) cloudPass = snap.data();
+    } catch (err) {
+      markFirestoreQuotaBlocked(err);
+    }
+  }
+  if (!cloudPass && rtdb && !(typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    try {
+      const snap = await Promise.race([
+        get(ref(rtdb, `players_data/${uid}/pass`)),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('TX_TIMEOUT')), 2000))
+      ]);
+      if (snap && snap.exists()) cloudPass = snap.val();
+    } catch (e) {}
+  }
+  if (cloudPass && typeof cloudPass === 'object') {
+    const localMutAt = parseInt(localStorage.getItem('tap_empire_local_mutation_at') || '0', 10) || 0;
+    const cloudSeason = Math.max(1, parseInt(cloudPass.passSeasonId || cloudPass.seasonId || '6', 10) || 6);
+    const localSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6);
+    if (cloudSeason > localSeason || (cloudSeason === localSeason && Number(cloudPass.updatedAt || 0) >= localMutAt)) {
+      isInternalSync = true;
+      try {
+        rawSetItem('task_pass_active_season_id', String(cloudSeason));
+        if (typeof cloudPass.passLevel === 'number') rawSetItem('task_pass_level', String(Math.max(0, Math.min(500, cloudPass.passLevel))));
+        if (typeof cloudPass.passTotalCompleted === 'number') rawSetItem('task_pass_total_completed', String(Math.max(0, cloudPass.passTotalCompleted)));
+        if (typeof cloudPass.passActivated === 'boolean') rawSetItem('season_6_pass_activated', cloudPass.passActivated ? 'true' : 'false');
+        if (cloudPass.passClaimed && typeof cloudPass.passClaimed === 'object') rawSetItem('season_battle_pass_claimed', JSON.stringify(cloudPass.passClaimed));
+        if (typeof cloudPass.passClaimAllUsed === 'boolean') rawSetItem('task_pass_claim_all_used', cloudPass.passClaimAllUsed ? 'true' : 'false');
+        if (typeof cloudPass.passClaimAllSeasonId === 'number') rawSetItem('task_pass_claim_all_season_id', String(cloudPass.passClaimAllSeasonId));
+        if (typeof cloudPass.passClaimAllAt === 'number') rawSetItem('task_pass_claim_all_at', String(cloudPass.passClaimAllAt));
+        if (cloudPass.passClaimAllSummary) rawSetItem('task_pass_claim_all_summary', JSON.stringify(cloudPass.passClaimAllSummary));
+        if (cloudPass.pastSeasons && typeof cloudPass.pastSeasons === 'object') rawSetItem(PASS_HISTORY_STORAGE_KEY, JSON.stringify(cloudPass.pastSeasons));
+      } finally {
+        isInternalSync = false;
+      }
+      window.dispatchEvent(new CustomEvent('profile:cloudSynced', { detail: cloudPass }));
+    }
+  }
+  return cloudPass || getLocalPlayerPassSnapshot();
+}
+
+let _passPlayerResetInFlight = null;
+
+async function resetPlayerPassForNewSeason(newSeasonId) {
+  if (_passPlayerResetInFlight) return _passPlayerResetInFlight;
+  _passPlayerResetInFlight = (async () => {
+    const nextId = Math.max(1, parseInt(newSeasonId, 10) || 6);
+    const curId = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6);
+    if (nextId <= curId) return false;
+
+    const snap = getLocalPlayerPassSnapshot();
+    const history = { ...(snap.pastSeasons || {}) };
+    history[String(curId)] = {
+      seasonId: curId,
+      passLevel: snap.passLevel,
+      passTotalCompleted: snap.passTotalCompleted,
+      passActivated: snap.passActivated,
+      claimedCount: Object.keys(snap.passClaimed || {}).length,
+      passClaimAllUsed: snap.passClaimAllUsed,
+      endedAt: Date.now()
+    };
+
+    isInternalSync = true;
+    try {
+      rawSetItem(PASS_HISTORY_STORAGE_KEY, JSON.stringify(history));
+      rawSetItem('task_pass_active_season_id', String(nextId));
+      rawSetItem('task_pass_level', '0');
+      rawSetItem('task_pass_total_completed', '0');
+      rawSetItem('task_pass_current_tasks', '0');
+      rawSetItem('season_6_pass_activated', 'false');
+      rawSetItem('season_battle_pass_claimed', '{}');
+      rawSetItem('task_pass_claim_all_used', 'false');
+      rawSetItem('task_pass_claim_all_season_id', String(nextId));
+      rawSetItem('task_pass_claim_all_at', '0');
+      rawSetItem('task_pass_claim_all_summary', '{}');
+      rawSetItem('tap_empire_local_mutation_at', String(Date.now()));
+    } finally {
+      isInternalSync = false;
+    }
+
+    await savePlayerPassDataToFirebase({
+      passSeasonId: nextId,
+      seasonId: nextId,
+      passLevel: 0,
+      passTotalCompleted: 0,
+      passActivated: false,
+      passClaimed: {},
+      passClaimAllUsed: false,
+      passClaimAllSeasonId: nextId,
+      passClaimAllAt: 0,
+      passClaimAllSummary: null,
+      pastSeasons: history
+    });
+
+    try {
+      const bc = new BroadcastChannel(SYNC_CHANNEL_NAME);
+      bc.postMessage({ type: 'PASS_EVENT_RESTARTED', seasonNumber: nextId, timestamp: Date.now() });
+      bc.close();
+    } catch (e) {}
+    window.dispatchEvent(new CustomEvent('pass:restarted', { detail: { seasonNumber: nextId, previousSeasonNumber: curId } }));
+    window.dispatchEvent(new CustomEvent('balance:synced'));
+    return true;
+  })().finally(() => {
+    _passPlayerResetInFlight = null;
+  });
+  return _passPlayerResetInFlight;
+}
+
+async function checkAndRolloverPassEventByTimer(rawNow = Date.now()) {
+  if (_passRolloverInFlight) return _passRolloverInFlight;
+  _passRolloverInFlight = (async () => {
+    const playerBeforeSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6);
+    let resolved = resolveDeterministicPassTimerState(null, rawNow);
+    syncPassEventToStorage(resolved);
+    if (resolved.restartedByTimer) {
+      const cloudRes = await savePassEventToCloud(resolved, { isTimerRollover: true });
+      if (cloudRes && cloudRes.blockedByCloudTimer && cloudRes.event) {
+        resolved = resolveDeterministicPassTimerState(cloudRes.event, rawNow);
+        syncPassEventToStorage(resolved);
+      }
+    } else if (resolved.initializedDefault && (db || rtdb)) {
+      await savePassEventToCloud(resolved, { isTimerRollover: false });
+    }
+
+    const playerCurrentSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6);
+    const didResetHere = resolved.seasonNumber > playerCurrentSeason
+      ? await resetPlayerPassForNewSeason(resolved.seasonNumber)
+      : false;
+    const playerAfterSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6);
+    return {
+      ...resolved,
+      playerRestarted: !!(didResetHere || playerAfterSeason > playerBeforeSeason)
+    };
+  })().finally(() => {
+    _passRolloverInFlight = null;
+  });
+  return _passRolloverInFlight;
+}
+
+function listenToPassEvent(callback) {
+  let unsubFs = null;
+  let unsubRt = null;
+  const handleIncoming = (data) => {
+    if (!data || typeof data !== 'object') return;
+    const resolved = resolveDeterministicPassTimerState(data, Date.now());
+    syncPassEventToStorage(resolved);
+    if (resolved.restartedByTimer) {
+      checkAndRolloverPassEventByTimer().catch(() => {});
+    } else {
+      const playerActiveSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6);
+      if (resolved.seasonNumber > playerActiveSeason) {
+        resetPlayerPassForNewSeason(resolved.seasonNumber).catch(() => {});
+      }
+    }
+    if (typeof callback === 'function') callback(resolved);
+    window.dispatchEvent(new CustomEvent('settings:changed', { detail: { seasonPass: resolved } }));
+  };
+
+  if (db && !isFirestoreQuotaBlocked()) {
+    try {
+      unsubFs = onSnapshot(doc(db, 'pass_events', 'current'), (snap) => {
+        if (snap.exists()) handleIncoming(snap.data());
+      }, (err) => { markFirestoreQuotaBlocked(err); });
+    } catch (e) {}
+  }
+  if (rtdb) {
+    try {
+      unsubRt = onValue(ref(rtdb, 'pass_events/current'), (snap) => {
+        if (snap.exists()) handleIncoming(snap.val());
+      }, () => {});
+    } catch (e) {}
+  }
+
+  return () => {
+    if (typeof unsubFs === 'function') unsubFs();
+    if (typeof unsubRt === 'function') unsubRt();
+  };
+}
+
 function getCurrencyMeta(currency = 'coins') {
   const c = String(currency || 'coins').toLowerCase();
   if (c === 'tickets' || c === 'ticket') return { key: 'tickets', icon: '🎟️', label: 'Tickets' };
@@ -4437,6 +4959,12 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
   try { claimedOffers = JSON.parse(localStorage.getItem('wallet_claimed_offers') || '{}') || {}; } catch (e) { claimedOffers = {}; }
   if (claimOfferKey && claimedOffers[claimOfferKey]) {
     return { ok: false, duplicate: true, error: 'This offer or milestone has already been claimed!' };
+  }
+
+  // Cancel any pending debounced profile write so it cannot contend with this transaction
+  if (cloudBalanceTimer) {
+    clearTimeout(cloudBalanceTimer);
+    cloudBalanceTimer = null;
   }
 
   const curC = firebaseSync.getCoins();
@@ -4999,6 +5527,13 @@ window.TapEmpireUtils = {
   getAppSettings,
   saveAppSettingsToCloud,
   listenToAppSettings,
+  getPassEventState,
+  resolveDeterministicPassTimerState,
+  savePassEventToCloud,
+  savePlayerPassDataToFirebase,
+  loadPlayerPassDataFromFirebase,
+  checkAndRolloverPassEventByTimer,
+  listenToPassEvent,
   getCurrencyMeta,
   getTodayLocalDateKey,
   atomicBalanceMutation,
@@ -5024,8 +5559,9 @@ window.firebaseAnalytics = analytics;
 
 // Automatically initialize real-time cloud sync across the current page/tab
 try {
-  // 1. Fetch latest balances from Firestore immediately on page open
+  // 1. Fetch latest balances & Pass store from Firestore immediately on page open
   initCloudBalances();
+  loadPlayerPassDataFromFirebase().catch(() => {});
 
   // 2. Start user document real-time listener
   startRealtimeUserSync();
@@ -5037,7 +5573,7 @@ try {
     }
   });
 
-  // 4. Start global app settings real-time listener (limits, VIP, Pro, Event levels)
+  // 4. Start global app settings & Pass event real-time listeners
   listenToAppSettings(() => {
     if (typeof window.renderTasks === 'function') {
       window.renderTasks();
@@ -5046,6 +5582,8 @@ try {
       window.renderAdminEventSection();
     }
   });
+  listenToPassEvent();
+  checkAndRolloverPassEventByTimer().catch(() => {});
 
     // 5. Update DOM with initial balances
   updateAllDomBalances();
@@ -5181,6 +5719,13 @@ window.Firebase = {
   saveAppSettingsToCloud,
   listenToAppSettings,
   getAppSettings,
+  getPassEventState,
+  resolveDeterministicPassTimerState,
+  savePassEventToCloud,
+  savePlayerPassDataToFirebase,
+  loadPlayerPassDataFromFirebase,
+  checkAndRolloverPassEventByTimer,
+  listenToPassEvent,
   atomicBalanceMutation,
   processWithdrawalDecisionInCloud,
   updateWithdrawalDeliveryInCloud,
@@ -5352,6 +5897,13 @@ export {
   saveAppSettingsToCloud,
   listenToAppSettings,
   getAppSettings,
+  getPassEventState,
+  resolveDeterministicPassTimerState,
+  savePassEventToCloud,
+  savePlayerPassDataToFirebase,
+  loadPlayerPassDataFromFirebase,
+  checkAndRolloverPassEventByTimer,
+  listenToPassEvent,
   atomicBalanceMutation,
   processWithdrawalDecisionInCloud,
   updateWithdrawalDeliveryInCloud,
