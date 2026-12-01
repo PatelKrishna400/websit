@@ -63,7 +63,7 @@ try {
     if (!existingName || existingName.toLowerCase().includes('nova')) {
       localStorage.setItem('player_username', 'Player');
     }
-    if (!localStorage.getItem('player_avatar')) localStorage.setItem('player_avatar', '⚡');
+    if (!localStorage.getItem('player_avatar') || localStorage.getItem('player_avatar') === '⚡') localStorage.setItem('player_avatar', 'avatar-1.png');
     localStorage.setItem('task_game_zero_start_clean_v7', 'true');
   }
 } catch (e) {}
@@ -1502,29 +1502,7 @@ window.handleClaimSeasonRankReward = async function () {
   updateSeasonModalData();
 };
 
-/**
- * Fast Testing Simulation Controls
- */
-window.simulateSeasonTasks = function (count = 100) {
-  let tasks = parseInt(localStorage.getItem(TOTAL_TASKS_KEY) || '0', 10) + count;
-  localStorage.setItem(TOTAL_TASKS_KEY, tasks.toString());
-  localStorage.setItem(EVENT_TASKS_KEY, tasks.toString());
-  renderRealLeaderboard();
-  updateSeasonModalData();
-  showToastNotification(`🧪 Simulated: Added +${count} tasks! Total tasks: ${tasks}`);
-};
-
-
-
-window.simulateConcludeSeason = function () {
-  const evt = getOrCreateLeaderboardEvent();
-  evt.status = 'finished';
-  evt.endTime = Date.now() - 1000;
-  localStorage.setItem(EVENT_STORAGE_KEY, JSON.stringify(evt));
-  startEventCountdownTimer();
-  updateSeasonModalData();
-  showToastNotification(`🧪 Simulated: Season marked concluded/finished!`);
-};
+// Event Leaderboard renders strictly from real Firebase contender state (zero simulation helpers)
 
 
 // ============================================================================

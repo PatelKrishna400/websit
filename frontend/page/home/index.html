@@ -9,29 +9,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Task Earner — Webtask</title>
   <script>
-    // Initialize local defaults, resetting all balances (coins, stars, tickets) to 0
+    // Initialize missing local defaults safely without wiping existing earned balances
     try {
+      ['task_game_coins', 'task_game_stars', 'user_coins', 'user_stars', 'task_game_coins_alt', 'task_user_tickets', 'user_tickets', 'task_game_tickets', 'task_user_diamonds', 'user_diamonds', 'completed_tasks_count', 'ads_watched_count'].forEach((k) => {
+        if (localStorage.getItem(k) === null) localStorage.setItem(k, '0');
+      });
       if (!localStorage.getItem('balance_zero_reset_v4')) {
-        localStorage.setItem('task_game_coins', '0');
-        localStorage.setItem('user_coins', '0');
-        localStorage.setItem('task_game_coins_alt', '0');
-        localStorage.setItem('task_game_stars', '0');
-        localStorage.setItem('user_stars', '0');
-        localStorage.setItem('task_user_tickets', '0');
-        localStorage.setItem('user_tickets', '0');
-        localStorage.setItem('task_game_tickets', '0');
         localStorage.setItem('balance_zero_reset_v4', 'true');
       }
-
-      if (localStorage.getItem('task_game_coins') === null) localStorage.setItem('task_game_coins', '0');
-      if (localStorage.getItem('task_game_stars') === null) localStorage.setItem('task_game_stars', '0');
-      if (localStorage.getItem('user_coins') === null) localStorage.setItem('user_coins', '0');
-      if (localStorage.getItem('user_stars') === null) localStorage.setItem('user_stars', '0');
-      if (localStorage.getItem('task_user_tickets') === null) localStorage.setItem('task_user_tickets', '0');
-      if (localStorage.getItem('user_tickets') === null) localStorage.setItem('user_tickets', '0');
-      if (localStorage.getItem('task_game_tickets') === null) localStorage.setItem('task_game_tickets', '0');
-      if (localStorage.getItem('completed_tasks_count') === null) localStorage.setItem('completed_tasks_count', '0');
-      if (localStorage.getItem('ads_watched_count') === null) localStorage.setItem('ads_watched_count', '0');
 
       if (!localStorage.getItem('task_game_legacy_mock_cleared')) {
         localStorage.removeItem('task_game_stars_rating');
@@ -39,8 +24,8 @@
         if (!existingName || existingName.toLowerCase().includes('nova') || existingName === 'Demo User') {
           localStorage.setItem('player_username', 'Player');
         }
-        if (!localStorage.getItem('player_avatar')) {
-          localStorage.setItem('player_avatar', '⚡');
+        if (!localStorage.getItem('player_avatar') || localStorage.getItem('player_avatar') === '⚡') {
+          localStorage.setItem('player_avatar', 'avatar-1.png');
         }
         localStorage.setItem('task_game_legacy_mock_cleared', 'true');
       }

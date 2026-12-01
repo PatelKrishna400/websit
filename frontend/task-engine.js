@@ -511,10 +511,15 @@
     return { currency: 'coins', icon: '🪙', label: 'Coins', amount: val };
   }
 
+  function getCommonCompletedIds() {
+    const storedSet = safeJsonParse(localStorage.getItem(COMMON_COMPLETED_IDS_KEY), {});
+    return (storedSet && typeof storedSet === 'object' && !Array.isArray(storedSet)) ? storedSet : {};
+  }
+
   function getCommonCompletedCount() {
     const completedMap = getCompletedMap();
-    const storedSet = safeJsonParse(localStorage.getItem(COMMON_COMPLETED_IDS_KEY), {});
-    const commonIds = new Set(Object.keys(storedSet && typeof storedSet === 'object' ? storedSet : {}));
+    const storedSet = getCommonCompletedIds();
+    const commonIds = new Set(Object.keys(storedSet));
     const commonTasks = getStoredTasks().filter(t => normalizeCategory(t.category, t) === 'common');
     commonTasks.forEach(t => {
       if (completedMap[t.id]) commonIds.add(t.id);
@@ -801,15 +806,25 @@
         return false;
       }
 
+      const nextStateMap = getProGroupStateMap();
+      const now = Date.now();
+      const durMs = Math.max(60000, (parseInt(durationMinutes || '1440', 10) || 1440) * 60000);
+      nextStateMap[groupId] = {
+        unlocked: true,
+        unlockedAt: now,
+        expiresAt: now + durMs
+      };
+
       const deltaKey = costCurrency === 'tickets' ? 'deltaTickets' : (costCurrency === 'stars' ? 'deltaStars' : (costCurrency === 'diamonds' ? 'deltaDiamonds' : 'deltaCoins'));
       const txId = `unlock_pro_group_${groupId}_${Date.now()}`;
       if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
         const res = await window.Firebase.atomicBalanceMutation({
           [deltaKey]: -costAmount,
           reason: 'Unlock Pro 3-Task Group',
-          txId
+          txId,
+          extraFields: { proGroupState: nextStateMap }
         });
-        if (!res.ok) {
+        if (!res.ok && !res.duplicate) {
           alert(`❌ ${res.error || 'Unlock failed.'}`);
           return false;
         }
@@ -817,18 +832,23 @@
         const ok = window.firebaseSync.spendCurrency(costCurrency, costAmount, 'Unlock Pro Group');
         if (ok === false) return false;
       }
+
+      saveProGroupStateMap(nextStateMap);
+      await syncUserStateToCloud();
+      refreshAllTaskViews();
+      return true;
     }
 
-    const stateMap = getProGroupStateMap();
-    const now = Date.now();
-    const durMs = Math.max(60000, (parseInt(durationMinutes || '1440', 10) || 1440) * 60000);
-    stateMap[groupId] = {
+    const freeMap = getProGroupStateMap();
+    const freeNow = Date.now();
+    const freeDurMs = Math.max(60000, (parseInt(durationMinutes || '1440', 10) || 1440) * 60000);
+    freeMap[groupId] = {
       unlocked: true,
-      unlockedAt: now,
-      expiresAt: now + durMs
+      unlockedAt: freeNow,
+      expiresAt: freeNow + freeDurMs
     };
-    saveProGroupStateMap(stateMap);
-    syncUserStateToCloud();
+    saveProGroupStateMap(freeMap);
+    await syncUserStateToCloud();
     refreshAllTaskViews();
     return true;
   }
@@ -883,13 +903,23 @@
       return false;
     }
 
+    const now = Date.now();
+    const nextUnlockedMap = { ...unlockedMap };
+    nextUnlockedMap[taskId] = {
+      unlockedAt: now,
+      expiresAt: cat === 'ultra' ? (now + ULTRA_DURATION_MS) : 0,
+      currency: cost.currency,
+      amount: cost.amount
+    };
+
     const deltaKey = cost.currency === 'tickets' ? 'deltaTickets' : (cost.currency === 'stars' ? 'deltaStars' : (cost.currency === 'diamonds' ? 'deltaDiamonds' : 'deltaCoins'));
     const txId = `unlock_task_${taskId}_${cost.currency}_${cost.amount}`;
     if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
       const mut = await window.Firebase.atomicBalanceMutation({
         [deltaKey]: -cost.amount,
         reason: `Unlock Task: ${task.title || taskId}`,
-        txId
+        txId,
+        extraFields: { unlockedTasks: nextUnlockedMap }
       });
       if (!mut.ok) {
         if (!mut.duplicate) {
@@ -902,15 +932,9 @@
       if (r === false) return false;
     }
 
-    const now = Date.now();
-    unlockedMap[taskId] = {
-      unlockedAt: now,
-      expiresAt: cat === 'ultra' ? (now + ULTRA_DURATION_MS) : 0,
-      currency: cost.currency,
-      amount: cost.amount
-    };
+    unlockedMap[taskId] = nextUnlockedMap[taskId];
     saveUnlockedMap(unlockedMap);
-    syncUserStateToCloud();
+    await syncUserStateToCloud();
     refreshAllTaskViews();
     return true;
   }
@@ -1379,9 +1403,6 @@
     // Open all 10 sponsor ad links synchronously under the Watch Ads button click gesture
     if (requiresWatchAds10 || isWatchAds10) {
       openTenTaskSponsorLinks(Date.now());
-      const curAds = parseInt(localStorage.getItem('ads_watched_count') || localStorage.getItem('task_game_ads_watched_count') || '0', 10) || 0;
-      localStorage.setItem('ads_watched_count', String(curAds + 10));
-      localStorage.setItem('task_game_ads_watched_count', String(curAds + 10));
     }
 
     const btnCollect = document.getElementById('btnPrizeCollect');
@@ -1398,90 +1419,111 @@
       let updatedTickets = parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || localStorage.getItem('task_game_tickets') || '0', 10) || 0;
       let updatedDiamonds = parseInt(localStorage.getItem('task_user_diamonds') || '0', 10) || 0;
 
+      // Compute next state maps first so balance & completion commit atomically together in Firebase
+      const nextCompletedMap = { ...completedMap, [taskId]: Date.now() };
+      const nextPendingMap = { ...getPendingPrizesMap() };
+      if (nextPendingMap[taskId]) delete nextPendingMap[taskId];
+
+      const prevCommonIds = getCommonCompletedIds();
+      const nextCommonIds = cat === 'common' ? { ...prevCommonIds, [taskId]: Date.now() } : prevCommonIds;
+      const prevGoogleIds = getGoogleCompletedIds();
+      const nextGoogleIds = (cat === 'google' && !prevGoogleIds.includes(taskId)) ? [...prevGoogleIds, taskId] : prevGoogleIds;
+
+      const curAds = parseInt(localStorage.getItem('ads_watched_count') || localStorage.getItem('task_game_ads_watched_count') || '0', 10) || 0;
+      const nextAds = (requiresWatchAds10 || isWatchAds10) ? (curAds + 10) : curAds;
+      const newTotal = (parseInt(localStorage.getItem('completed_tasks_count') || '0', 10) || 0) + 1;
+      const curEvtTasks = (parseInt(localStorage.getItem('task_game_event_tasks_count') || '0', 10) || 0) + 1;
+      const prevPassCompleted = parseInt(localStorage.getItem('task_pass_total_completed') || '0', 10) || 0;
+      const nextPassCompleted = prevPassCompleted + 1;
+      const nextPassLevel = Math.min(500, nextPassCompleted);
+
+      const statePatch = {
+        completedTasks: nextCompletedMap,
+        commonCompletedIds: nextCommonIds,
+        googleCompletedIds: nextGoogleIds,
+        pendingPrizes: nextPendingMap,
+        tasksCompleted: newTotal,
+        totalTasks: newTotal,
+        eventTasks: curEvtTasks,
+        passLevel: nextPassLevel,
+        passTotalCompleted: nextPassCompleted,
+        adsWatched: nextAds
+      };
+
       const hasCurrencyReward = (rew.coins + rew.stars + rew.tickets + rew.diamonds) > 0 || isUltra;
-      if (hasCurrencyReward) {
-        if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
-          const res = await window.Firebase.atomicBalanceMutation({
-            deltaCoins: rew.coins,
-            deltaStars: rew.stars,
-            deltaTickets: rew.tickets,
-            deltaDiamonds: rew.diamonds,
-            deltaUltraCredits: isUltra ? 1 : 0,
-            deltaUltraTotal: isUltra ? 1 : 0,
-            reason: `Completed: ${task.title || taskId}`,
-            txId
-          });
-          if (!res.ok) {
-            alert(`❌ ${res.error || 'Duplicate claim prevented.'}`);
-            closeTaskPrizePopup();
-            return;
+      if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
+        const res = await window.Firebase.atomicBalanceMutation({
+          deltaCoins: rew.coins,
+          deltaStars: rew.stars,
+          deltaTickets: rew.tickets,
+          deltaDiamonds: rew.diamonds,
+          deltaUltraCredits: isUltra ? 1 : 0,
+          deltaUltraTotal: isUltra ? 1 : 0,
+          extraFields: statePatch,
+          reason: `Completed: ${task.title || taskId}`,
+          txId
+        });
+        if (!res.ok) {
+          alert(`❌ ${res.error || 'Duplicate claim prevented.'}`);
+          closeTaskPrizePopup();
+          return;
+        }
+        updatedCoins = res.coins;
+        updatedStars = res.stars;
+        updatedTickets = res.tickets;
+        updatedDiamonds = res.diamonds;
+      } else if (hasCurrencyReward) {
+        if (window.firebaseSync) {
+          if (rew.coins > 0) updatedCoins = window.firebaseSync.addCoins(rew.coins, task.title);
+          if (rew.stars > 0) updatedStars = window.firebaseSync.addStars(rew.stars, task.title);
+          if (rew.tickets > 0) updatedTickets = window.firebaseSync.addTickets(rew.tickets, task.title);
+          if (rew.diamonds > 0) updatedDiamonds = window.firebaseSync.addDiamonds(rew.diamonds, task.title);
+          if (isUltra && typeof window.firebaseSync.addUltraTaskCompletion === 'function') {
+            window.firebaseSync.addUltraTaskCompletion(1);
           }
-          updatedCoins = res.coins;
-          updatedStars = res.stars;
-          updatedTickets = res.tickets;
-          updatedDiamonds = res.diamonds;
         } else {
-          if (window.firebaseSync) {
-            if (rew.coins > 0) updatedCoins = window.firebaseSync.addCoins(rew.coins, task.title);
-            if (rew.stars > 0) updatedStars = window.firebaseSync.addStars(rew.stars, task.title);
-            if (rew.tickets > 0) updatedTickets = window.firebaseSync.addTickets(rew.tickets, task.title);
-            if (rew.diamonds > 0) updatedDiamonds = window.firebaseSync.addDiamonds(rew.diamonds, task.title);
-            if (isUltra && typeof window.firebaseSync.addUltraTaskCompletion === 'function') {
-              window.firebaseSync.addUltraTaskCompletion(1);
-            }
-          } else {
-            updatedCoins += rew.coins;
-            updatedStars += rew.stars;
-            updatedTickets += rew.tickets;
-            updatedDiamonds += rew.diamonds;
-            localStorage.setItem('task_game_coins', String(updatedCoins));
-            localStorage.setItem('user_coins', String(updatedCoins));
-            localStorage.setItem('task_game_coins_alt', String(updatedCoins));
-            localStorage.setItem('task_game_stars', String(updatedStars));
-            localStorage.setItem('user_stars', String(updatedStars));
-            localStorage.setItem('task_user_tickets', String(updatedTickets));
-            localStorage.setItem('user_tickets', String(updatedTickets));
-            localStorage.setItem('task_game_tickets', String(updatedTickets));
-            localStorage.setItem('task_user_diamonds', String(updatedDiamonds));
-            localStorage.setItem('user_diamonds', String(updatedDiamonds));
-            if (isUltra) {
-              const curCredits = Math.max(0, parseInt(localStorage.getItem('wallet_ultra_task_credits') || '0', 10) || 0);
-              const curTotal = Math.max(0, parseInt(localStorage.getItem('wallet_ultra_total_completed') || '0', 10) || 0);
-              localStorage.setItem('wallet_ultra_task_credits', String(curCredits + 1));
-              localStorage.setItem('wallet_ultra_total_completed', String(curTotal + 1));
-            }
+          updatedCoins += rew.coins;
+          updatedStars += rew.stars;
+          updatedTickets += rew.tickets;
+          updatedDiamonds += rew.diamonds;
+          localStorage.setItem('task_game_coins', String(updatedCoins));
+          localStorage.setItem('user_coins', String(updatedCoins));
+          localStorage.setItem('task_game_coins_alt', String(updatedCoins));
+          localStorage.setItem('task_game_stars', String(updatedStars));
+          localStorage.setItem('user_stars', String(updatedStars));
+          localStorage.setItem('task_user_tickets', String(updatedTickets));
+          localStorage.setItem('user_tickets', String(updatedTickets));
+          localStorage.setItem('task_game_tickets', String(updatedTickets));
+          localStorage.setItem('task_user_diamonds', String(updatedDiamonds));
+          localStorage.setItem('user_diamonds', String(updatedDiamonds));
+          if (isUltra) {
+            const curCredits = Math.max(0, parseInt(localStorage.getItem('wallet_ultra_task_credits') || '0', 10) || 0);
+            const curTotal = Math.max(0, parseInt(localStorage.getItem('wallet_ultra_total_completed') || '0', 10) || 0);
+            localStorage.setItem('wallet_ultra_task_credits', String(curCredits + 1));
+            localStorage.setItem('wallet_ultra_total_completed', String(curTotal + 1));
           }
         }
       }
 
-      // Remove pending prize & mark permanently completed once
-      const pendingMap = getPendingPrizesMap();
-      if (pendingMap[taskId]) {
-        delete pendingMap[taskId];
-        savePendingPrizesMap(pendingMap);
+      if (requiresWatchAds10 || isWatchAds10) {
+        localStorage.setItem('ads_watched_count', String(nextAds));
+        localStorage.setItem('task_game_ads_watched_count', String(nextAds));
       }
 
-      completedMap[taskId] = Date.now();
-      saveCompletedMap(completedMap);
+      // Remove pending prize & persist local state synchronously
+      savePendingPrizesMap(nextPendingMap);
+      saveCompletedMap(nextCompletedMap);
       if (cat === 'common') recordCommonCompletedId(taskId);
       if (cat === 'google') recordGoogleCompletedId(taskId);
       incrementCategoryDailyCount(cat, taskId);
 
-      const newTotal = (parseInt(localStorage.getItem('completed_tasks_count') || '0', 10) || 0) + 1;
       localStorage.setItem('completed_tasks_count', String(newTotal));
       localStorage.setItem('task_game_total_tasks_completed', String(newTotal));
-
-      // Increment event tasks
-      const curEvtTasks = (parseInt(localStorage.getItem('task_game_event_tasks_count') || '0', 10) || 0) + 1;
       localStorage.setItem('task_game_event_tasks_count', String(curEvtTasks));
       localStorage.setItem('task_game_event_tasks', String(curEvtTasks));
-
-      // Advance Battle Pass level & task count (1 verified task = +1 Pass Level up to 500)
-      const prevPassCompleted = parseInt(localStorage.getItem('task_pass_total_completed') || '0', 10) || 0;
-      const nextPassCompleted = prevPassCompleted + 1;
-      const nextPassLevel = Math.min(500, nextPassCompleted);
       localStorage.setItem('task_pass_total_completed', String(nextPassCompleted));
       localStorage.setItem('task_pass_level', String(nextPassLevel));
+      localStorage.setItem('tap_empire_local_mutation_at', String(Date.now()));
 
       if (typeof window.updateAllDomBalances === 'function') {
         window.updateAllDomBalances(updatedCoins, updatedStars, updatedTickets, updatedDiamonds);
@@ -1491,7 +1533,7 @@
       }));
       window.dispatchEvent(new CustomEvent('tasks:changed'));
 
-      syncUserStateToCloud({
+      await syncUserStateToCloud({
         coins: updatedCoins,
         stars: updatedStars,
         tickets: updatedTickets,
@@ -1514,9 +1556,6 @@
   }
 
   function syncUserStateToCloud(info = {}) {
-    if (typeof window.saveCurrentProfileToFirestore === 'function') {
-      try { window.saveCurrentProfileToFirestore(); } catch (e) {}
-    }
     try {
       const ch = new BroadcastChannel(SYNC_CHANNEL_NAME);
       ch.postMessage({ type: 'CLAIMS_UPDATED', timestamp: Date.now() });
@@ -1536,6 +1575,15 @@
         balCh.close();
       }
     } catch (e) {}
+    if (typeof window.saveCurrentProfileToFirestore === 'function') {
+      try {
+        return Promise.race([
+          Promise.resolve(window.saveCurrentProfileToFirestore()),
+          new Promise(r => setTimeout(r, 2000))
+        ]).catch(() => false);
+      } catch (e) {}
+    }
+    return Promise.resolve(false);
   }
 
   function formatCountdownMs(ms) {

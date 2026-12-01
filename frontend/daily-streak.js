@@ -687,9 +687,10 @@
     }
   }
 
-  function restoreStreakWithTickets() {
+  async function restoreStreakWithTickets() {
+    if (_isClaimingStreak) return;
     const state = getDailyStreakState();
-    const currentTickets = parseInt(localStorage.getItem(USER_TICKETS_KEY) || localStorage.getItem('user_tickets') || '0', 10);
+    const currentTickets = parseInt(localStorage.getItem(USER_TICKETS_KEY) || localStorage.getItem('user_tickets') || localStorage.getItem('task_game_tickets') || '0', 10) || 0;
     if (currentTickets < 200) {
       const diff = 200 - currentTickets;
       const msg = `⚠️ You need 200 tickets to save your streak, but you only have ${currentTickets} tickets (need ${diff} more).`;
@@ -698,50 +699,92 @@
       return;
     }
 
-    // Deduct 200 tickets
-    const newTickets = currentTickets - 200;
-    localStorage.setItem(USER_TICKETS_KEY, newTickets.toString());
-    localStorage.setItem('user_tickets', newTickets.toString());
-    localStorage.setItem('task_game_tickets', newTickets.toString());
-
-    // Restore streak: set lastClaimDate to yesterday so streak is continuous!
-    const yesterday = getStreakLocalDateString(-1);
-    localStorage.setItem(STREAK_LAST_DATE_KEY, yesterday);
-    if (state.brokenStreakCount) {
-      localStorage.setItem(STREAK_COUNT_KEY, state.brokenStreakCount.toString());
-      localStorage.setItem('task_game_streak_days', state.brokenStreakCount.toString());
-      localStorage.setItem('user_streak_days', state.brokenStreakCount.toString());
-    }
-
-    const okMsg = '🛡️ Streak Saved! 200 Tickets used. Consecutive streak continues with NO level penalty!';
-    if (typeof showToast === 'function') showToast(okMsg, 'success');
-    else alert(okMsg);
-
-    updateDailyStreakHeaderDisplays();
-    renderDailyStreakModalContent();
-    if (typeof window.updateProfileOverviewStats === 'function') window.updateProfileOverviewStats();
-    window.dispatchEvent(new CustomEvent('streak:updated'));
-    if (typeof updateDisplays === 'function') updateDisplays();
-    if (typeof updateTaskPassUI === 'function') updateTaskPassUI();
-
+    _isClaimingStreak = true;
     try {
-      const bc = new BroadcastChannel('nova_task_sync');
-      bc.postMessage({ type: 'STREAK_RESTORED', newTickets, timestamp: Date.now() });
-    } catch(e) {}
+      const yesterday = getStreakLocalDateString(-1);
+      const restoredCount = state.brokenStreakCount || state.streakCount || 0;
+      const nextV2 = {
+        streakCount: restoredCount,
+        lastClaimDate: yesterday,
+        updatedAt: Date.now()
+      };
+
+      let newTickets = currentTickets - 200;
+      if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
+        const mut = await window.Firebase.atomicBalanceMutation({
+          deltaTickets: -200,
+          extraFields: {
+            dailyStreakCount: restoredCount,
+            dailyStreakLastDate: yesterday,
+            dailyStreak: nextV2
+          },
+          reason: 'Restore Daily Streak (-200 Tickets)',
+          txId: `streak_restore_${state.today}`
+        });
+        if (!mut.ok && !mut.duplicate) {
+          const err = `❌ ${mut.error || 'Could not deduct 200 tickets.'}`;
+          if (typeof showToast === 'function') showToast(err, 'error');
+          else alert(err);
+          return;
+        }
+        if (mut.ok) newTickets = mut.tickets;
+      } else {
+        localStorage.setItem(USER_TICKETS_KEY, newTickets.toString());
+        localStorage.setItem('user_tickets', newTickets.toString());
+        localStorage.setItem('task_game_tickets', newTickets.toString());
+      }
+
+      // Restore streak: set lastClaimDate to yesterday so streak continues cleanly
+      localStorage.setItem(STREAK_LAST_DATE_KEY, yesterday);
+      if (state.brokenStreakCount) {
+        localStorage.setItem(STREAK_COUNT_KEY, state.brokenStreakCount.toString());
+        localStorage.setItem('task_game_streak_days', state.brokenStreakCount.toString());
+        localStorage.setItem('user_streak_days', state.brokenStreakCount.toString());
+      }
+      try { localStorage.setItem('task_game_daily_streak_v2', JSON.stringify(nextV2)); } catch (e) {}
+      localStorage.setItem('tap_empire_local_mutation_at', String(Date.now()));
+
+      const okMsg = '🛡️ Streak Saved! 200 Tickets used. Consecutive streak continues with NO level penalty!';
+      if (typeof showToast === 'function') showToast(okMsg, 'success');
+      else alert(okMsg);
+
+      if (typeof window.updateAllDomBalances === 'function') window.updateAllDomBalances();
+      if (typeof window.saveCurrentProfileToFirestore === 'function') {
+        try { await Promise.race([Promise.resolve(window.saveCurrentProfileToFirestore()), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+      }
+      updateDailyStreakHeaderDisplays();
+      renderDailyStreakModalContent();
+      if (typeof window.updateProfileOverviewStats === 'function') window.updateProfileOverviewStats();
+      try {
+        window.dispatchEvent(new CustomEvent('balance:changed', { detail: { tickets: newTickets } }));
+        window.dispatchEvent(new CustomEvent('streak:updated'));
+      } catch (e) {}
+      if (typeof updateDisplays === 'function') updateDisplays();
+      if (typeof updateTaskPassUI === 'function') updateTaskPassUI();
+
+      try {
+        const bc = new BroadcastChannel('nova_task_sync');
+        bc.postMessage({ type: 'STREAK_RESTORED', newTickets, timestamp: Date.now() });
+        bc.postMessage({ type: 'BALANCES_UPDATED', tickets: newTickets, timestamp: Date.now() });
+        bc.close();
+      } catch(e) {}
+    } finally {
+      _isClaimingStreak = false;
+    }
   }
 
-  function acceptStreakResetWithPenalty() {
+  async function acceptStreakResetWithPenalty() {
     const today = getStreakLocalDateString(0);
     const penaltyDateKey = 'task_daily_streak_penalty_date';
     const lastPenaltyDate = localStorage.getItem(penaltyDateKey);
 
+    let totalComp = parseInt(localStorage.getItem('task_game_total_tasks_completed') || localStorage.getItem('completed_tasks_count') || '0', 10) || 0;
     // Apply -10 penalty to completed task count once per missed day
     if (lastPenaltyDate !== today) {
-      let totalComp = parseInt(localStorage.getItem('task_game_total_tasks_completed') || localStorage.getItem('completed_tasks_count') || '0', 10);
       totalComp = Math.max(0, totalComp - 10);
       localStorage.setItem('task_game_total_tasks_completed', totalComp.toString());
       localStorage.setItem('completed_tasks_count', totalComp.toString());
-      let curPassTasks = parseInt(localStorage.getItem('task_pass_current_tasks') || '0', 10);
+      let curPassTasks = parseInt(localStorage.getItem('task_pass_current_tasks') || '0', 10) || 0;
       curPassTasks = Math.max(0, curPassTasks - 10);
       localStorage.setItem('task_pass_current_tasks', curPassTasks.toString());
       localStorage.setItem(penaltyDateKey, today);
@@ -751,8 +794,14 @@
     localStorage.setItem(STREAK_COUNT_KEY, '0');
     localStorage.setItem('task_game_streak_days', '0');
     localStorage.setItem('user_streak_days', '0');
-    // Set lastClaimDate to something old so activeDay is 1
     localStorage.setItem(STREAK_LAST_DATE_KEY, '2020-01-01');
+    const resetV2 = { streakCount: 0, lastClaimDate: '2020-01-01', updatedAt: Date.now() };
+    try { localStorage.setItem('task_game_daily_streak_v2', JSON.stringify(resetV2)); } catch (e) {}
+    localStorage.setItem('tap_empire_local_mutation_at', String(Date.now()));
+
+    if (typeof window.saveCurrentProfileToFirestore === 'function') {
+      try { await Promise.race([Promise.resolve(window.saveCurrentProfileToFirestore()), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+    }
 
     const warnMsg = '⚠️ Streak reset to Day 1. -10 Tasks penalty applied to level target.';
     if (typeof showToast === 'function') showToast(warnMsg, 'warning');
@@ -762,6 +811,7 @@
     renderDailyStreakModalContent();
     if (typeof window.updateProfileOverviewStats === 'function') window.updateProfileOverviewStats();
     window.dispatchEvent(new CustomEvent('streak:updated'));
+    window.dispatchEvent(new CustomEvent('balance:changed'));
     if (typeof renderTasks === 'function') renderTasks();
     if (typeof updateDisplays === 'function') updateDisplays();
     if (typeof updateTaskPassUI === 'function') updateTaskPassUI();
@@ -769,19 +819,20 @@
     try {
       const bc = new BroadcastChannel('nova_task_sync');
       bc.postMessage({ type: 'STREAK_RESET_PENALTY', timestamp: Date.now() });
+      bc.close();
     } catch(e) {}
   }
 
   let _isClaimingStreak = false;
 
-  function claimDailyStreakReward(isDouble = false) {
+  async function claimDailyStreakReward(isDouble = false) {
     if (_isClaimingStreak) return;
     const state = getDailyStreakState();
     if (!state.canClaimToday) {
       const alreadyMsg = "You have already claimed today's daily streak reward! Return tomorrow to claim the next day.";
       if (typeof showToast === 'function') showToast(alreadyMsg);
       else if (typeof alert === 'function') alert(alreadyMsg);
-      else console.log(alreadyMsg);
+      renderDailyStreakModalContent();
       return;
     }
     _isClaimingStreak = true;
@@ -800,87 +851,114 @@
       }
     }
 
-    const executeClaim = () => {
+    try {
+      // Double check claim state to prevent duplicate awards
+      const checkState = getDailyStreakState();
+      if (!checkState.canClaimToday) return;
+
+      // If user missed yesterday and didn't pay 200 tickets to freeze/save:
+      if (state.isStreakBroken) {
+        const penaltyDateKey = 'task_daily_streak_penalty_date';
+        const lastPenaltyDate = localStorage.getItem(penaltyDateKey);
+        if (lastPenaltyDate !== state.today) {
+          let totalComp = parseInt(localStorage.getItem('task_game_total_tasks_completed') || localStorage.getItem('completed_tasks_count') || '0', 10) || 0;
+          totalComp = Math.max(0, totalComp - 10);
+          localStorage.setItem('task_game_total_tasks_completed', totalComp.toString());
+          localStorage.setItem('completed_tasks_count', totalComp.toString());
+          localStorage.setItem(penaltyDateKey, state.today);
+        }
+      }
+
+      const multiplier = isDouble ? 2 : 1;
+      const awardedTickets = (reward.tickets || 0) * multiplier;
+      const awardedDiamonds = (reward.diamonds || 0) * multiplier;
+      const awardedCoins = (reward.coins || 0) * multiplier;
+      const streakV2Payload = {
+        streakCount: state.activeDay,
+        lastClaimDate: state.today,
+        updatedAt: Date.now()
+      };
+
+      const txId = `daily_streak_${state.today}`;
+      if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
+        const mut = await window.Firebase.atomicBalanceMutation({
+          deltaCoins: awardedCoins,
+          deltaTickets: awardedTickets,
+          deltaDiamonds: awardedDiamonds,
+          extraFields: {
+            dailyStreakCount: state.activeDay,
+            dailyStreakLastDate: state.today,
+            dailyStreak: streakV2Payload
+          },
+          reason: `Daily Streak Day ${state.activeDay}`,
+          txId
+        });
+        if (mut && mut.duplicate) {
+          // Strict 1-time enforcement: mark claimed locally if Firebase blocked duplicate for today
+          localStorage.setItem(STREAK_COUNT_KEY, state.activeDay.toString());
+          localStorage.setItem(STREAK_LAST_DATE_KEY, state.today);
+          localStorage.setItem('user_streak_days', state.activeDay.toString());
+          localStorage.setItem('task_game_streak_days', state.activeDay.toString());
+          updateDailyStreakHeaderDisplays();
+          renderDailyStreakModalContent();
+          const dupMsg = "You have already claimed today's daily streak reward! Return tomorrow to claim the next day.";
+          if (typeof showToast === 'function') showToast(dupMsg);
+          else if (typeof alert === 'function') alert(dupMsg);
+          return;
+        }
+        if (mut && !mut.ok) {
+          const errMsg = `❌ ${mut.error || 'Could not claim streak reward.'}`;
+          if (typeof showToast === 'function') showToast(errMsg, 'error');
+          else alert(errMsg);
+          return;
+        }
+      } else {
+        if (awardedTickets > 0) {
+          const currentTickets = parseInt(localStorage.getItem(USER_TICKETS_KEY) || localStorage.getItem('user_tickets') || localStorage.getItem('task_game_tickets') || '0', 10) || 0;
+          const newTickets = currentTickets + awardedTickets;
+          localStorage.setItem(USER_TICKETS_KEY, newTickets.toString());
+          localStorage.setItem('user_tickets', newTickets.toString());
+          localStorage.setItem('task_game_tickets', newTickets.toString());
+        }
+        if (awardedDiamonds > 0) {
+          const currentDiamonds = parseInt(localStorage.getItem(USER_DIAMONDS_KEY) || localStorage.getItem('user_diamonds') || '0', 10) || 0;
+          const newDiamonds = currentDiamonds + awardedDiamonds;
+          localStorage.setItem(USER_DIAMONDS_KEY, newDiamonds.toString());
+          localStorage.setItem('user_diamonds', newDiamonds.toString());
+        }
+        if (awardedCoins > 0) {
+          const currentCoins = parseInt(localStorage.getItem(USER_COINS_KEY) || localStorage.getItem(USER_COINS_ALT_KEY) || '0', 10) || 0;
+          const newCoins = currentCoins + awardedCoins;
+          localStorage.setItem(USER_COINS_KEY, newCoins.toString());
+          localStorage.setItem(USER_COINS_ALT_KEY, newCoins.toString());
+          if (window.userCoins !== undefined) window.userCoins = newCoins;
+        }
+      }
+
+      // Mark claimed date after successful mutation (strictly one-time per day)
+      localStorage.setItem(STREAK_COUNT_KEY, state.activeDay.toString());
+      localStorage.setItem(STREAK_LAST_DATE_KEY, state.today);
+      localStorage.setItem('user_streak_days', state.activeDay.toString());
+      localStorage.setItem('task_game_streak_days', state.activeDay.toString());
+      localStorage.setItem('tap_empire_local_mutation_at', String(Date.now()));
+
+      const newTickets = parseInt(localStorage.getItem(USER_TICKETS_KEY) || '0', 10) || 0;
+
+      // Sync progressive streak payload into localStorage & Firestore user document
       try {
-        // Double check claim state to prevent duplicate awards
-        const checkState = getDailyStreakState();
-        if (!checkState.canClaimToday) return;
+        localStorage.setItem('task_game_daily_streak_v2', JSON.stringify(streakV2Payload));
+      } catch (e) {}
 
-        // If user missed yesterday and didn't pay 200 tickets to freeze/save:
-        if (state.isStreakBroken) {
-          const penaltyDateKey = 'task_daily_streak_penalty_date';
-          const lastPenaltyDate = localStorage.getItem(penaltyDateKey);
-          if (lastPenaltyDate !== state.today) {
-            let totalComp = parseInt(localStorage.getItem('task_game_total_tasks_completed') || localStorage.getItem('completed_tasks_count') || '0', 10);
-            totalComp = Math.max(0, totalComp - 10);
-            localStorage.setItem('task_game_total_tasks_completed', totalComp.toString());
-            localStorage.setItem('completed_tasks_count', totalComp.toString());
-            localStorage.setItem(penaltyDateKey, state.today);
-          }
-        }
-
-        const multiplier = isDouble ? 2 : 1;
-        const awardedTickets = (reward.tickets || 0) * multiplier;
-        const awardedDiamonds = (reward.diamonds || 0) * multiplier;
-        const awardedCoins = (reward.coins || 0) * multiplier;
-
-        // Immediately mark claimed date to prevent duplicates
-        localStorage.setItem(STREAK_COUNT_KEY, state.activeDay.toString());
-        localStorage.setItem(STREAK_LAST_DATE_KEY, state.today);
-        localStorage.setItem('user_streak_days', state.activeDay.toString());
-        localStorage.setItem('task_game_streak_days', state.activeDay.toString());
-
-        const txId = `daily_streak_${state.today}_d${state.activeDay}`;
-        if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
-          window.Firebase.atomicBalanceMutation({
-            deltaCoins: awardedCoins,
-            deltaTickets: awardedTickets,
-            deltaDiamonds: awardedDiamonds,
-            reason: `Daily Streak Day ${state.activeDay}`,
-            txId
-          }).catch(() => {});
-        } else {
-          if (awardedTickets > 0) {
-            const currentTickets = parseInt(localStorage.getItem(USER_TICKETS_KEY) || localStorage.getItem('user_tickets') || localStorage.getItem('task_game_tickets') || '0', 10) || 0;
-            const newTickets = currentTickets + awardedTickets;
-            localStorage.setItem(USER_TICKETS_KEY, newTickets.toString());
-            localStorage.setItem('user_tickets', newTickets.toString());
-            localStorage.setItem('task_game_tickets', newTickets.toString());
-          }
-          if (awardedDiamonds > 0) {
-            const currentDiamonds = parseInt(localStorage.getItem(USER_DIAMONDS_KEY) || localStorage.getItem('user_diamonds') || '0', 10) || 0;
-            const newDiamonds = currentDiamonds + awardedDiamonds;
-            localStorage.setItem(USER_DIAMONDS_KEY, newDiamonds.toString());
-            localStorage.setItem('user_diamonds', newDiamonds.toString());
-          }
-          if (awardedCoins > 0) {
-            const currentCoins = parseInt(localStorage.getItem(USER_COINS_KEY) || localStorage.getItem(USER_COINS_ALT_KEY) || '0', 10) || 0;
-            const newCoins = currentCoins + awardedCoins;
-            localStorage.setItem(USER_COINS_KEY, newCoins.toString());
-            localStorage.setItem(USER_COINS_ALT_KEY, newCoins.toString());
-            if (window.userCoins !== undefined) window.userCoins = newCoins;
-          }
-        }
-
-        const newTickets = parseInt(localStorage.getItem(USER_TICKETS_KEY) || '0', 10) || 0;
-
-        // Sync progressive streak payload into localStorage & Firestore user document
+      if (typeof window.updateAllDomBalances === 'function') {
+        window.updateAllDomBalances();
+      }
+      if (typeof window.saveCurrentProfileToFirestore === 'function') {
         try {
-          localStorage.setItem('task_game_daily_streak_v2', JSON.stringify({
-            streakCount: state.activeDay,
-            lastClaimDate: state.today,
-            updatedAt: Date.now()
-          }));
+          await Promise.race([Promise.resolve(window.saveCurrentProfileToFirestore()), new Promise(r => setTimeout(r, 1500))]);
         } catch (e) {}
+      }
 
-        if (typeof window.updateAllDomBalances === 'function') {
-          window.updateAllDomBalances();
-        }
-        if (typeof window.saveCurrentProfileToFirestore === 'function') {
-          try { window.saveCurrentProfileToFirestore(); } catch (e) {}
-        }
-
-      // 4. Update local user profile / cloud sync if user is in usersData
+      // Update local user profile / cloud sync if user is in usersData
       try {
         const rawUsers = localStorage.getItem('task_game_users');
         if (rawUsers) {
@@ -891,17 +969,14 @@
             u.tickets = newTickets;
             if (awardedCoins > 0) u.coins = (parseInt(u.coins || 0, 10)) + awardedCoins;
             localStorage.setItem('task_game_users', JSON.stringify(users));
-            if (window.Firebase && typeof window.Firebase.saveUserToCloud === 'function') {
-              window.Firebase.saveUserToCloud(u).catch(() => {});
-            }
           }
         }
       } catch(e) {}
 
-      // 5. Broadcast to all open tabs
+      // Broadcast to all open tabs
+      const curCoins = parseInt(localStorage.getItem('task_game_coins') || localStorage.getItem('user_coins') || '0', 10) || 0;
+      const curStars = parseInt(localStorage.getItem('task_game_stars') || localStorage.getItem('user_stars') || '0', 10) || 0;
       try {
-        const curCoins = parseInt(localStorage.getItem('task_game_coins') || localStorage.getItem('user_coins') || '0', 10);
-        const curStars = parseInt(localStorage.getItem('task_game_stars') || localStorage.getItem('user_stars') || '0', 10);
         const bc = new BroadcastChannel('nova_task_sync');
         bc.postMessage({ type: 'DAILY_STREAK_CLAIMED', day: state.activeDay, isDouble, tickets: newTickets, timestamp: Date.now() });
         bc.postMessage({ type: 'BALANCES_UPDATED', coins: curCoins, stars: curStars, tickets: newTickets, timestamp: Date.now() });
@@ -909,14 +984,18 @@
       } catch(e) {}
 
       try {
-        const curCoins = parseInt(localStorage.getItem('task_game_coins') || localStorage.getItem('user_coins') || '0', 10);
-        const curStars = parseInt(localStorage.getItem('task_game_stars') || localStorage.getItem('user_stars') || '0', 10);
+        const balCh = new BroadcastChannel('balance_sync_channel');
+        balCh.postMessage({ type: 'BALANCE_UPDATED', coins: curCoins, stars: curStars, tickets: newTickets, timestamp: Date.now() });
+        balCh.close();
+      } catch(e) {}
+
+      try {
         window.dispatchEvent(new CustomEvent('balance:changed', {
           detail: { coins: curCoins, stars: curStars, tickets: newTickets }
         }));
       } catch(e) {}
 
-      // 6. Update UI
+      // Update UI across header, modal, and profile
       updateDailyStreakHeaderDisplays();
       renderDailyStreakModalContent();
       if (typeof renderTasks === 'function') renderTasks();
@@ -927,7 +1006,7 @@
         window.dispatchEvent(new CustomEvent('streak:updated', { detail: { streak: state.activeDay } }));
       } catch (e) {}
 
-      // 7. Toast / Celebration
+      // Celebration toast
       const parts = [];
       if (awardedTickets > 0) parts.push(`+${awardedTickets} Tickets 🎟️`);
       if (awardedDiamonds > 0) parts.push(`+${awardedDiamonds} Diamonds 💎`);
@@ -944,12 +1023,9 @@
         console.log(msg);
       }
     } finally {
-      setTimeout(() => { _isClaimingStreak = false; }, 800);
+      _isClaimingStreak = false;
     }
-  };
-
-  executeClaim();
-}
+  }
 
   function openDailyStreakModal() {
     ensureDailyStreakModalInDOM();
@@ -975,7 +1051,18 @@
     }
   }
 
-  // Listen to broadcast sync
+  function refreshDailyStreakUI() {
+    updateDailyStreakHeaderDisplays();
+    const modal = document.getElementById('dailyStreakModalOverlay');
+    if (modal && modal.style.display && modal.style.display !== 'none') {
+      renderDailyStreakModalContent();
+    }
+    if (typeof updateDisplays === 'function') updateDisplays();
+    if (typeof updateTaskPassUI === 'function') updateTaskPassUI();
+    if (typeof window.updateProfileOverviewStats === 'function') window.updateProfileOverviewStats();
+  }
+
+  // Listen to broadcast, storage, cloud sync & balance updates across all pages/tabs
   try {
     const bc = new BroadcastChannel('nova_task_sync');
     bc.onmessage = function(ev) {
@@ -983,22 +1070,50 @@
         ev.data.type === 'DAILY_STREAK_CLAIMED' ||
         ev.data.type === 'TASK_UNLOCKED' ||
         ev.data.type === 'STREAK_RESTORED' ||
-        ev.data.type === 'STREAK_RESET_PENALTY'
+        ev.data.type === 'STREAK_RESET_PENALTY' ||
+        ev.data.type === 'BALANCES_UPDATED' ||
+        ev.data.type === 'COINS_SYNCED' ||
+        ev.data.type === 'PROFILE_UPDATED'
       )) {
-        updateDailyStreakHeaderDisplays();
-        renderDailyStreakModalContent();
-        if (typeof updateDisplays === 'function') updateDisplays();
-        if (typeof updateTaskPassUI === 'function') updateTaskPassUI();
-        if (typeof window.updateProfileOverviewStats === 'function') window.updateProfileOverviewStats();
+        refreshDailyStreakUI();
       }
     };
   } catch(e) {}
+
+  try {
+    const balBc = new BroadcastChannel('balance_sync_channel');
+    balBc.onmessage = () => refreshDailyStreakUI();
+  } catch (e) {}
+
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('storage', (e) => {
+      if (!e || !e.key || [
+        STREAK_COUNT_KEY, STREAK_LAST_DATE_KEY, STREAK_PENALTY_KEY,
+        USER_TICKETS_KEY, 'user_tickets', 'task_game_tickets',
+        'user_streak_days', 'task_game_coins', 'task_game_stars'
+      ].includes(e.key)) {
+        refreshDailyStreakUI();
+      }
+    });
+    window.addEventListener('streak:updated', refreshDailyStreakUI);
+    window.addEventListener('profile:cloudSynced', refreshDailyStreakUI);
+    window.addEventListener('balance:synced', refreshDailyStreakUI);
+    window.addEventListener('balance:changed', refreshDailyStreakUI);
+    window.addEventListener('firebase:ready', refreshDailyStreakUI);
+  }
+  if (typeof document.addEventListener === 'function') {
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refreshDailyStreakUI();
+    });
+  }
 
   // Expose on window
   window.openDailyStreakModal = openDailyStreakModal;
   window.closeDailyStreakModal = closeDailyStreakModal;
   window.handleDailyStreakModalBackdropClick = handleDailyStreakModalBackdropClick;
   window.claimDailyStreakReward = claimDailyStreakReward;
+  window.restoreStreakWithTickets = restoreStreakWithTickets;
+  window.acceptStreakResetWithPenalty = acceptStreakResetWithPenalty;
   window.getDailyStreakState = getDailyStreakState;
   window.updateDailyStreakHeaderDisplays = updateDailyStreakHeaderDisplays;
   window.getUserTickets = function() {

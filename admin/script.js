@@ -47,7 +47,7 @@ try {
     if (!existingName || existingName.toLowerCase().includes('nova')) {
       localStorage.setItem('player_username', 'Player');
     }
-    if (!localStorage.getItem('player_avatar')) localStorage.setItem('player_avatar', '⚡');
+    if (!localStorage.getItem('player_avatar') || localStorage.getItem('player_avatar') === '⚡') localStorage.setItem('player_avatar', 'avatar-1.png');
     localStorage.setItem('task_game_zero_start_clean_v7', 'true');
   }
 } catch (e) {}

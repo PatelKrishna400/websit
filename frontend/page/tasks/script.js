@@ -66,6 +66,9 @@
       const lim = window.TapEngine.getCategoryLimitInfo(activeCategory);
       rankEl.textContent = `${lim.completedToday}/${lim.limit} TODAY`;
     }
+    if (typeof window.updateDailyStreakHeaderDisplays === 'function') {
+      window.updateDailyStreakHeaderDisplays();
+    }
   }
 
   function applyCategoryTheme(catKey) {
@@ -98,9 +101,11 @@
       const bCls = bannerClassMap[cat] || 'banner-common';
       let rightPillHtml = '';
       if (cat === 'common') {
+        const ds = (typeof window.getDailyStreakState === 'function') ? window.getDailyStreakState() : null;
         const prog = window.TapEngine.getDailyProgressionState ? window.TapEngine.getDailyProgressionState() : { dayNumber: 1, streakDays: 0 };
+        const dayNum = (ds && ds.activeDay) ? ds.activeDay : (prog.dayNumber || 1);
         const tix = parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || '0', 10) || 0;
-        rightPillHtml = `<span class="cat-banner-stat-pill">🔥 Day ${prog.dayNumber} &bull; 🎟️ ${tix.toLocaleString()}</span>`;
+        rightPillHtml = `<span class="cat-banner-stat-pill">🔥 Day ${dayNum} &bull; 🎟️ ${tix.toLocaleString()}</span>`;
       } else if (cat === 'star') {
         const sProg = window.TapEngine.getStarUnlockProgress
           ? window.TapEngine.getStarUnlockProgress()
@@ -217,6 +222,16 @@
     window.location.href = '../home/index.html';
   }
 
+  function handleHeroAction1() {
+    if (typeof window.openDailyStreakModal === 'function') {
+      window.openDailyStreakModal();
+    }
+  }
+
+  function handleHeroAction2() {
+    window.location.href = '../leaderboard/index.html';
+  }
+
   function showToast(msg) {
     const toast = document.getElementById('arcadeToast');
     const msgEl = document.getElementById('toastMsg');
@@ -249,6 +264,8 @@
   window.closeSubscriptionModal = closeSubscriptionModal;
   window.purchaseVipPlan = purchaseVipPlan;
   window.navigateBack = navigateBack;
+  window.handleHeroAction1 = handleHeroAction1;
+  window.handleHeroAction2 = handleHeroAction2;
   window.showToast = showToast;
 
   window.addEventListener('firebase:ready', setupCloudSync);

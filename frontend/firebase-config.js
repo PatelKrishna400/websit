@@ -132,15 +132,21 @@ try {
 /**
  * Ensure Firebase Auth has an active user (existing or anonymous) before rule-protected writes.
  */
+let _authReadyPromise = null;
 async function ensureFirebaseAuthReady(timeoutMs = 3000) {
   if (!auth) return null;
   if (auth.currentUser) return auth.currentUser;
+  if (!_authReadyPromise) {
+    _authReadyPromise = Promise.resolve(signInAnonymously(auth))
+      .then((res) => (res && res.user) || auth.currentUser || null)
+      .catch(() => auth.currentUser || null)
+      .finally(() => { _authReadyPromise = null; });
+  }
   try {
-    const res = await Promise.race([
-      signInAnonymously(auth),
-      new Promise((_, reject) => setTimeout(() => reject(new Error('AUTH_TIMEOUT')), timeoutMs))
+    return await Promise.race([
+      _authReadyPromise,
+      new Promise((resolve) => setTimeout(() => resolve(auth.currentUser || null), timeoutMs))
     ]);
-    return (res && res.user) || auth.currentUser || null;
   } catch (e) {
     return auth.currentUser || null;
   }
@@ -152,30 +158,19 @@ const USERS_STORAGE_KEY = 'task_game_users';
 const SYNC_FLAG_KEY = 'task_game_sync_flag';
 const SYNC_CHANNEL_NAME = 'nova_task_sync';
 
-// Initialize local defaults, resetting all balances (coins, stars, tickets) to 0
+// Initialize missing local defaults safely without wiping existing earned balances
 try {
-  // Ensure all balances are reset to 0
+  const zeroDefaults = [
+    'task_game_coins', 'task_game_stars', 'user_coins', 'user_stars',
+    'task_game_coins_alt', 'task_user_tickets', 'user_tickets', 'task_game_tickets',
+    'task_user_diamonds', 'user_diamonds', 'completed_tasks_count', 'ads_watched_count'
+  ];
+  zeroDefaults.forEach((k) => {
+    if (localStorage.getItem(k) === null) localStorage.setItem(k, '0');
+  });
   if (!localStorage.getItem('balance_zero_reset_v4')) {
-    localStorage.setItem('task_game_coins', '0');
-    localStorage.setItem('user_coins', '0');
-    localStorage.setItem('task_game_coins_alt', '0');
-    localStorage.setItem('task_game_stars', '0');
-    localStorage.setItem('user_stars', '0');
-    localStorage.setItem('task_user_tickets', '0');
-    localStorage.setItem('user_tickets', '0');
-    localStorage.setItem('task_game_tickets', '0');
     localStorage.setItem('balance_zero_reset_v4', 'true');
   }
-
-  if (localStorage.getItem('task_game_coins') === null) localStorage.setItem('task_game_coins', '0');
-  if (localStorage.getItem('task_game_stars') === null) localStorage.setItem('task_game_stars', '0');
-  if (localStorage.getItem('user_coins') === null) localStorage.setItem('user_coins', '0');
-  if (localStorage.getItem('user_stars') === null) localStorage.setItem('user_stars', '0');
-  if (localStorage.getItem('task_user_tickets') === null) localStorage.setItem('task_user_tickets', '0');
-  if (localStorage.getItem('user_tickets') === null) localStorage.setItem('user_tickets', '0');
-  if (localStorage.getItem('task_game_tickets') === null) localStorage.setItem('task_game_tickets', '0');
-  if (localStorage.getItem('completed_tasks_count') === null) localStorage.setItem('completed_tasks_count', '0');
-  if (localStorage.getItem('ads_watched_count') === null) localStorage.setItem('ads_watched_count', '0');
 
   // Purge legacy mock data keys only once
   if (!localStorage.getItem('task_game_legacy_mock_cleared')) {
@@ -184,8 +179,8 @@ try {
     if (!existingName || existingName.toLowerCase().includes('nova') || existingName === 'Demo User') {
       localStorage.setItem('player_username', 'Player');
     }
-    if (!localStorage.getItem('player_avatar')) {
-      localStorage.setItem('player_avatar', '⚡');
+    if (!localStorage.getItem('player_avatar') || localStorage.getItem('player_avatar') === '⚡') {
+      localStorage.setItem('player_avatar', 'avatar-1.png');
     }
     localStorage.setItem('task_game_legacy_mock_cleared', 'true');
   }
@@ -223,7 +218,7 @@ async function signUpWithEmail(email, password, displayName = 'Player') {
     const initialStars = parseInt(localStorage.getItem('user_stars') || '0', 10);
     const initialTasks = parseInt(localStorage.getItem('completed_tasks_count') || '0', 10);
     const initialAds = parseInt(localStorage.getItem('ads_watched_count') || '0', 10);
-    const initialAvatar = localStorage.getItem('player_avatar') || '⚡';
+    const initialAvatar = localStorage.getItem('player_avatar') || 'avatar-1.png';
 
     const userData = {
       uid: user.uid,
@@ -685,7 +680,7 @@ function updateAllDomBalances(coins, stars, tickets, diamonds) {
 
   // All known ticket DOM IDs across all games, hub, shop, wallet, leaderboard, profile, admin
   const ticketElements = [
-    'hudTickets', 'shopTicketsDisplay', 'unlockModalUserTicketsText', 'userTicketsDisplay',
+    'hudTickets', 'shopTicketsDisplay', 'shopTicketsDisplayTop', 'unlockModalUserTicketsText', 'userTicketsDisplay',
     'headerTickets', 'statTicketsVal', 'streakTicketsVal', 'playerTicketsDisplay', 
     'lobbyTicketsDisplay', 'ticketBalance', 'manageModalTicketsDisplay', 'modalTicketsTotalText'
   ];
@@ -910,9 +905,14 @@ localStorage.setItem = function(key, val) {
   if (key === 'task_game_coins' || key === 'user_coins' || key === 'task_game_stars' || key === 'user_stars' || key === 'task_user_tickets' || key === 'user_tickets' || key === 'task_game_tickets' || key === 'task_user_diamonds' || key === 'user_diamonds') {
     isInternalSync = true;
     try {
-      if (key === 'task_game_coins') rawSetItem('user_coins', val);
-      else if (key === 'user_coins') rawSetItem('task_game_coins', val);
-      else if (key === 'task_game_stars') rawSetItem('user_stars', val);
+      rawSetItem('tap_empire_local_mutation_at', String(Date.now()));
+      if (key === 'task_game_coins') {
+        rawSetItem('user_coins', val);
+        rawSetItem('task_game_coins_alt', val);
+      } else if (key === 'user_coins') {
+        rawSetItem('task_game_coins', val);
+        rawSetItem('task_game_coins_alt', val);
+      } else if (key === 'task_game_stars') rawSetItem('user_stars', val);
       else if (key === 'user_stars') rawSetItem('task_game_stars', val);
       else if (key === 'task_user_tickets') {
         rawSetItem('user_tickets', val);
@@ -933,7 +933,7 @@ localStorage.setItem = function(key, val) {
 
     updateAllDomBalances();
     // Debounced cloud profile save on currency mutation (prevents write storms)
-    scheduleCloudBalanceSync(1200);
+    scheduleCloudBalanceSync(800);
 
     try {
       const ch = new BroadcastChannel(SYNC_CHANNEL_NAME);
@@ -952,7 +952,8 @@ localStorage.setItem = function(key, val) {
       }
     }));
   } else if (CLOUD_STATE_SYNC_KEYS.has(key)) {
-    scheduleCloudBalanceSync(1200);
+    rawSetItem('tap_empire_local_mutation_at', String(Date.now()));
+    scheduleCloudBalanceSync(800);
   }
 };
 
@@ -965,7 +966,7 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
     await ensureFirebaseAuthReady(2500);
   }
   const currentUser = userInstance || (auth ? auth.currentUser : null);
-  const uid = currentUser ? currentUser.uid : getEffectivePlayerUid();
+  const uid = currentUser && !currentUser.isAnonymous ? currentUser.uid : getEffectivePlayerUid();
   if (!uid) return false;
 
   try {
@@ -976,7 +977,7 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
     const tasksRaw = localStorage.getItem('completed_tasks_count') || localStorage.getItem('task_game_total_tasks_completed') || '0';
     const eventTasksRaw = localStorage.getItem('task_game_event_tasks_count') || localStorage.getItem('task_game_event_tasks') || '0';
     const adsRaw = localStorage.getItem('ads_watched_count') || localStorage.getItem('task_game_ads_watched_count') || '0';
-    const passLevelRaw = localStorage.getItem('task_pass_level') || '1';
+    const passLevelRaw = localStorage.getItem('task_pass_level') || '0';
     const passTotalRaw = localStorage.getItem('task_pass_total_completed') || '0';
 
     const coins = parseInt(coinsRaw, 10);
@@ -989,7 +990,7 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
     const passLevel = parseInt(passLevelRaw, 10);
     const passTotalCompleted = parseInt(passTotalRaw, 10);
     const displayName = localStorage.getItem('player_username') || (currentUser ? currentUser.displayName : 'Player');
-    const avatar = localStorage.getItem('player_avatar') || '⚡';
+    const avatar = localStorage.getItem('player_avatar') || 'avatar-1.png';
     const authUid = (auth && auth.currentUser && auth.currentUser.uid) ? auth.currentUser.uid : '';
     let email = currentUser && currentUser.email ? currentUser.email : (localStorage.getItem('player_email') || '');
     if (!email || !email.includes('@')) {
@@ -1000,6 +1001,7 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
       try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch (e) { return null; }
     };
 
+    const saveTs = Math.max(Date.now(), parseInt(localStorage.getItem('tap_empire_local_mutation_at') || '0', 10) || 0);
     const userPayload = {
       uid: String(uid),
       id: String(uid),
@@ -1019,7 +1021,7 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
       tasksCompleted: isNaN(tasksCompleted) ? 0 : Math.max(0, tasksCompleted),
       totalTasks: isNaN(tasksCompleted) ? 0 : Math.max(0, tasksCompleted),
       eventTasks: isNaN(eventTasks) ? 0 : Math.max(0, eventTasks),
-      passLevel: isNaN(passLevel) ? 1 : Math.max(1, Math.min(500, passLevel)),
+      passLevel: isNaN(passLevel) ? 0 : Math.max(0, Math.min(500, passLevel)),
       passTotalCompleted: isNaN(passTotalCompleted) ? 0 : Math.max(0, passTotalCompleted),
       adsWatched: isNaN(adsWatched) ? 0 : Math.max(0, adsWatched),
       completedTasks: safeJson('task_completed_tasks') || {},
@@ -1052,7 +1054,7 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
         coinsWonToday: parseInt(localStorage.getItem('task_coins_won_today') || '0', 10),
         winStreak: parseInt(localStorage.getItem('task_win_streak') || '0', 10)
       },
-      updatedAt: Date.now()
+      updatedAt: saveTs
     };
 
     if (db && !isFirestoreQuotaBlocked()) {
@@ -1081,17 +1083,26 @@ let _lastUserCloudAppliedAt = 0;
 function applyIncomingUserCloudData(data, { forceBalanceEvents = false } = {}) {
   if (!data || typeof data !== 'object') return false;
   const incomingUpdatedAt = Number(data.updatedAt || data.lastActive || 0) || 0;
-  if (_lastUserCloudAppliedAt > 0 && incomingUpdatedAt > 0 && incomingUpdatedAt + 1000 < _lastUserCloudAppliedAt) {
-    return false;
+  const localLastReset = parseInt(localStorage.getItem('task_game_last_reset_at') || '0', 10) || 0;
+  const isResetNewer = !!(data.resetAt && Number(data.resetAt) > localLastReset);
+
+  if (isResetNewer) {
+    resetLocalPlayerSessionKeys();
+    rawSetItem('task_game_last_reset_at', String(data.resetAt));
+    rawSetItem('tap_empire_local_mutation_at', String(data.resetAt));
+  } else {
+    if (_lastUserCloudAppliedAt > 0 && incomingUpdatedAt > 0 && incomingUpdatedAt + 500 < _lastUserCloudAppliedAt) {
+      return false;
+    }
+    const localMutAt = parseInt(localStorage.getItem('tap_empire_local_mutation_at') || '0', 10) || 0;
+    if (localMutAt > 0 && incomingUpdatedAt > 0 && incomingUpdatedAt + 200 < localMutAt) {
+      // Cloud snapshot is older than local unsynced earn/spend: push local up cleanly instead of reverting!
+      scheduleCloudBalanceSync(150);
+      return false;
+    }
   }
   if (incomingUpdatedAt > _lastUserCloudAppliedAt) {
     _lastUserCloudAppliedAt = incomingUpdatedAt;
-  }
-
-  const localLastReset = parseInt(localStorage.getItem('task_game_last_reset_at') || '0', 10) || 0;
-  if (data.resetAt && Number(data.resetAt) > localLastReset) {
-    resetLocalPlayerSessionKeys();
-    rawSetItem('task_game_last_reset_at', String(data.resetAt));
   }
 
   let changed = forceBalanceEvents;
@@ -1099,6 +1110,10 @@ function applyIncomingUserCloudData(data, { forceBalanceEvents = false } = {}) {
   const currentStars = parseInt(localStorage.getItem('task_game_stars') || '0', 10) || 0;
   const currentTickets = parseInt(localStorage.getItem('task_user_tickets') || '0', 10) || 0;
   const currentDiamonds = parseInt(localStorage.getItem('task_user_diamonds') || '0', 10) || 0;
+
+  const parseLocalObj = (k) => {
+    try { const r = JSON.parse(localStorage.getItem(k) || '{}'); return (r && typeof r === 'object') ? r : {}; } catch (e) { return {}; }
+  };
 
   isInternalSync = true;
   try {
@@ -1125,17 +1140,23 @@ function applyIncomingUserCloudData(data, { forceBalanceEvents = false } = {}) {
       rawSetItem('user_diamonds', data.diamonds.toString());
     }
     if (data.completedTasks && typeof data.completedTasks === 'object') {
-      rawSetItem('task_completed_tasks', JSON.stringify(data.completedTasks));
-      rawSetItem('task_game_completed_tasks', JSON.stringify(data.completedTasks));
+      const mergedDone = isResetNewer ? data.completedTasks : { ...parseLocalObj('task_completed_tasks'), ...data.completedTasks };
+      rawSetItem('task_completed_tasks', JSON.stringify(mergedDone));
+      rawSetItem('task_game_completed_tasks', JSON.stringify(mergedDone));
     }
     if (data.unlockedTasks && typeof data.unlockedTasks === 'object') {
-      rawSetItem('task_unlocked_tasks', JSON.stringify(data.unlockedTasks));
+      const mergedUnlocked = isResetNewer ? data.unlockedTasks : { ...parseLocalObj('task_unlocked_tasks'), ...data.unlockedTasks };
+      rawSetItem('task_unlocked_tasks', JSON.stringify(mergedUnlocked));
     }
     if (data.commonCompletedIds && typeof data.commonCompletedIds === 'object') {
-      rawSetItem('tap_empire_common_completed_ids', JSON.stringify(data.commonCompletedIds));
+      const mergedCommon = isResetNewer ? data.commonCompletedIds : { ...parseLocalObj('tap_empire_common_completed_ids'), ...data.commonCompletedIds };
+      rawSetItem('tap_empire_common_completed_ids', JSON.stringify(mergedCommon));
     }
     if (Array.isArray(data.googleCompletedIds)) {
-      rawSetItem('tap_empire_google_completed_ids', JSON.stringify(data.googleCompletedIds));
+      let localGoogle = [];
+      try { const p = JSON.parse(localStorage.getItem('tap_empire_google_completed_ids') || '[]'); if (Array.isArray(p)) localGoogle = p; } catch (e) {}
+      const mergedGoogle = isResetNewer ? data.googleCompletedIds : [...new Set([...localGoogle, ...data.googleCompletedIds])];
+      rawSetItem('tap_empire_google_completed_ids', JSON.stringify(mergedGoogle));
     }
     if (data.starUnlockedCosts && typeof data.starUnlockedCosts === 'object') {
       rawSetItem('tap_empire_star_unlocked_costs', JSON.stringify(data.starUnlockedCosts));
@@ -1163,8 +1184,9 @@ function applyIncomingUserCloudData(data, { forceBalanceEvents = false } = {}) {
       rawSetItem('wallet_ultra_total_completed', String(Math.max(0, data.ultraTotalCompleted)));
     }
     if (data.claimedWalletOffers && typeof data.claimedWalletOffers === 'object') {
-      rawSetItem('wallet_claimed_offers', JSON.stringify(data.claimedWalletOffers));
-      if (data.claimedWalletOffers.one_time_offer) {
+      const mergedWalletOffers = isResetNewer ? data.claimedWalletOffers : { ...parseLocalObj('wallet_claimed_offers'), ...data.claimedWalletOffers };
+      rawSetItem('wallet_claimed_offers', JSON.stringify(mergedWalletOffers));
+      if (mergedWalletOffers.one_time_offer) {
         rawSetItem('wallet_one_time_offer_claimed', 'true');
       }
       changed = true;
@@ -1179,7 +1201,7 @@ function applyIncomingUserCloudData(data, { forceBalanceEvents = false } = {}) {
       rawSetItem('task_game_event_tasks', data.eventTasks.toString());
     }
     if (typeof data.passLevel === 'number') {
-      rawSetItem('task_pass_level', String(Math.max(1, Math.min(500, data.passLevel))));
+      rawSetItem('task_pass_level', String(Math.max(0, Math.min(500, data.passLevel))));
     }
     if (typeof data.passTotalCompleted === 'number') {
       rawSetItem('task_pass_total_completed', String(Math.max(0, data.passTotalCompleted)));
@@ -1206,7 +1228,8 @@ function applyIncomingUserCloudData(data, { forceBalanceEvents = false } = {}) {
       changed = true;
     }
     if (data.passClaimed && typeof data.passClaimed === 'object') {
-      rawSetItem('season_battle_pass_claimed', JSON.stringify(data.passClaimed));
+      const mergedPassClaimed = isResetNewer ? data.passClaimed : { ...parseLocalObj('season_battle_pass_claimed'), ...data.passClaimed };
+      rawSetItem('season_battle_pass_claimed', JSON.stringify(mergedPassClaimed));
       changed = true;
     }
     if (data.pendingPrizes && typeof data.pendingPrizes === 'object') {
@@ -2228,12 +2251,14 @@ function openBalanceManageModal(preferredType = 'coins', defaultTab = 'win') {
   // Security guard: Only authorized Admin sessions may open manual mint/deduct controls.
   // Players tapping header balance pills see a read-only balance breakdown instead.
   if (!isAuthorizedAdminSession()) {
-    const winTab = document.getElementById('gbmTabWin');
-    const useTab = document.getElementById('gbmTabUse');
-    const setTab = document.getElementById('gbmTabSet');
-    const winBtn = document.getElementById('gbmBtnTabWin');
-    const useBtn = document.getElementById('gbmBtnTabUse');
-    const setBtn = document.getElementById('gbmBtnTabSet');
+    const tabsBar = modal.querySelector('.gbm-tabs');
+    const winTab = document.getElementById('gbmPaneWin');
+    const useTab = document.getElementById('gbmPaneUse');
+    const setTab = document.getElementById('gbmPaneEdit');
+    const winBtn = document.getElementById('gbmTabBtnWin');
+    const useBtn = document.getElementById('gbmTabBtnUse');
+    const setBtn = document.getElementById('gbmTabBtnEdit');
+    if (tabsBar) tabsBar.style.display = 'none';
     if (winBtn) winBtn.style.display = 'none';
     if (useBtn) useBtn.style.display = 'none';
     if (setBtn) setBtn.style.display = 'none';
@@ -2273,7 +2298,9 @@ function openBalanceManageModal(preferredType = 'coins', defaultTab = 'win') {
 
   const ro = document.getElementById('gbmReadonlySummaryBox');
   if (ro) ro.style.display = 'none';
-  ['gbmBtnTabWin', 'gbmBtnTabUse', 'gbmBtnTabSet'].forEach(id => {
+  const tabsBarAdmin = modal.querySelector('.gbm-tabs');
+  if (tabsBarAdmin) tabsBarAdmin.style.display = '';
+  ['gbmTabBtnWin', 'gbmTabBtnUse', 'gbmTabBtnEdit'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = '';
   });
@@ -4394,7 +4421,7 @@ function getTodayLocalDateKey(offsetDays = 0) {
   return `${y}-${m}-${day}`;
 }
 
-async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTickets = 0, deltaDiamonds = 0, deltaUltraCredits = 0, deltaUltraTotal = 0, claimOfferKey = null, reason = 'Transaction', txId = null, meta = {} } = {}) {
+async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTickets = 0, deltaDiamonds = 0, deltaUltraCredits = 0, deltaUltraTotal = 0, claimOfferKey = null, extraFields = null, reason = 'Transaction', txId = null, meta = {} } = {}) {
   const id = txId || (`tx_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
   if (_pendingTxLocks.has(id)) {
     return { ok: false, duplicate: true, error: 'Transaction already in progress' };
@@ -4437,6 +4464,15 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
     return { ok: false, error: nextU < 0 ? 'Insufficient Ultra Task credits' : 'Insufficient balance' };
   }
 
+  const sanitizedExtra = (extraFields && typeof extraFields === 'object') ? { ...extraFields } : {};
+  delete sanitizedExtra.coins;
+  delete sanitizedExtra.stars;
+  delete sanitizedExtra.tickets;
+  delete sanitizedExtra.diamonds;
+  delete sanitizedExtra.ultraCredits;
+  delete sanitizedExtra.ultraTotalCompleted;
+  delete sanitizedExtra.processedTxIds;
+
   _pendingTxLocks.add(id);
   try {
     processed[id] = Date.now();
@@ -4445,9 +4481,11 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
       keys.sort((a, b) => processed[a] - processed[b]).slice(0, keys.length - 400).forEach(k => delete processed[k]);
     }
     rawSetItem(PROCESSED_TXS_KEY, JSON.stringify(processed));
+    const mutTs = Date.now();
+    rawSetItem('tap_empire_local_mutation_at', String(mutTs));
 
     const prevOffersSnapshot = { ...claimedOffers };
-    const nextOffers = claimOfferKey ? { ...claimedOffers, [claimOfferKey]: Date.now() } : claimedOffers;
+    const nextOffers = claimOfferKey ? { ...claimedOffers, [claimOfferKey]: mutTs } : claimedOffers;
 
     isInternalSync = true;
     try {
@@ -4480,16 +4518,31 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
     const summary = parts.join(' ') || '0';
     try {
       const logArr = JSON.parse(localStorage.getItem(TX_LOG_STORAGE_KEY) || '[]');
-      logArr.unshift({ txId: id, reason, summary, createdAt: Date.now(), ...meta });
+      logArr.unshift({ txId: id, reason, summary, createdAt: mutTs, ...meta });
       rawSetItem(TX_LOG_STORAGE_KEY, JSON.stringify(logArr.slice(0, 100)));
     } catch (e) {}
 
     updateAllDomBalances(nextC, nextS, nextT, nextD);
     window.dispatchEvent(new CustomEvent('balance:changed', { detail: { coins: nextC, stars: nextS, tickets: nextT, diamonds: nextD, ultraCredits: nextU } }));
+    try {
+      const ch = new BroadcastChannel(SYNC_CHANNEL_NAME);
+      ch.postMessage({ type: 'BALANCES_UPDATED', coins: nextC, stars: nextS, tickets: nextT, diamonds: nextD, timestamp: mutTs });
+      ch.close();
+    } catch (e) {}
+    try {
+      const bCh = new BroadcastChannel('balance_sync_channel');
+      bCh.postMessage({ type: 'BALANCE_UPDATED', coins: nextC, stars: nextS, tickets: nextT, diamonds: nextD, timestamp: mutTs });
+      bCh.close();
+    } catch (e) {}
+
+    if ((db || rtdb) && auth && !auth.currentUser) {
+      await ensureFirebaseAuthReady(2500);
+    }
 
     if (db && !isFirestoreQuotaBlocked()) {
       try {
         const uid = getEffectivePlayerUid();
+        const authUid = (auth && auth.currentUser && auth.currentUser.uid) ? auth.currentUser.uid : '';
         const userRef = doc(db, 'users', String(uid));
         await runTransactionWithTimeout(db, async (tx) => {
           const snap = await tx.get(userRef);
@@ -4514,8 +4567,11 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
           if (c1 < 0 || s1 < 0 || t1 < 0 || d1 < 0 || u1 < 0) {
             throw new Error('INSUFFICIENT_CLOUD_BALANCE');
           }
-          const mergedOffers = claimOfferKey ? { ...cloudOffers, [claimOfferKey]: Date.now() } : cloudOffers;
-          tx.set(userRef, {
+          const mergedOffers = claimOfferKey ? { ...cloudOffers, [claimOfferKey]: mutTs } : cloudOffers;
+          const fsPatch = {
+            ...sanitizedExtra,
+            uid: String(uid),
+            id: String(uid),
             coins: c1,
             stars: s1,
             tickets: t1,
@@ -4523,10 +4579,14 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
             ultraCredits: u1,
             ultraTotalCompleted: ut1,
             claimedWalletOffers: mergedOffers,
-            processedTxIds: { ...prevTxMap, [id]: Date.now() },
-            updatedAt: Date.now()
-          }, { merge: true });
-        });
+            processedTxIds: { ...prevTxMap, [id]: mutTs },
+            updatedAt: mutTs
+          };
+          if (authUid && (!snap.exists() || !base.ownerAuthUid)) {
+            fsPatch.ownerAuthUid = authUid;
+          }
+          tx.set(userRef, fsPatch, { merge: true });
+        }, 4500);
       } catch (cloudErr) {
         markFirestoreQuotaBlocked(cloudErr);
         if (cloudErr && (cloudErr.message === 'INSUFFICIENT_CLOUD_BALANCE' || cloudErr.message === 'DUPLICATE_TX')) {
@@ -4534,10 +4594,12 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
           try {
             rawSetItem('task_game_coins', String(curC));
             rawSetItem('user_coins', String(curC));
+            rawSetItem('task_game_coins_alt', String(curC));
             rawSetItem('task_game_stars', String(curS));
             rawSetItem('user_stars', String(curS));
             rawSetItem('task_user_tickets', String(curT));
             rawSetItem('user_tickets', String(curT));
+            rawSetItem('task_game_tickets', String(curT));
             rawSetItem('task_user_diamonds', String(curD));
             rawSetItem('user_diamonds', String(curD));
             rawSetItem('wallet_ultra_task_credits', String(curU));
@@ -4552,7 +4614,7 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
           updateAllDomBalances(curC, curS, curT, curD);
           return { ok: false, duplicate: cloudErr.message === 'DUPLICATE_TX', error: cloudErr.message === 'DUPLICATE_TX' ? 'Duplicate transaction or already claimed' : 'Insufficient balance verified in Firebase' };
         }
-        saveCurrentProfileToFirestore();
+        await Promise.race([saveCurrentProfileToFirestore(), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
       }
     }
 
@@ -4560,7 +4622,10 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
       try {
         const uid = getEffectivePlayerUid();
         const authUid = (auth && auth.currentUser && auth.currentUser.uid) ? auth.currentUser.uid : uid;
-        update(ref(rtdb, 'users/' + String(uid)), {
+        const rtPatch = {
+          ...sanitizedExtra,
+          uid: String(uid),
+          id: String(uid),
           coins: nextC,
           stars: nextS,
           tickets: nextT,
@@ -4569,8 +4634,12 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
           ultraTotalCompleted: nextUT,
           claimedWalletOffers: nextOffers,
           ownerAuthUid: authUid,
-          updatedAt: Date.now()
-        }).catch(() => {});
+          updatedAt: mutTs
+        };
+        await Promise.race([
+          update(ref(rtdb, 'users/' + String(uid)), rtPatch),
+          new Promise(r => setTimeout(r, 2500))
+        ]).catch(() => {});
       } catch (e) {}
     }
 
@@ -4580,7 +4649,7 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
   }
 }
 
-function runTransactionWithTimeout(database, updateFn, timeoutMs = 1000) {
+function runTransactionWithTimeout(database, updateFn, timeoutMs = 4500) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return Promise.reject(new Error('TX_OFFLINE'));
   }
@@ -5039,11 +5108,9 @@ try {
     }
   });
 
-  // 8. Try anonymous sign-in if not signed in yet
+  // 8. Ensure anonymous Firebase session is ready using shared deduplicated promise
   if (auth && !auth.currentUser) {
-    try {
-      signInAnonymously(auth).catch(() => {});
-    } catch (e) {}
+    ensureFirebaseAuthReady(3000).catch(() => {});
   }
 } catch (e) {
   console.warn('[Firebase] Auto-sync notice:', e.message);
@@ -5204,14 +5271,14 @@ function openFirstTimeUsernamePopup() {
       }
       localStorage.setItem('player_username', val);
       localStorage.setItem('player_username_confirmed', 'true');
-      if (!localStorage.getItem('player_avatar')) localStorage.setItem('player_avatar', '⚡');
+      if (!localStorage.getItem('player_avatar') || localStorage.getItem('player_avatar') === '⚡') localStorage.setItem('player_avatar', 'avatar-1.png');
       try {
         const rawU = localStorage.getItem('task_game_users');
         const list = rawU ? JSON.parse(rawU) : [];
         if (Array.isArray(list)) {
           const idx = list.findIndex(u => u && String(u.id) === String(uid));
           if (idx !== -1) list[idx].name = val;
-          else list.push({ id: uid, name: val, avatar: localStorage.getItem('player_avatar') || '⚡', username: '@' + val.toLowerCase().replace(/\s+/g, ''), coins: 0, stars: 0, tickets: 0, diamonds: 0, passLevel: 0, eventTasks: 0, totalTasks: 0, status: 'active' });
+          else list.push({ id: uid, name: val, avatar: localStorage.getItem('player_avatar') || 'avatar-1.png', username: '@' + val.toLowerCase().replace(/\s+/g, ''), coins: 0, stars: 0, tickets: 0, diamonds: 0, passLevel: 0, eventTasks: 0, totalTasks: 0, status: 'active' });
           localStorage.setItem('task_game_users', JSON.stringify(list));
         }
       } catch (e) {}

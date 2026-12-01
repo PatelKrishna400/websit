@@ -242,11 +242,11 @@
     </nav>
 
     <!-- Rewarded Ad Watching Modal Overlay -->
-    <div id="shopAdModal" class="shop-ad-modal-overlay" style="display: none;" onclick="if(event.target===this) this.style.display='none'">
+    <div id="shopAdModal" class="shop-ad-modal-overlay" style="display: none;" onclick="if(event.target===this && typeof cancelShopAd==='function') cancelShopAd()">
       <div class="shop-ad-modal-content" onclick="event.stopPropagation()">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
           <div class="shop-ad-badge">Sponsored Advertisement 📺</div>
-          <button type="button" onclick="document.getElementById('shopAdModal').style.display='none'" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; font-size: 0.8rem; font-weight: 900; display: flex; align-items: center; justify-content: center;" title="Cancel">✕</button>
+          <button type="button" onclick="typeof cancelShopAd==='function' ? cancelShopAd() : (document.getElementById('shopAdModal').style.display='none')" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #fff; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; font-size: 0.8rem; font-weight: 900; display: flex; align-items: center; justify-content: center;" title="Cancel">✕</button>
         </div>
         <div class="shop-ad-video-mock">
           <div class="shop-ad-spinner"></div>

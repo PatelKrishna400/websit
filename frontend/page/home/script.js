@@ -19,10 +19,14 @@
       if (elC) elC.textContent = c.toLocaleString();
       if (elS) elS.textContent = s.toLocaleString();
     }
-    const streakEl = document.getElementById('userStreakDisplay');
-    if (streakEl && window.TapEngine) {
-      const prog = window.TapEngine.getDailyProgressionState();
-      streakEl.textContent = `Day ${prog.streakDays || 1}`;
+    if (typeof window.updateDailyStreakHeaderDisplays === 'function') {
+      window.updateDailyStreakHeaderDisplays();
+    } else {
+      const streakEl = document.getElementById('userStreakDisplay');
+      if (streakEl && typeof window.getDailyStreakState === 'function') {
+        const ds = window.getDailyStreakState();
+        streakEl.textContent = `Day ${ds.activeDay || 1}`;
+      }
     }
   }
 
@@ -151,6 +155,45 @@
     }
   }
 
+  function handleVerifyModalBackdropClick(e) {
+    if (e && e.target && e.target.id === 'taskVerifyModalOverlay') {
+      if (typeof window.closeTaskVerifyModal === 'function') window.closeTaskVerifyModal();
+      else e.target.style.display = 'none';
+    }
+  }
+
+  function handleVerifyCodeInput(inputEl) {
+    if (!inputEl) return;
+    inputEl.value = String(inputEl.value || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  }
+
+  function handleUnlockModalBackdropClick(e) {
+    if (e && e.target && e.target.id === 'taskUnlockModalOverlay') {
+      if (typeof window.closeTaskUnlockModal === 'function') window.closeTaskUnlockModal();
+      else e.target.style.display = 'none';
+    }
+  }
+
+  async function confirmUnlockTask(paymentMode) {
+    const overlay = document.getElementById('taskUnlockModalOverlay');
+    const pendingTaskId = overlay && overlay.dataset ? overlay.dataset.taskId : '';
+    if (pendingTaskId && window.TapEngine && typeof window.TapEngine.unlockSingleTask === 'function') {
+      const ok = await window.TapEngine.unlockSingleTask(pendingTaskId, paymentMode);
+      if (ok && overlay) overlay.style.display = 'none';
+      return ok;
+    }
+    if (overlay) overlay.style.display = 'none';
+    return false;
+  }
+
+  function finishRewardedAd() {
+    const modal = document.getElementById('rewardedAdModalOverlay');
+    if (modal) modal.style.display = 'none';
+    if (window.TapEngine && typeof window.TapEngine.completePendingRewardedAd === 'function') {
+      window.TapEngine.completePendingRewardedAd();
+    }
+  }
+
   window.renderTasks = renderTasks;
   window.updateHomeHubCounters = updateHomeHubCounters;
   window.openTaskCategoryPage = openTaskCategoryPage;
@@ -161,6 +204,11 @@
   window.handleVipModalBackdropClick = handleVipModalBackdropClick;
   window.purchaseVipPlan = purchaseVipPlan;
   window.updateCoinDisplay = updateCoinDisplay;
+  window.handleVerifyModalBackdropClick = handleVerifyModalBackdropClick;
+  window.handleVerifyCodeInput = handleVerifyCodeInput;
+  window.handleUnlockModalBackdropClick = handleUnlockModalBackdropClick;
+  window.confirmUnlockTask = confirmUnlockTask;
+  window.finishRewardedAd = finishRewardedAd;
 
   window.addEventListener('firebase:ready', setupCloudListeners);
   window.addEventListener('balance:changed', updateCoinDisplay);

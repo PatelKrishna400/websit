@@ -17,7 +17,7 @@ try {
     if (!existingName || existingName.toLowerCase().includes('nova')) {
       localStorage.setItem('player_username', 'Player');
     }
-    if (!localStorage.getItem('player_avatar')) localStorage.setItem('player_avatar', '⚡');
+    if (!localStorage.getItem('player_avatar') || localStorage.getItem('player_avatar') === '⚡') localStorage.setItem('player_avatar', 'avatar-1.png');
     localStorage.setItem('task_game_zero_start_clean_v7', 'true');
   }
 } catch (e) {}
@@ -733,7 +733,7 @@ async function handleConfirmBuy(event) {
       id: `WD-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
       userId: uid,
       playerName: localStorage.getItem('player_username') || 'Player',
-      playerAvatar: localStorage.getItem('player_avatar') || '🎁',
+      playerAvatar: localStorage.getItem('player_avatar') || 'avatar-1.png',
       amount: rsAmount,
       starCost: starCost,
       deductUltraTasks: deductUltra,

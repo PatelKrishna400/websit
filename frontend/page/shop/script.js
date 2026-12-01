@@ -89,10 +89,13 @@ function resetAllBalancesToZero() {
 }
 window.resetAllBalancesToZero = resetAllBalancesToZero;
 
-// Trigger initial zero reset if not yet initialized for v4
+// Initialize missing local balance keys safely without wiping existing earned balances
 try {
+  ['task_game_coins', 'user_coins', 'task_game_coins_alt', 'task_game_stars', 'user_stars', 'task_user_tickets', 'user_tickets', 'task_game_tickets'].forEach((k) => {
+    if (localStorage.getItem(k) === null) localStorage.setItem(k, '0');
+  });
   if (!localStorage.getItem('balance_zero_reset_v4')) {
-    resetAllBalancesToZero();
+    localStorage.setItem('balance_zero_reset_v4', 'true');
   }
 } catch (e) {}
 
@@ -543,6 +546,21 @@ window.syncAllBalances = syncAllBalances;
 // WATCH ADS REWARDS: Free Coins (+100 🪙 ONLY) & Free Tickets (+1 🎟️ ONLY)
 // ============================================================================
 let isShopAdRunning = false;
+let shopAdInterval = null;
+let shopAdCancelled = false;
+
+function cancelShopAd() {
+  shopAdCancelled = true;
+  if (shopAdInterval) {
+    clearInterval(shopAdInterval);
+    shopAdInterval = null;
+  }
+  const modal = document.getElementById('shopAdModal');
+  if (modal) modal.style.display = 'none';
+  isShopAdRunning = false;
+  updateShopTimers();
+}
+window.cancelShopAd = cancelShopAd;
 
 function openAndPlayShopAd(rewardType, rewardAmount, itemId) {
   if (isShopAdRunning) return;
@@ -553,6 +571,7 @@ function openAndPlayShopAd(rewardType, rewardAmount, itemId) {
   }
 
   isShopAdRunning = true;
+  shopAdCancelled = false;
 
   // Temporarily disable the clicked button to avoid duplicate triggers
   const itemMeta = SHOP_ITEMS[itemId];
@@ -581,19 +600,30 @@ function openAndPlayShopAd(rewardType, rewardAmount, itemId) {
     : (typeof window.show_11677609 === 'function' ? window.show_11677609() : Promise.resolve({ success: true }));
 
   let claimed = false;
-  const finishAd = () => {
-    if (claimed) return;
+  const finishAd = async () => {
+    if (claimed || shopAdCancelled) return;
     claimed = true;
     if (modal) modal.style.display = 'none';
-    isShopAdRunning = false;
-    claimAdReward(rewardType, rewardAmount, itemId);
+    try {
+      await claimAdReward(rewardType, rewardAmount, itemId);
+    } finally {
+      isShopAdRunning = false;
+      updateShopTimers();
+    }
   };
 
-  const interval = setInterval(() => {
+  if (shopAdInterval) clearInterval(shopAdInterval);
+  shopAdInterval = setInterval(() => {
+    if (shopAdCancelled) {
+      clearInterval(shopAdInterval);
+      shopAdInterval = null;
+      return;
+    }
     countdown--;
     if (timerText) timerText.textContent = `Playing Ad... ${countdown}s`;
     if (countdown <= 0) {
-      clearInterval(interval);
+      clearInterval(shopAdInterval);
+      shopAdInterval = null;
       Promise.resolve(adPromise).catch(() => {}).then(() => {
         finishAd();
       });
@@ -601,48 +631,79 @@ function openAndPlayShopAd(rewardType, rewardAmount, itemId) {
   }, 1000);
 }
 
-function claimAdReward(rewardType, rewardAmount, itemId) {
-  if (rewardType === 'coins') {
-    // Free coin reward adds strictly 100 coins
-    const exactCoinsReward = 100;
-    const currentCoins = parseInt(localStorage.getItem('task_game_coins') || localStorage.getItem('user_coins') || localStorage.getItem('task_game_coins_alt') || '0', 10) || 0;
-    const newCoins = currentCoins + exactCoinsReward;
+async function claimAdReward(rewardType, rewardAmount, itemId) {
+  const curAds = parseInt(localStorage.getItem('ads_watched_count') || localStorage.getItem('task_game_ads_watched_count') || '0', 10) || 0;
+  const nextAds = curAds + 1;
+  const unlocks = getShopUnlocks();
+  unlocks[itemId] = Date.now() + SHOP_UNLOCK_DURATION_MS;
 
+  const txId = `shop_ad_${itemId}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const isCoins = rewardType === 'coins';
+  const exactReward = isCoins ? 100 : 1;
+
+  let newCoins = parseInt(localStorage.getItem('task_game_coins') || localStorage.getItem('user_coins') || localStorage.getItem('task_game_coins_alt') || '0', 10) || 0;
+  let newTickets = parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || localStorage.getItem('task_game_tickets') || '0', 10) || 0;
+
+  if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
+    const mut = await window.Firebase.atomicBalanceMutation({
+      deltaCoins: isCoins ? exactReward : 0,
+      deltaTickets: isCoins ? 0 : exactReward,
+      extraFields: {
+        shopUnlocks: unlocks,
+        adsWatched: nextAds
+      },
+      reason: isCoins ? 'Shop: Free Coins Ad (+100)' : 'Shop: Free Ticket Ad (+1)',
+      txId
+    });
+    if (!mut.ok) {
+      showShopToast(`❌ ${mut.error || 'Could not claim free reward'}`, 'error');
+      updateShopTimers();
+      return false;
+    }
+    newCoins = mut.coins;
+    newTickets = mut.tickets;
+  } else if (isCoins) {
+    newCoins += exactReward;
     localStorage.setItem('task_game_coins', newCoins.toString());
     localStorage.setItem('user_coins', newCoins.toString());
     localStorage.setItem('task_game_coins_alt', newCoins.toString());
-
     if (window.firebaseSync && typeof window.firebaseSync.setCoins === 'function') {
       window.firebaseSync.setCoins(newCoins);
     }
-
-    startItemUnlock(itemId, SHOP_UNLOCK_DURATION_MS);
-    shopSfx.playCoin();
-    syncAllBalances(newCoins, undefined, undefined);
-
-    alert(`🎉 Free Coins Claimed!\n\nYou watched the ad and claimed +100 Coins 🪙!\n\n• New Coin Balance: ${newCoins.toLocaleString()} 🪙\n• Cooldown: Item unlocks in 1 hour`);
-    showShopToast(`🎉 +100 Free Coins added!`, 'success');
-  } else if (rewardType === 'tickets') {
-    // Free ticket reward adds strictly 1 ticket
-    const exactTicketsReward = 1;
-    const currentTickets = parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || localStorage.getItem('task_game_tickets') || '0', 10) || 0;
-    const newTickets = currentTickets + exactTicketsReward;
-
+  } else {
+    newTickets += exactReward;
     localStorage.setItem('task_user_tickets', newTickets.toString());
     localStorage.setItem('user_tickets', newTickets.toString());
     localStorage.setItem('task_game_tickets', newTickets.toString());
-
     if (window.firebaseSync && typeof window.firebaseSync.setTickets === 'function') {
       window.firebaseSync.setTickets(newTickets);
     }
+  }
 
-    startItemUnlock(itemId, SHOP_UNLOCK_DURATION_MS);
+  localStorage.setItem('ads_watched_count', String(nextAds));
+  localStorage.setItem('task_game_ads_watched_count', String(nextAds));
+  saveShopUnlocks(unlocks);
+  localStorage.setItem('tap_empire_local_mutation_at', String(Date.now()));
+  updateShopTimers();
+
+  if (isCoins) {
+    shopSfx.playCoin();
+    syncAllBalances(newCoins, undefined, undefined);
+    if (typeof window.saveCurrentProfileToFirestore === 'function') {
+      try { await Promise.race([Promise.resolve(window.saveCurrentProfileToFirestore()), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+    }
+    alert(`🎉 Free Coins Claimed!\n\nYou watched the ad and claimed +100 Coins 🪙!\n\n• New Coin Balance: ${newCoins.toLocaleString()} 🪙\n• Cooldown: Item unlocks in 1 hour`);
+    showShopToast(`🎉 +100 Free Coins added!`, 'success');
+  } else {
     shopSfx.playPurchase();
     syncAllBalances(undefined, undefined, newTickets);
-
+    if (typeof window.saveCurrentProfileToFirestore === 'function') {
+      try { await Promise.race([Promise.resolve(window.saveCurrentProfileToFirestore()), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+    }
     alert(`🎉 Free Ticket Claimed!\n\nYou watched the ad and claimed +1 Ticket 🎟️!\n\n• New Ticket Balance: ${newTickets.toLocaleString()} 🎟️\n• Cooldown: Item unlocks in 1 hour`);
     showShopToast(`🎉 +1 Free Ticket added!`, 'success');
   }
+  return true;
 }
 
 function watchAdForCoins(btn) {
@@ -656,11 +717,10 @@ function watchAdForTickets(btn) {
 window.watchAdForTickets = watchAdForTickets;
 
 // ============================================================================
-// BUY STARS WITH COINS (3,000, 6,000, 30,000 Stars for 50, 100, 500 Coins)
-// Deducts from Coin balance with confirmation, error state, and 5-hour cooldown
+// BUY STARS WITH COINS (50, 100, 500 Stars for 3,000, 6,000, 30,000 Coins)
+// Atomic Coin deduction & Star addition synced to Firebase without double charge
 // ============================================================================
-function buyStarsWithCoins(starAmount, coinCost, itemId = 'star_pack_' + (coinCost || starAmount)) {
-  // Normalize arguments if needed (e.g. 50 Stars for 3,000 Coins)
+async function buyStarsWithCoins(starAmount, coinCost, itemId = 'star_pack_' + (coinCost || starAmount)) {
   if (starAmount > coinCost && (coinCost === 50 || coinCost === 100 || coinCost === 500)) {
     const temp = starAmount;
     starAmount = coinCost;
@@ -670,13 +730,12 @@ function buyStarsWithCoins(starAmount, coinCost, itemId = 'star_pack_' + (coinCo
   const remaining = isAdRewardItem ? getItemUnlockRemaining(itemId) : 0;
   if (remaining > 0) {
     showShopToast(`⏱️ Item on cooldown! Unlocks in ${formatRemainingTime(remaining)}`, 'info');
-    alert(`⏱️ Item is currently locked!\n\nThis pack is on a 5-hour cooldown.\nTime remaining: ${formatRemainingTime(remaining)}`);
+    alert(`⏱️ Item is currently locked!\n\nThis item is on a 1-hour cooldown.\nTime remaining: ${formatRemainingTime(remaining)}`);
     return false;
   }
 
   const currentCoins = parseInt(localStorage.getItem('task_game_coins') || localStorage.getItem('user_coins') || localStorage.getItem('task_game_coins_alt') || '0', 10) || 0;
 
-  // 1. Check for insufficient Coins with clear error state
   if (currentCoins < coinCost) {
     const diff = coinCost - currentCoins;
     const errorMsg = `❌ Insufficient Coins!\n\nYou currently have ${currentCoins.toLocaleString()} 🪙 Coins, but need ${coinCost.toLocaleString()} 🪙 Coins (${diff.toLocaleString()} more).\n\nComplete tasks to earn more coins!`;
@@ -685,43 +744,46 @@ function buyStarsWithCoins(starAmount, coinCost, itemId = 'star_pack_' + (coinCo
     return false;
   }
 
-  // 2. Show confirmation message before deducting Coins
   const confirmed = confirm(`⭐ Purchase Confirmation:\n\nAre you sure you want to spend ${coinCost.toLocaleString()} 🪙 Coins to receive ${starAmount.toLocaleString()} ⭐ Stars?\n\n• Coin Cost: -${coinCost.toLocaleString()} 🪙\n• Stars Gained: +${starAmount.toLocaleString()} ⭐\n• Remaining Coins: ${(currentCoins - coinCost).toLocaleString()} 🪙`);
   if (!confirmed) {
     showShopToast('Purchase cancelled', 'info');
     return false;
   }
 
+  if (window.__shopPurchaseBusy) return false;
+  window.__shopPurchaseBusy = true;
+
   try {
-    if (window.__shopPurchaseBusy) return false;
-    window.__shopPurchaseBusy = true;
-
-    // 3. Deduct coins & Add stars (atomic when Firebase currency helper is active)
-    const newCoins = currentCoins - coinCost;
-    const currentStars = parseInt(localStorage.getItem('task_game_stars') || localStorage.getItem('user_stars') || '0', 10) || 0;
-    const newStars = currentStars + starAmount;
-
-    userCoins = newCoins;
-    userStars = newStars;
-    localStorage.setItem('task_game_coins', newCoins.toString());
-    localStorage.setItem('user_coins', newCoins.toString());
-    localStorage.setItem('task_game_coins_alt', newCoins.toString());
-    localStorage.setItem('task_game_stars', newStars.toString());
-    localStorage.setItem('user_stars', newStars.toString());
+    let newCoins = currentCoins - coinCost;
+    let newStars = (parseInt(localStorage.getItem('task_game_stars') || localStorage.getItem('user_stars') || '0', 10) || 0) + starAmount;
 
     if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
-      awaitResultOrSync(window.Firebase.atomicBalanceMutation({
+      const mut = await window.Firebase.atomicBalanceMutation({
         deltaCoins: -coinCost,
         deltaStars: starAmount,
-        reason: `Shop: Buy ${starAmount} Stars`,
+        reason: `Shop: Buy ${starAmount} Stars (-${coinCost} Coins)`,
         txId: `shop_${itemId}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
-      }));
-    } else if (window.firebaseSync) {
-      if (typeof window.firebaseSync.setCoins === 'function') window.firebaseSync.setCoins(newCoins);
-      if (typeof window.firebaseSync.setStars === 'function') window.firebaseSync.setStars(newStars);
+      });
+      if (!mut.ok) {
+        alert(`❌ Purchase Failed!\n\n${mut.error || 'Could not update Coins & Stars.'}`);
+        showShopToast(`❌ ${mut.error || 'Purchase failed'}`, 'error');
+        return false;
+      }
+      newCoins = mut.coins;
+      newStars = mut.stars;
+    } else {
+      localStorage.setItem('task_game_coins', newCoins.toString());
+      localStorage.setItem('user_coins', newCoins.toString());
+      localStorage.setItem('task_game_coins_alt', newCoins.toString());
+      localStorage.setItem('task_game_stars', newStars.toString());
+      localStorage.setItem('user_stars', newStars.toString());
+      if (window.firebaseSync) {
+        if (typeof window.firebaseSync.setCoins === 'function') window.firebaseSync.setCoins(newCoins);
+        if (typeof window.firebaseSync.setStars === 'function') window.firebaseSync.setStars(newStars);
+      }
     }
 
-    // 4. Audio and UI feedback (no cooldown timer for Star purchases)
+    localStorage.setItem('tap_empire_local_mutation_at', String(Date.now()));
     shopSfx.playPurchase();
     syncAllBalances(newCoins, newStars, undefined);
 
@@ -741,65 +803,67 @@ window.buyStarsWithCoins = buyStarsWithCoins;
 
 // ============================================================================
 // BUY COINS WITH STARS (3,000, 6,000, 30,000 Coins)
-// Deducts from Star balance with confirmation, error state, and 5-hour cooldown
+// Atomic Star deduction & Coin addition synced to Firebase without double charge
 // ============================================================================
-function buyCoinsWithStars(coinAmount, starCost, itemId = 'coin_pack_' + starCost) {
+async function buyCoinsWithStars(coinAmount, starCost, itemId = 'coin_pack_' + starCost) {
   const isAdRewardItem = itemId === 'ad_coins' || itemId === 'ad_tickets';
   const remaining = isAdRewardItem ? getItemUnlockRemaining(itemId) : 0;
   if (remaining > 0) {
     showShopToast(`⏱️ Item on cooldown! Unlocks in ${formatRemainingTime(remaining)}`, 'info');
-    alert(`⏱️ Item is currently locked!\n\nThis pack is on a 5-hour cooldown.\nTime remaining: ${formatRemainingTime(remaining)}`);
+    alert(`⏱️ Item is currently locked!\n\nThis item is on a 1-hour cooldown.\nTime remaining: ${formatRemainingTime(remaining)}`);
     return false;
   }
 
   const currentStars = parseInt(localStorage.getItem('task_game_stars') || localStorage.getItem('user_stars') || '0', 10) || 0;
 
-  // 1. Check for insufficient Stars with clear error state
   if (currentStars < starCost) {
     const diff = starCost - currentStars;
-    const errorMsg = `❌ Insufficient Stars!\n\nYou currently have ${currentStars.toLocaleString()} ⭐ Stars, but need ${starCost.toLocaleString()} ⭐ Stars (${diff.toLocaleString()} more).\n\nTop up your Telegram Stars or earn them from missions to buy coins!`;
+    const errorMsg = `❌ Insufficient Stars!\n\nYou currently have ${currentStars.toLocaleString()} ⭐ Stars, but need ${starCost.toLocaleString()} ⭐ Stars (${diff.toLocaleString()} more).\n\nEarn Stars from Star Tasks or the Star Store!`;
     alert(errorMsg);
     showShopToast(`❌ Insufficient Stars! Need ${diff.toLocaleString()} more ⭐`, 'error');
     return false;
   }
 
-  // 2. Show confirmation message before deducting Stars
   const confirmed = confirm(`⭐ Purchase Confirmation:\n\nAre you sure you want to spend ${starCost.toLocaleString()} ⭐ Stars to receive ${coinAmount.toLocaleString()} 🪙 Coins?\n\n• Star Cost: -${starCost.toLocaleString()} ⭐\n• Coins Gained: +${coinAmount.toLocaleString()} 🪙\n• Remaining Stars: ${(currentStars - starCost).toLocaleString()} ⭐`);
   if (!confirmed) {
     showShopToast('Purchase cancelled', 'info');
     return false;
   }
 
+  if (window.__shopPurchaseBusy) return false;
+  window.__shopPurchaseBusy = true;
+
   try {
-    if (window.__shopPurchaseBusy) return false;
-    window.__shopPurchaseBusy = true;
-
-    // 3. Deduct stars & Add coins (atomic via Firebase when active)
-    const newStars = currentStars - starCost;
-    const currentCoins = parseInt(localStorage.getItem('task_game_coins') || localStorage.getItem('user_coins') || localStorage.getItem('task_game_coins_alt') || '0', 10) || 0;
-    const newCoins = currentCoins + coinAmount;
-
-    userStars = newStars;
-    userCoins = newCoins;
-    localStorage.setItem('task_game_stars', newStars.toString());
-    localStorage.setItem('user_stars', newStars.toString());
-    localStorage.setItem('task_game_coins', newCoins.toString());
-    localStorage.setItem('user_coins', newCoins.toString());
-    localStorage.setItem('task_game_coins_alt', newCoins.toString());
+    let newStars = currentStars - starCost;
+    let newCoins = (parseInt(localStorage.getItem('task_game_coins') || localStorage.getItem('user_coins') || localStorage.getItem('task_game_coins_alt') || '0', 10) || 0) + coinAmount;
 
     if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
-      awaitResultOrSync(window.Firebase.atomicBalanceMutation({
+      const mut = await window.Firebase.atomicBalanceMutation({
         deltaStars: -starCost,
         deltaCoins: coinAmount,
-        reason: `Shop: Buy ${coinAmount} Coins`,
+        reason: `Shop: Buy ${coinAmount} Coins (-${starCost} Stars)`,
         txId: `shop_${itemId}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
-      }));
-    } else if (window.firebaseSync) {
-      if (typeof window.firebaseSync.setStars === 'function') window.firebaseSync.setStars(newStars);
-      if (typeof window.firebaseSync.setCoins === 'function') window.firebaseSync.setCoins(newCoins);
+      });
+      if (!mut.ok) {
+        alert(`❌ Purchase Failed!\n\n${mut.error || 'Could not update Stars & Coins.'}`);
+        showShopToast(`❌ ${mut.error || 'Purchase failed'}`, 'error');
+        return false;
+      }
+      newStars = mut.stars;
+      newCoins = mut.coins;
+    } else {
+      localStorage.setItem('task_game_stars', newStars.toString());
+      localStorage.setItem('user_stars', newStars.toString());
+      localStorage.setItem('task_game_coins', newCoins.toString());
+      localStorage.setItem('user_coins', newCoins.toString());
+      localStorage.setItem('task_game_coins_alt', newCoins.toString());
+      if (window.firebaseSync) {
+        if (typeof window.firebaseSync.setStars === 'function') window.firebaseSync.setStars(newStars);
+        if (typeof window.firebaseSync.setCoins === 'function') window.firebaseSync.setCoins(newCoins);
+      }
     }
 
-    // 4. Audio and UI feedback (no cooldown timer for Coin purchases)
+    localStorage.setItem('tap_empire_local_mutation_at', String(Date.now()));
     shopSfx.playPurchase();
     syncAllBalances(newCoins, newStars, undefined);
 
@@ -819,65 +883,67 @@ window.buyCoinsWithStars = buyCoinsWithStars;
 
 // ============================================================================
 // BUY TICKETS WITH STARS (100, 500, 1,000 Tickets)
-// Deducts from Star balance with confirmation, error state, and 5-hour cooldown
+// Atomic Star deduction & Ticket addition synced to Firebase without double charge
 // ============================================================================
-function buyTicketsWithStars(ticketAmount, starCost, itemId = 'ticket_pack_' + ticketAmount) {
+async function buyTicketsWithStars(ticketAmount, starCost, itemId = 'ticket_pack_' + ticketAmount) {
   const isAdRewardItem = itemId === 'ad_coins' || itemId === 'ad_tickets';
   const remaining = isAdRewardItem ? getItemUnlockRemaining(itemId) : 0;
   if (remaining > 0) {
     showShopToast(`⏱️ Item on cooldown! Unlocks in ${formatRemainingTime(remaining)}`, 'info');
-    alert(`⏱️ Item is currently locked!\n\nThis pack is on a 5-hour cooldown.\nTime remaining: ${formatRemainingTime(remaining)}`);
+    alert(`⏱️ Item is currently locked!\n\nThis item is on a 1-hour cooldown.\nTime remaining: ${formatRemainingTime(remaining)}`);
     return false;
   }
 
   const currentStars = parseInt(localStorage.getItem('task_game_stars') || localStorage.getItem('user_stars') || '0', 10) || 0;
 
-  // 1. Check for insufficient Stars with clear error state
   if (currentStars < starCost) {
     const diff = starCost - currentStars;
-    const errorMsg = `❌ Insufficient Stars!\n\nYou currently have ${currentStars.toLocaleString()} ⭐ Stars, but need ${starCost.toLocaleString()} ⭐ Stars (${diff.toLocaleString()} more).\n\nTop up your Telegram Stars or earn them in missions to buy tickets!`;
+    const errorMsg = `❌ Insufficient Stars!\n\nYou currently have ${currentStars.toLocaleString()} ⭐ Stars, but need ${starCost.toLocaleString()} ⭐ Stars (${diff.toLocaleString()} more).\n\nEarn Stars from Star Tasks or the Star Store!`;
     alert(errorMsg);
     showShopToast(`❌ Insufficient Stars! Need ${diff.toLocaleString()} more ⭐`, 'error');
     return false;
   }
 
-  // 2. Show confirmation message before deducting Stars
   const confirmed = confirm(`⭐ Purchase Confirmation:\n\nAre you sure you want to spend ${starCost.toLocaleString()} ⭐ Stars to receive ${ticketAmount.toLocaleString()} 🎟️ Tickets?\n\n• Star Cost: -${starCost.toLocaleString()} ⭐\n• Tickets Gained: +${ticketAmount.toLocaleString()} 🎟️\n• Remaining Stars: ${(currentStars - starCost).toLocaleString()} ⭐`);
   if (!confirmed) {
     showShopToast('Purchase cancelled', 'info');
     return false;
   }
 
+  if (window.__shopPurchaseBusy) return false;
+  window.__shopPurchaseBusy = true;
+
   try {
-    if (window.__shopPurchaseBusy) return false;
-    window.__shopPurchaseBusy = true;
-
-    // 3. Deduct stars & Add tickets
-    const newStars = currentStars - starCost;
-    const currentTickets = parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || localStorage.getItem('task_game_tickets') || '0', 10) || 0;
-    const newTickets = currentTickets + ticketAmount;
-
-    userStars = newStars;
-    userTickets = newTickets;
-    localStorage.setItem('task_game_stars', newStars.toString());
-    localStorage.setItem('user_stars', newStars.toString());
-    localStorage.setItem('task_user_tickets', newTickets.toString());
-    localStorage.setItem('user_tickets', newTickets.toString());
-    localStorage.setItem('task_game_tickets', newTickets.toString());
+    let newStars = currentStars - starCost;
+    let newTickets = (parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || localStorage.getItem('task_game_tickets') || '0', 10) || 0) + ticketAmount;
 
     if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
-      awaitResultOrSync(window.Firebase.atomicBalanceMutation({
+      const mut = await window.Firebase.atomicBalanceMutation({
         deltaStars: -starCost,
         deltaTickets: ticketAmount,
-        reason: `Shop: Buy ${ticketAmount} Tickets`,
+        reason: `Shop: Buy ${ticketAmount} Tickets (-${starCost} Stars)`,
         txId: `shop_${itemId}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
-      }));
-    } else if (window.firebaseSync) {
-      if (typeof window.firebaseSync.setStars === 'function') window.firebaseSync.setStars(newStars);
-      if (typeof window.firebaseSync.setTickets === 'function') window.firebaseSync.setTickets(newTickets);
+      });
+      if (!mut.ok) {
+        alert(`❌ Purchase Failed!\n\n${mut.error || 'Could not update Stars & Tickets.'}`);
+        showShopToast(`❌ ${mut.error || 'Purchase failed'}`, 'error');
+        return false;
+      }
+      newStars = mut.stars;
+      newTickets = mut.tickets;
+    } else {
+      localStorage.setItem('task_game_stars', newStars.toString());
+      localStorage.setItem('user_stars', newStars.toString());
+      localStorage.setItem('task_user_tickets', newTickets.toString());
+      localStorage.setItem('user_tickets', newTickets.toString());
+      localStorage.setItem('task_game_tickets', newTickets.toString());
+      if (window.firebaseSync) {
+        if (typeof window.firebaseSync.setStars === 'function') window.firebaseSync.setStars(newStars);
+        if (typeof window.firebaseSync.setTickets === 'function') window.firebaseSync.setTickets(newTickets);
+      }
     }
 
-    // 4. Audio and UI feedback (no cooldown timer for Ticket purchases)
+    localStorage.setItem('tap_empire_local_mutation_at', String(Date.now()));
     shopSfx.playPurchase();
     syncAllBalances(undefined, newStars, newTickets);
 

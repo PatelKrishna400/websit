@@ -848,7 +848,7 @@
         </div>
         <span id="cycleTaskTag" class="hidden">0/10</span>
         <span id="headerUserName" class="hidden">Player</span>
-        <span id="headerUserAvatar" class="hidden">⚡</span>
+        <span id="headerUserAvatar" class="hidden">avatar-1.png</span>
       </div>
     </header>
 
@@ -1623,17 +1623,12 @@
       return PASS_SPONSOR_LINKS[linkIndex];
     }
 
-    // Game state with initial zero reset
+    // Initialize missing local balance keys safely without wiping earned balances
     try {
+      ['task_game_coins', 'user_coins', 'task_game_coins_alt', 'task_game_stars', 'user_stars', 'task_user_tickets', 'user_tickets', 'task_game_tickets', 'task_user_diamonds', 'user_diamonds'].forEach((k) => {
+        if (localStorage.getItem(k) === null) localStorage.setItem(k, '0');
+      });
       if (!localStorage.getItem('balance_zero_reset_v4')) {
-        localStorage.setItem('task_game_coins', '0');
-        localStorage.setItem('user_coins', '0');
-        localStorage.setItem('task_game_coins_alt', '0');
-        localStorage.setItem('task_game_stars', '0');
-        localStorage.setItem('user_stars', '0');
-        localStorage.setItem('task_user_tickets', '0');
-        localStorage.setItem('user_tickets', '0');
-        localStorage.setItem('task_game_tickets', '0');
         localStorage.setItem('balance_zero_reset_v4', 'true');
       }
     } catch(e) {}
@@ -1801,6 +1796,8 @@
       if (s) s.textContent = state.stars.toLocaleString();
       if (t) t.textContent = state.tickets.toLocaleString();
       if (dm) dm.textContent = state.diamonds.toLocaleString();
+      const modalStarsEl = document.getElementById("activatePassUserStarsText");
+      if (modalStarsEl) modalStarsEl.textContent = state.stars.toLocaleString();
 
       const savedName = localStorage.getItem("player_username");
       const nameEl = document.getElementById("headerUserName") || document.querySelector(".user-name");
@@ -1838,16 +1835,30 @@
       }
     }
 
-    // Keep HUD in sync with any central balance updates
-    window.addEventListener('storage', (e) => {
-      if (['task_game_coins', 'user_coins', 'task_game_stars', 'user_stars', 'task_user_tickets', 'user_tickets', 'task_game_tickets', 'task_user_diamonds', 'user_diamonds'].includes(e.key)) {
-        updateHUD();
-      }
-    });
+    // Keep HUD & Daily Streak badge in sync with all balance/cloud/streak updates
+    window.addEventListener('storage', () => updateHUD());
     window.addEventListener('balance:changed', () => updateHUD());
+    window.addEventListener('balance:synced', () => updateHUD());
+    window.addEventListener('profile:cloudSynced', () => {
+      updateHUD();
+      if (typeof window.updateDailyStreakHeaderDisplays === 'function') window.updateDailyStreakHeaderDisplays();
+    });
+    window.addEventListener('streak:updated', () => {
+      updateHUD();
+      if (typeof window.updateDailyStreakHeaderDisplays === 'function') window.updateDailyStreakHeaderDisplays();
+    });
     try {
       const bSync = new BroadcastChannel('balance_sync_channel');
       bSync.onmessage = () => updateHUD();
+    } catch(e) {}
+    try {
+      const nSync = new BroadcastChannel('nova_task_sync');
+      nSync.onmessage = (ev) => {
+        if (ev && ev.data && ['BALANCES_UPDATED', 'COINS_SYNCED', 'DAILY_STREAK_CLAIMED', 'STREAK_RESTORED', 'STREAK_RESET_PENALTY', 'PASS_UPDATED', 'PROFILE_UPDATED'].includes(ev.data.type)) {
+          updateHUD();
+          if (typeof window.updateDailyStreakHeaderDisplays === 'function') window.updateDailyStreakHeaderDisplays();
+        }
+      };
     } catch(e) {}
 
     // Update Top Task Pass Card
@@ -2064,23 +2075,62 @@
     }
 
     // Watch Ad to advance +1 extra task & level when 10-level block is completed
-    function watchAdForExtraPassLevel() {
-      const runAd = (typeof window.runRewardedAd === 'function')
-        ? window.runRewardedAd()
-        : (typeof show_11677609 === 'function'
-            ? show_11677609('pop')
-            : (typeof window.show_11677609 === 'function' ? window.show_11677609('pop') : Promise.resolve({ success: true })));
+    let isExtraPassAdRunning = false;
+    async function watchAdForExtraPassLevel() {
+      if (isExtraPassAdRunning) return;
+      isExtraPassAdRunning = true;
+      try {
+        const runAd = (typeof window.runRewardedAd === 'function')
+          ? window.runRewardedAd()
+          : (typeof show_11677609 === 'function'
+              ? show_11677609('pop')
+              : (typeof window.show_11677609 === 'function' ? window.show_11677609('pop') : Promise.resolve({ success: true })));
 
-      Promise.resolve(runAd).finally(() => {
+        const adResult = await Promise.resolve(runAd);
+        if (adResult && adResult.success === false) {
+          showToast("❌ Ad not completed. Try again.");
+          return;
+        }
+
         state.completedTasks += 1;
         state.currentLevel = Math.min(MAX_TIERS, state.currentLevel + 1);
+        const adsCount = (parseInt(localStorage.getItem('ads_watched_count') || '0', 10) || 0) + 1;
         localStorage.setItem("task_pass_total_completed", state.completedTasks.toString());
         localStorage.setItem("task_pass_level", state.currentLevel.toString());
-        if (typeof window.saveCurrentProfileToFirestore === 'function') window.saveCurrentProfileToFirestore();
+        localStorage.setItem("ads_watched_count", String(adsCount));
+        localStorage.setItem("task_game_ads_watched_count", String(adsCount));
+
+        if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
+          await window.Firebase.atomicBalanceMutation({
+            deltaCoins: 0,
+            reason: 'Pass Watch Ad Extra Level',
+            txId: `pass_extra_lvl_${Date.now()}`,
+            extraFields: {
+              passLevel: state.currentLevel,
+              passTotalCompleted: state.completedTasks,
+              adsWatched: adsCount
+            }
+          });
+        } else if (typeof window.saveCurrentProfileToFirestore === 'function') {
+          await window.saveCurrentProfileToFirestore();
+        }
+
+        try {
+          new BroadcastChannel('nova_task_sync').postMessage({
+            type: 'PASS_UPDATED',
+            passLevel: state.currentLevel,
+            passTotalCompleted: state.completedTasks,
+            timestamp: Date.now()
+          });
+        } catch (e) {}
+        window.dispatchEvent(new CustomEvent('balance:changed'));
+        updateHUD();
         updateTaskPassWidget();
         renderTiers();
         showToast("🎉 Ad Watched! +1 Task & Level Completed!");
-      });
+      } finally {
+        isExtraPassAdRunning = false;
+      }
     }
     window.watchAdForExtraPassLevel = watchAdForExtraPassLevel;
 
@@ -2329,11 +2379,14 @@
       }
 
       if (isPassClaimRunning) return;
+      isPassClaimRunning = true;
 
-      const performRewardAward = async () => {
+      const performRewardAward = async (didWatchAd = false) => {
         if (state.claimed[key]) return;
-        state.claimed[key] = true;
-        localStorage.setItem("season_battle_pass_claimed", JSON.stringify(state.claimed));
+
+        const nextClaimed = { ...state.claimed, [key]: true };
+        const curAds = parseInt(localStorage.getItem('ads_watched_count') || localStorage.getItem('task_game_ads_watched_count') || '0', 10) || 0;
+        const nextAds = didWatchAd ? (curAds + 1) : curAds;
 
         let c = parseInt(localStorage.getItem("task_game_coins") || localStorage.getItem("user_coins") || localStorage.getItem("task_game_coins_alt") || "0", 10) || 0;
         let s = parseInt(localStorage.getItem("task_game_stars") || localStorage.getItem("user_stars") || "0", 10) || 0;
@@ -2346,6 +2399,12 @@
             deltaStars: reward.stars || 0,
             deltaTickets: reward.tickets || 0,
             deltaDiamonds: reward.diamonds || 0,
+            extraFields: {
+              passClaimed: nextClaimed,
+              passLevel: state.currentLevel,
+              passTotalCompleted: state.completedTasks,
+              adsWatched: nextAds
+            },
             reason: `Pass Tier ${tier} (${track})`,
             txId: `pass_claim_${tier}_${track}`
           });
@@ -2355,7 +2414,15 @@
             tk = mut.tickets;
             dm = mut.diamonds !== undefined ? mut.diamonds : (parseInt(localStorage.getItem("task_user_diamonds") || "0", 10) || 0);
           } else if (mut && mut.duplicate) {
-            // Already credited once; keep claimed UI synced
+            // Already credited once in Firebase; mark claimed locally without double-paying
+            state.claimed[key] = true;
+            localStorage.setItem("season_battle_pass_claimed", JSON.stringify(state.claimed));
+            renderTiers();
+            showToast("Tier " + tier + " " + (track === "free" ? "Free" : "Pass") + " reward already claimed! ✓");
+            return;
+          } else {
+            showToast("❌ " + ((mut && mut.error) || "Could not claim Pass reward. Please try again."));
+            return;
           }
         } else {
           if (reward.coins) {
@@ -2386,12 +2453,22 @@
           }
         }
 
+        if (didWatchAd) {
+          localStorage.setItem('ads_watched_count', String(nextAds));
+          localStorage.setItem('task_game_ads_watched_count', String(nextAds));
+        }
+        state.claimed[key] = true;
+        localStorage.setItem("season_battle_pass_claimed", JSON.stringify(state.claimed));
+        localStorage.setItem("tap_empire_local_mutation_at", String(Date.now()));
+
         state.coins = c;
         state.stars = s;
         state.tickets = tk;
         state.diamonds = dm;
         if (typeof window.saveCurrentProfileToFirestore === 'function') {
-          try { window.saveCurrentProfileToFirestore(); } catch (e) {}
+          try {
+            await Promise.race([Promise.resolve(window.saveCurrentProfileToFirestore()), new Promise(r => setTimeout(r, 2000))]);
+          } catch (e) {}
         }
         if (typeof window.updateAllDomBalances === 'function') {
           window.updateAllDomBalances(c, s, tk, dm);
@@ -2427,7 +2504,6 @@
       };
 
       if (track === "free") {
-        isPassClaimRunning = true;
         showToast("Watching ad to claim Tier " + tier + " reward 📺...");
 
         // Open direct sponsor ad link for all free tier claims
@@ -2455,20 +2531,26 @@
               ? show_11677609('pop')
               : (typeof window.show_11677609 === 'function' ? window.show_11677609('pop') : Promise.resolve({ success: true })));
 
-        Promise.resolve(runAd)
-          .then(() => {
-            performRewardAward();
-          })
+        return Promise.resolve(runAd)
           .catch((err) => {
             console.warn('[Pass Ad] Ad notice:', err);
-            performRewardAward();
+            return { success: true };
+          })
+          .then(async (adResult) => {
+            if (adResult && adResult.success === false) {
+              showToast('❌ Watch the full ad to claim this Pass reward!');
+              return false;
+            }
+            return await performRewardAward(true);
           })
           .finally(() => {
             isPassClaimRunning = false;
           });
       } else {
-        // Paid / VIP Pass rewards: Direct claim
-        performRewardAward();
+        // Paid / VIP Pass rewards: Direct atomic claim
+        return Promise.resolve(performRewardAward(false)).finally(() => {
+          isPassClaimRunning = false;
+        });
       }
     }
 
