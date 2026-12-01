@@ -314,15 +314,23 @@ body {
 .giftcard-media {
   position: relative;
   width: 100%;
-  height: 125px;
+  height: 134px;
+  padding: 6px;
   overflow: hidden;
-  background: #060e24;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(30, 58, 138, 0.35) 0%, #050c20 75%);
 }
 
 .giftcard-img {
-  width: 100%;
+  width: auto;
+  max-width: 100%;
   height: 100%;
   object-fit: contain;
+  border-radius: 10px;
+  border: 1px solid rgba(250, 204, 21, 0.32);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65), 0 0 16px rgba(250, 204, 21, 0.16);
   transition: transform 0.35s ease;
   display: block;
 }

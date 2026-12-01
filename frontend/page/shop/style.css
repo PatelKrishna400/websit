@@ -1284,20 +1284,32 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
   display: none !important;
 }
 
-/* Uniform Free Ad Bars (Free Coins & Free Tickets exact same bar shape & look) */
+/* Uniform Free Ad Bars (Free Coins & Free Tickets exact same bar shape & artwork) */
 #adCoinsCard,
 #adTicketsCard {
-  background: linear-gradient(155deg, #091a13 0%, #0a1532 100%) !important;
-  border: 1px solid rgba(16, 185, 129, 0.45) !important;
-  border-radius: 12px !important;
-  min-height: 54px !important;
-  padding: 0.5rem 0.75rem !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
+  border-radius: 14px !important;
+  min-height: 60px !important;
+  padding: 0.5rem 0.78rem !important;
+  background-size: cover !important;
+  background-position: right center !important;
+  background-repeat: no-repeat !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48) !important;
 }
-#adCoinsCard .shop-icon-wrap,
-#adTicketsCard .shop-icon-wrap {
+#adCoinsCard {
+  background-image: linear-gradient(90deg, rgba(6, 18, 32, 0.92) 0%, rgba(6, 26, 28, 0.74) 52%, rgba(6, 14, 36, 0.18) 100%), url('../../assets/shop/free-coins-bg.png') !important;
+  border: 1.5px solid rgba(52, 211, 153, 0.65) !important;
+}
+#adTicketsCard {
+  background-image: linear-gradient(90deg, rgba(16, 10, 36, 0.92) 0%, rgba(28, 12, 46, 0.74) 52%, rgba(16, 10, 36, 0.18) 100%), url('../../assets/shop/free-tickets-bg.png') !important;
+  border: 1.5px solid rgba(244, 114, 182, 0.65) !important;
+}
+#adCoinsCard .shop-icon-wrap {
   background: rgba(34, 197, 94, 0.2) !important;
   border: 1px solid #22c55e !important;
+}
+#adTicketsCard .shop-icon-wrap {
+  background: rgba(236, 72, 153, 0.2) !important;
+  border: 1px solid #f472b6 !important;
 }
 
 /* 3-Column Square Shop Pack Tabs Grid (Star Store & Ticket Store) */
