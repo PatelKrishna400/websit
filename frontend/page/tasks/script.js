@@ -52,19 +52,27 @@
       if (elD) elD.textContent = d.toLocaleString();
     }
 
-    // Diamond balance pill shown on Quiz, Diamond & Google Form Tasks pages
+    // Keep diamond balance pill visible across every page/tab for uniform header parity
     const diamondPill = document.getElementById('diamondPill');
     if (diamondPill) {
-      diamondPill.style.display = (activeCategory === 'quiz' || activeCategory === 'diamond' || activeCategory === 'google') ? 'flex' : 'none';
+      diamondPill.style.display = 'inline-flex';
+    }
+    const cbCoin = document.getElementById('catBannerCoinVal');
+    if (cbCoin) {
+      const liveCoins = parseInt(localStorage.getItem('task_game_coins') || localStorage.getItem('user_coins') || '0', 10) || 0;
+      cbCoin.textContent = liveCoins.toLocaleString();
     }
 
     const titleEl = document.getElementById('pageCategoryTitle');
     const rankEl = document.getElementById('userRankDisplay');
     const info = CATEGORY_HEADER_MAP[activeCategory] || CATEGORY_HEADER_MAP.common;
+    const passLvl = Math.max(0, parseInt(localStorage.getItem('task_pass_level') || '0', 10) || 0);
     if (titleEl) titleEl.textContent = `${info.icon} ${info.title}`;
     if (rankEl && window.TapEngine) {
       const lim = window.TapEngine.getCategoryLimitInfo(activeCategory);
-      rankEl.textContent = `${lim.completedToday}/${lim.limit} TODAY`;
+      rankEl.textContent = `LVL ${passLvl} (${lim.completedToday}/${lim.limit})`;
+    } else if (rankEl) {
+      rankEl.textContent = `LVL ${passLvl}`;
     }
     if (typeof window.updateDailyStreakHeaderDisplays === 'function') {
       window.updateDailyStreakHeaderDisplays();
@@ -99,35 +107,50 @@
         google: 'banner-google'
       };
       const bCls = bannerClassMap[cat] || 'banner-common';
+      const tix = parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || '0', 10) || 0;
+      const coinsVal = parseInt(localStorage.getItem('task_game_coins') || localStorage.getItem('user_coins') || '0', 10) || 0;
+      const dm = parseInt(localStorage.getItem('task_user_diamonds') || localStorage.getItem('user_diamonds') || '0', 10) || 0;
       let rightPillHtml = '';
-      if (cat === 'common') {
-        const ds = (typeof window.getDailyStreakState === 'function') ? window.getDailyStreakState() : null;
-        const prog = window.TapEngine.getDailyProgressionState ? window.TapEngine.getDailyProgressionState() : { dayNumber: 1, streakDays: 0 };
-        const dayNum = (ds && ds.activeDay) ? ds.activeDay : (prog.dayNumber || 1);
-        const tix = parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || '0', 10) || 0;
-        rightPillHtml = `<span class="cat-banner-stat-pill">🔥 Day ${dayNum} &bull; 🎟️ ${tix.toLocaleString()}</span>`;
+      if (cat === 'common' || cat === 'simple') {
+        rightPillHtml = `<span class="cat-banner-stat-pill" id="ticketPill" title="Ticket Balance" style="cursor:pointer;" onclick="window.openBalanceManageModal && window.openBalanceManageModal('tickets')"><img src="../../assets/stickers/sticker-ticket.png" alt="Tickets" class="ui-3d-sticker-sm" style="width:16px;height:16px;object-fit:contain;display:block;" /><span id="hudTickets">${tix.toLocaleString()}</span></span>`;
       } else if (cat === 'star') {
-        const sProg = window.TapEngine.getStarUnlockProgress
-          ? window.TapEngine.getStarUnlockProgress()
-          : { googleDone: 0, availableUnlocks: 0, globalReq: 2 };
-        rightPillHtml = `<span class="cat-banner-stat-pill">📝 ${sProg.googleDone} Google &bull; 🔓 ${sProg.availableUnlocks} Ready</span>`;
-      } else if (cat === 'diamond' || cat === 'google') {
-        const dm = parseInt(localStorage.getItem('task_user_diamonds') || localStorage.getItem('user_diamonds') || '0', 10) || 0;
-        rightPillHtml = `<span class="cat-banner-stat-pill">💎 ${dm.toLocaleString()} Diamonds</span>`;
+        rightPillHtml = `<span class="cat-banner-stat-pill" id="starBannerCoinPill" title="Coin Balance" style="cursor:pointer;" onclick="window.openBalanceManageModal && window.openBalanceManageModal('coins')"><img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-sm" style="width:16px;height:16px;object-fit:contain;display:block;" /><span id="catBannerCoinVal">${coinsVal.toLocaleString()}</span></span>`;
+      } else if (cat === 'diamond' || cat === 'google' || cat === 'quiz') {
+        rightPillHtml = `<span class="cat-banner-stat-pill" id="diamondPill" title="Diamond Balance" style="cursor:pointer;" onclick="window.openBalanceManageModal && window.openBalanceManageModal('diamonds')"><img src="../../assets/stickers/sticker-diamond.png" alt="Diamonds" class="ui-3d-sticker-sm" style="width:16px;height:16px;object-fit:contain;display:block;" /><span id="hudDiamonds">${dm.toLocaleString()}</span></span>`;
       } else {
         const limitInfo = window.TapEngine.getCategoryLimitInfo ? window.TapEngine.getCategoryLimitInfo(cat) : { completedToday: 0, limit: 10 };
         const maxLim = limitInfo.limit !== undefined ? limitInfo.limit : (limitInfo.dailyLimit !== undefined ? limitInfo.dailyLimit : 10);
         rightPillHtml = `<span class="cat-banner-stat-pill">${meta.icon} ${limitInfo.completedToday}/${maxLim}</span>`;
       }
 
-      bannerEl.innerHTML = `
-        <div class="cat-visual-banner ${bCls}" id="catVisualHeroBanner">
-          <div class="cat-banner-left">
-            <div class="cat-banner-icon">${meta.icon}</div>
-            <div class="cat-banner-title game-outline-sm">${meta.title}</div>
-          </div>
-          <div class="cat-banner-right">${rightPillHtml}</div>
-        </div>`;
+      const iconMap = {
+        common: '../../assets/stickers/sticker-ticket.png',
+        simple: '../../assets/stickers/sticker-coin.png',
+        star: '../../assets/stickers/sticker-star.png',
+        pro: '../../assets/stickers/sticker-crown.png',
+        ultra: '../../assets/stickers/sticker-bolt.png',
+        quiz: '../../assets/stickers/sticker-brain.png',
+        diamond: '../../assets/stickers/sticker-diamond.png',
+        google: '../../assets/stickers/sticker-google.png'
+      };
+      const bannerLogoSrc = iconMap[cat] || '../../assets/stickers/sticker-ticket.png';
+
+      const existingBanner = (typeof bannerEl.querySelector === 'function')
+        ? bannerEl.querySelector('#catVisualHeroBanner')
+        : null;
+      if (existingBanner && existingBanner.getAttribute('data-cat') === cat) {
+        const rightBox = existingBanner.querySelector('.cat-banner-right');
+        if (rightBox) rightBox.innerHTML = rightPillHtml;
+      } else {
+        bannerEl.innerHTML = `
+          <div class="cat-visual-banner ${bCls}" id="catVisualHeroBanner" data-cat="${cat}">
+            <div class="cat-banner-left">
+              <div class="cat-banner-icon"><img src="${bannerLogoSrc}" alt="${meta.title}" style="width:42px;height:42px;object-fit:contain;display:block;pointer-events:none;" /></div>
+              <div class="cat-banner-title game-outline-sm">${meta.title}</div>
+            </div>
+            <div class="cat-banner-right">${rightPillHtml}</div>
+          </div>`;
+      }
     }
     if (!listEl || !window.TapEngine) return;
     window.TapEngine.renderCategoryIntoContainer(listEl, activeCategory);

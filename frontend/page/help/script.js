@@ -52,12 +52,20 @@
     const coins = parseInt(localStorage.getItem('user_coins') || localStorage.getItem('task_game_coins') || '0', 10) || 0;
     const stars = parseInt(localStorage.getItem('user_stars') || localStorage.getItem('task_game_stars') || '0', 10) || 0;
     const tickets = parseInt(localStorage.getItem('user_tickets') || '0', 10) || 0;
+    const diamonds = parseInt(localStorage.getItem('user_diamonds') || '0', 10) || 0;
     const passLvl = parseInt(localStorage.getItem('task_pass_level') || '0', 10) || 0;
 
     const topCoinEl = document.getElementById('helpBalanceTop');
     const topStarEl = document.getElementById('helpStarsTop');
+    const topTicketEl = document.getElementById('helpTicketsTop');
+    const topDiamondEl = document.getElementById('helpDiamondsTop');
     if (topCoinEl) topCoinEl.textContent = coins.toLocaleString();
     if (topStarEl) topStarEl.textContent = stars.toLocaleString();
+    if (topTicketEl) topTicketEl.textContent = tickets.toLocaleString();
+    if (topDiamondEl) topDiamondEl.textContent = diamonds.toLocaleString();
+    if (typeof window.syncUnifiedPlayerHeaderMeta === 'function') {
+      window.syncUnifiedPlayerHeaderMeta();
+    }
 
     const snapCoins = document.getElementById('snapCoinsVal');
     const snapStars = document.getElementById('snapStarsVal');

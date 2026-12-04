@@ -468,6 +468,7 @@ window.adminLogout = adminLogout;
  * @param {'tasks'|'users'|'withdraw'|'event'} viewKey
  */
 function switchAdminSubView(viewKey) {
+  if (viewKey === 'events') viewKey = 'event';
   currentAdminSubView = viewKey;
 
   const views = {
@@ -583,10 +584,11 @@ function loadAllAdminData() {
     if (!Array.isArray(parsed)) parsed = [];
     parsed = parsed.filter(u => u && typeof u === 'object' && !isDemoUser(u));
 
+    const isSessionDeleted = localStorage.getItem('player_logged_in') === 'false';
     const uid = (window.Firebase && typeof window.Firebase.getEffectivePlayerUid === 'function')
       ? window.Firebase.getEffectivePlayerUid()
       : localStorage.getItem('player_uid');
-    if (uid) {
+    if (uid && !isSessionDeleted && Date.now() >= _adminUsersDeleteAllBlockUntil) {
       const pCoins = parseInt(localStorage.getItem('task_game_coins') || '0', 10) || 0;
       const pStars = parseInt(localStorage.getItem('task_game_stars') || '0', 10) || 0;
       const pName = localStorage.getItem('player_username') || 'Player';
@@ -635,6 +637,7 @@ function loadAllAdminData() {
   updateAdminCounters();
   if (typeof loadAdminAppSettingsUI === 'function') loadAdminAppSettingsUI();
 }
+window.loadAllAdminData = loadAllAdminData;
 
 /**
  * Update badge counts on Admin Menu Bar & Home-matched Hub Summary
@@ -3371,11 +3374,10 @@ function setAdminUsersFilter(filterKey, btnEl) {
 }
 window.setAdminUsersFilter = setAdminUsersFilter;
 
-function renderAdminUsersList() {
-  const container = document.getElementById('adminUsersList');
-  const pagBar = document.getElementById('adminUsersPaginationBar');
-  if (!container) return;
+let _modalDetailsRemovedForId = null;
+let _adminUsersDeleteAllBlockUntil = 0;
 
+function getFilteredAdminUsersList() {
   const searchVal = (document.getElementById('adminUserSearch')?.value || '').toLowerCase().trim();
   let activeCount = 0;
   let coinsSum = 0;
@@ -3405,6 +3407,22 @@ function renderAdminUsersList() {
     filtered.sort((a, b) => (Number(b.coins || 0) - Number(a.coins || 0)));
   }
 
+  return {
+    filtered,
+    activeCount,
+    coinsSum,
+    searchVal,
+    isUnfilteredAll: (adminUsersStatusFilter === 'all' && !searchVal)
+  };
+}
+
+function renderAdminUsersList() {
+  const container = document.getElementById('adminUsersList');
+  const pagBar = document.getElementById('adminUsersPaginationBar');
+  if (!container) return;
+
+  const { filtered, activeCount, coinsSum, searchVal } = getFilteredAdminUsersList();
+
   const totUsers = document.getElementById('adminTotalUsers');
   const actUsers = document.getElementById('adminActiveUsers');
   const totCoins = document.getElementById('adminTotalCoins');
@@ -3412,6 +3430,13 @@ function renderAdminUsersList() {
   if (totUsers) totUsers.textContent = usersData.length.toLocaleString();
   if (actUsers) actUsers.textContent = activeCount.toLocaleString();
   if (totCoins) totCoins.textContent = `${coinsSum.toLocaleString()} 🪙`;
+
+  const bulkCountEl = document.getElementById('adminUsersBulkCount');
+  const btnBulkDel = document.getElementById('btnAdminDeleteAllUsers');
+  const btnBulkReset = document.getElementById('btnAdminRemoveAllUsersData');
+  if (bulkCountEl) bulkCountEl.textContent = filtered.length.toLocaleString();
+  if (btnBulkDel) btnBulkDel.disabled = filtered.length === 0;
+  if (btnBulkReset) btnBulkReset.disabled = filtered.length === 0;
 
   updateAdminCounters();
 
@@ -3566,22 +3591,28 @@ function openEditUserModal(userId) {
   let liveTotalTasks = Number(user.totalTasks || 0);
 
   if (isCurrentSessionUser(user.id, user)) {
-    liveCoins = parseInt(localStorage.getItem('task_game_coins') || String(liveCoins), 10) || liveCoins;
-    liveStars = parseInt(localStorage.getItem('task_game_stars') || String(liveStars), 10) || liveStars;
-    liveTickets = parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || String(liveTickets), 10) || liveTickets;
-    liveDiamonds = parseInt(localStorage.getItem('task_user_diamonds') || localStorage.getItem('user_diamonds') || String(liveDiamonds), 10) || liveDiamonds;
-    livePassLevel = parseInt(localStorage.getItem('task_pass_level') || String(livePassLevel), 10) || livePassLevel;
-    liveEventTasks = parseInt(localStorage.getItem('task_game_event_tasks_count') || String(liveEventTasks), 10) || liveEventTasks;
-    liveTotalTasks = parseInt(localStorage.getItem('completed_tasks_count') || localStorage.getItem('task_game_total_tasks_completed') || String(liveTotalTasks), 10) || liveTotalTasks;
+    const readIntLs = (val, fallback) => {
+      if (val === null || val === undefined || val === '') return fallback;
+      const n = parseInt(val, 10);
+      return Number.isFinite(n) ? n : fallback;
+    };
+    liveCoins = readIntLs(localStorage.getItem('task_game_coins'), liveCoins);
+    liveStars = readIntLs(localStorage.getItem('task_game_stars'), liveStars);
+    liveTickets = readIntLs(localStorage.getItem('task_user_tickets') ?? localStorage.getItem('user_tickets'), liveTickets);
+    liveDiamonds = readIntLs(localStorage.getItem('task_user_diamonds') ?? localStorage.getItem('user_diamonds'), liveDiamonds);
+    livePassLevel = readIntLs(localStorage.getItem('task_pass_level'), livePassLevel);
+    liveEventTasks = readIntLs(localStorage.getItem('task_game_event_tasks_count'), liveEventTasks);
+    liveTotalTasks = readIntLs(localStorage.getItem('completed_tasks_count') ?? localStorage.getItem('task_game_total_tasks_completed'), liveTotalTasks);
   }
 
+  _modalDetailsRemovedForId = null;
   const modal = document.getElementById('adminUserModalOverlay');
   if (document.getElementById('userEditId')) document.getElementById('userEditId').value = user.id;
   setEditUserAvatar(user.avatar || 'avatar-1.png');
   if (document.getElementById('userEditNameDisplay')) document.getElementById('userEditNameDisplay').textContent = user.name || 'Player';
   if (document.getElementById('userEditNameInput')) document.getElementById('userEditNameInput').value = user.name || 'Player';
-  if (document.getElementById('userEditHandleInput')) document.getElementById('userEditHandleInput').value = user.username || ('@' + (user.name || 'player').toLowerCase().replace(/\s+/g, ''));
-  if (document.getElementById('userEditEmailInput')) document.getElementById('userEditEmailInput').value = user.email || (user.id + '@novatasks.io');
+  if (document.getElementById('userEditHandleInput')) document.getElementById('userEditHandleInput').value = user.username !== undefined ? user.username : ('@' + (user.name || 'player').toLowerCase().replace(/\s+/g, ''));
+  if (document.getElementById('userEditEmailInput')) document.getElementById('userEditEmailInput').value = user.email !== undefined ? user.email : (user.id + '@novatasks.io');
   if (document.getElementById('userEditRoleSelect')) document.getElementById('userEditRoleSelect').value = user.role || 'player';
   if (document.getElementById('userEditLevelSelect')) document.getElementById('userEditLevelSelect').value = user.level || 'LVL 1 • NOVICE';
   if (document.getElementById('userEditCoins')) document.getElementById('userEditCoins').value = liveCoins;
@@ -3598,9 +3629,13 @@ function openEditUserModal(userId) {
 }
 
 function clearUserDetailsInModal() {
-  setEditUserAvatar('avatar-7.png');
+  _modalDetailsRemovedForId = document.getElementById('userEditId')?.value || null;
+  setEditUserAvatar('avatar-1.png');
   if (document.getElementById('userEditHandleInput')) document.getElementById('userEditHandleInput').value = '';
   if (document.getElementById('userEditEmailInput')) document.getElementById('userEditEmailInput').value = '';
+  if (document.getElementById('userEditRoleSelect')) document.getElementById('userEditRoleSelect').value = 'player';
+  if (document.getElementById('userEditLevelSelect')) document.getElementById('userEditLevelSelect').value = 'LVL 1 • NOVICE';
+  if (document.getElementById('userEditStatus')) document.getElementById('userEditStatus').value = 'active';
   if (document.getElementById('userEditCoins')) document.getElementById('userEditCoins').value = '0';
   if (document.getElementById('userEditStars')) document.getElementById('userEditStars').value = '0';
   if (document.getElementById('userEditTickets')) document.getElementById('userEditTickets').value = '0';
@@ -3608,11 +3643,12 @@ function clearUserDetailsInModal() {
   if (document.getElementById('userEditPassLevel')) document.getElementById('userEditPassLevel').value = '0';
   if (document.getElementById('userEditEventTasks')) document.getElementById('userEditEventTasks').value = '0';
   if (document.getElementById('userEditTotalTasks')) document.getElementById('userEditTotalTasks').value = '0';
-  showToast('🧹 Details cleared — click Save & Sync to apply.');
+  showToast('🧹 Player details & stats cleared — click Save & Sync to remove data permanently.');
 }
 window.clearUserDetailsInModal = clearUserDetailsInModal;
 
 function closeAdminUserModal() {
+  _modalDetailsRemovedForId = null;
   const modal = document.getElementById('adminUserModalOverlay');
   if (modal) modal.style.display = 'none';
 }
@@ -3699,24 +3735,34 @@ async function handleSaveAdminUserForm(e) {
   const avatar = resolveAdminAvatarFile(document.getElementById('userEditAvatarInput')?.value || 'avatar-1.png');
   const status = document.getElementById('userEditStatus')?.value || 'active';
 
-  // Unique username check across local user pool and cloud pool
-  const duplicateLocal = usersData.some(u => u && String(u.id) !== String(userId) && String(u.name || '').trim().toLowerCase() === name.toLowerCase());
-  if (duplicateLocal) {
-    showToast(`⚠️ Username "${name}" is already taken by another player!`);
-    return;
-  }
-  if (window.Firebase && typeof window.Firebase.isPlayerNameTaken === 'function') {
-    try {
-      const taken = await window.Firebase.isPlayerNameTaken(name, userId);
-      if (taken) {
-        showToast(`⚠️ Username "${name}" is already registered in Firebase!`);
-        return;
-      }
-    } catch (err) {}
+  const user = usersData.find(u => u.id === userId);
+  const nameClean = name.toLowerCase();
+  const isDefaultName = nameClean === 'player' || nameClean === 'task earner';
+  const prevNameClean = user ? String(user.name || '').trim().toLowerCase() : '';
+
+  if (!isDefaultName && nameClean !== prevNameClean) {
+    // Unique username check across local user pool and cloud pool
+    const duplicateLocal = usersData.some(u => u && String(u.id) !== String(userId) && String(u.name || '').trim().toLowerCase() === nameClean);
+    if (duplicateLocal) {
+      showToast(`⚠️ Username "${name}" is already taken by another player!`);
+      return;
+    }
+    if (window.Firebase && typeof window.Firebase.isPlayerNameTaken === 'function') {
+      try {
+        const taken = await window.Firebase.isPlayerNameTaken(name, userId);
+        if (taken) {
+          showToast(`⚠️ Username "${name}" is already registered in Firebase!`);
+          return;
+        }
+      } catch (err) {}
+    }
   }
 
-  const user = usersData.find(u => u.id === userId);
   if (user) {
+    if (_modalDetailsRemovedForId && String(_modalDetailsRemovedForId) === String(userId)) {
+      _modalDetailsRemovedForId = null;
+      await resetUserLocalAndCloudState(userId, user, { skipCloudWrite: false });
+    }
     const wasCurrent = isCurrentSessionUser(user.id, user);
     user.name = name;
     user.displayName = name;
@@ -3799,61 +3845,111 @@ async function handleSaveAdminUserForm(e) {
   }
 }
 
-async function resetUserLocalAndCloudState(userId, user) {
-  const wasCurrent = isCurrentSessionUser(userId, user);
-  if (user) {
-    user.coins = 0;
-    user.stars = 0;
-    user.tickets = 0;
-    user.diamonds = 0;
-    user.passLevel = 0;
-    user.passXp = 0;
-    user.vipPass = false;
-    user.eventTasks = 0;
-    user.totalTasks = 0;
-    user.streak = 0;
-    user.level = 'LVL 1 • NOVICE';
-    user.xp = 0;
-    user.energy = 100;
+function clearCurrentPlayerSessionKeys({ deleteIdentity = false } = {}) {
+  const cloudResetLocal = (window.Firebase && window.Firebase.resetLocalPlayerSessionKeys) || window.resetLocalPlayerSessionKeys;
+  if (typeof cloudResetLocal === 'function') {
+    try { cloudResetLocal(); } catch (e) {}
   }
+
+  const zeroKeys = [
+    'task_game_coins', 'user_coins', 'task_game_coins_alt',
+    'task_game_stars', 'user_stars',
+    'task_game_tickets', 'user_tickets', 'task_user_tickets',
+    'task_user_diamonds', 'user_diamonds',
+    'wallet_ultra_task_credits', 'wallet_ultra_total_completed',
+    'task_pass_level', 'task_pass_total_completed', 'task_pass_current_tasks',
+    'task_game_event_tasks', 'task_game_event_tasks_count',
+    'task_game_total_tasks', 'task_game_total_tasks_completed', 'completed_tasks_count',
+    'ads_watched_count', 'task_game_ads_watched_count',
+    'task_win_streak', 'user_streak_days', 'task_daily_streak_count',
+    'task_pass_claim_all_season_id', 'task_pass_claim_all_at'
+  ];
+  zeroKeys.forEach(k => localStorage.setItem(k, '0'));
+  localStorage.setItem('task_vip_pass_active', 'false');
+  localStorage.setItem('task_pass_claim_all_used', 'false');
+  localStorage.setItem('task_event_gift_credits', '0');
+  localStorage.setItem('season_event_gifts_claimed', '{}');
+  localStorage.setItem('season_mega_gift_claimed', '{}');
+  localStorage.setItem('wallet_one_time_offer_claimed', 'false');
+  localStorage.setItem('task_daily_streak_last_date', '');
+  localStorage.setItem('task_daily_streak_penalty_date', '');
+  localStorage.setItem('wallet_claimed_offers', '{}');
+  localStorage.setItem('task_completed_tasks', '{}');
+  localStorage.setItem('task_game_completed_tasks', '{}');
+  localStorage.setItem('task_unlocked_tasks', '{}');
+  localStorage.setItem('tap_empire_opened_tasks', '{}');
+  localStorage.setItem('tap_empire_common_completed_ids', '{}');
+  localStorage.setItem('tap_empire_google_completed_ids', '[]');
+  localStorage.setItem('tap_empire_star_unlocked_costs', '{}');
+  localStorage.setItem('tap_empire_pro_group_state', '{}');
+  localStorage.setItem('season_battle_pass_claimed', '{}');
+  localStorage.setItem('tap_empire_pass_history', '{}');
+  localStorage.setItem('task_pass_claim_all_summary', '{}');
+  localStorage.setItem('task_game_claims', '{}');
+  localStorage.setItem('task_game_withdrawals', '[]');
+  [
+    'tap_empire_vip_plan', 'wallet_ultra_claimed_milestones',
+    'wallet_time_offer_end', 'wallet_time_offer_hrs',
+    'shop_last_free_coins_at', 'shop_last_free_tickets_at',
+    'premium_vip_activated_at', 'season_pass_start_date'
+  ].forEach(k => localStorage.removeItem(k));
+
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith('season_') && k.endsWith('_pass_activated')) {
+      localStorage.removeItem(k);
+    }
+  }
+
+  if (deleteIdentity) {
+    [
+      'player_uid', 'player_email', 'player_username', 'player_username_confirmed',
+      'player_avatar', 'player_contact_info', 'player_whatsapp', 'tap_empire_daily_progression'
+    ].forEach(k => localStorage.removeItem(k));
+    localStorage.setItem('player_logged_in', 'false');
+  }
+
+  if (typeof window.updateAllDomBalances === 'function') {
+    window.updateAllDomBalances(0, 0, 0, 0);
+  }
+  updateAdminLiveDisplays();
+  if (typeof updateProfileDisplays === 'function') updateProfileDisplays();
+}
+
+function applyZeroStatsToUserRecord(user) {
+  if (!user) return;
+  user.coins = 0;
+  user.stars = 0;
+  user.tickets = 0;
+  user.diamonds = 0;
+  user.passLevel = 0;
+  user.passXp = 0;
+  user.vipPass = false;
+  user.eventTasks = 0;
+  user.totalTasks = 0;
+  user.adsWatched = 0;
+  user.streak = 0;
+  user.level = 'LVL 1 • NOVICE';
+  user.xp = 0;
+  user.energy = 100;
+}
+
+async function resetUserLocalAndCloudState(userId, user, options = {}) {
+  const wasCurrent = isCurrentSessionUser(userId, user);
+  applyZeroStatsToUserRecord(user);
 
   if (wasCurrent) {
-    const zeroKeys = [
-      'task_game_coins', 'user_coins', 'task_game_coins_alt',
-      'task_game_stars', 'user_stars',
-      'task_game_tickets', 'user_tickets', 'task_user_tickets',
-      'task_user_diamonds', 'user_diamonds',
-      'wallet_ultra_task_credits', 'wallet_ultra_total_completed',
-      'task_pass_level', 'task_pass_total_completed', 'task_pass_current_tasks',
-      'task_game_event_tasks', 'task_game_event_tasks_count',
-      'task_game_total_tasks', 'task_game_total_tasks_completed', 'completed_tasks_count',
-      'ads_watched_count', 'task_game_ads_watched_count', 'task_win_streak', 'user_streak_days'
-    ];
-    zeroKeys.forEach(k => localStorage.setItem(k, '0'));
-    localStorage.setItem('season_6_pass_activated', 'false');
-    localStorage.setItem('task_vip_pass_active', 'false');
-    localStorage.removeItem('tap_empire_vip_plan');
-    localStorage.removeItem('wallet_one_time_offer_claimed');
-    localStorage.setItem('wallet_claimed_offers', '{}');
-    localStorage.setItem('task_completed_tasks', '{}');
-    localStorage.setItem('task_game_completed_tasks', '{}');
-    localStorage.setItem('task_unlocked_tasks', '{}');
-    localStorage.setItem('tap_empire_opened_tasks', '{}');
-    localStorage.setItem('season_battle_pass_claimed', '{}');
-
-    if (typeof window.updateAllDomBalances === 'function') {
-      window.updateAllDomBalances(0, 0, 0, 0);
-    }
-    updateAdminLiveDisplays();
-    if (typeof updateProfileDisplays === 'function') updateProfileDisplays();
+    clearCurrentPlayerSessionKeys({ deleteIdentity: false });
   }
 
-  const resetFn = (window.Firebase && window.Firebase.resetUserAccountInCloud) || window.resetUserAccountInCloud;
-  if (typeof resetFn === 'function') {
-    try {
-      await resetFn(userId, user);
-    } catch (err) {
-      console.warn('[Admin] Cloud reset error:', err);
+  if (!options.skipCloudWrite) {
+    const resetFn = (window.Firebase && window.Firebase.resetUserAccountInCloud) || window.resetUserAccountInCloud;
+    if (typeof resetFn === 'function') {
+      try {
+        await resetFn(userId, user);
+      } catch (err) {
+        console.warn('[Admin] Cloud reset error:', err);
+      }
     }
   }
 }
@@ -3870,24 +3966,7 @@ async function purgeDeletedUserLocalState(userId, deletedCopy) {
   }
 
   if (wasCurrent) {
-    [
-      'player_uid', 'player_email', 'player_username', 'player_username_confirmed', 'player_avatar',
-      'tap_empire_vip_plan', 'wallet_one_time_offer_claimed', 'tap_empire_daily_progression'
-    ].forEach(k => localStorage.removeItem(k));
-    localStorage.setItem('player_logged_in', 'false');
-    [
-      'task_game_coins', 'user_coins', 'task_game_coins_alt',
-      'task_game_stars', 'user_stars',
-      'task_game_tickets', 'user_tickets', 'task_user_tickets',
-      'task_user_diamonds', 'user_diamonds',
-      'wallet_ultra_task_credits', 'wallet_ultra_total_completed',
-      'task_pass_level', 'task_pass_total_completed', 'completed_tasks_count', 'ads_watched_count'
-    ].forEach(k => localStorage.setItem(k, '0'));
-    localStorage.setItem('season_6_pass_activated', 'false');
-    localStorage.setItem('task_vip_pass_active', 'false');
-    if (typeof window.updateAllDomBalances === 'function') {
-      window.updateAllDomBalances(0, 0, 0, 0);
-    }
+    clearCurrentPlayerSessionKeys({ deleteIdentity: true });
   }
 }
 
@@ -5091,7 +5170,10 @@ function initAdminCloudListeners() {
   // 1. Real-time Scalable Users Listener (Handles 10,000+ players with lightweight O(N) signature & cache cap)
   const listenUsers = (window.Firebase && window.Firebase.listenToCloudUsers) || window.listenToCloudUsers;
   if (typeof listenUsers === 'function') {
-    listenUsers((cloudUsers) => {
+    if (typeof window._adminUsersCloudUnsub === 'function') {
+      try { window._adminUsersCloudUnsub(); } catch (e) {}
+    }
+    window._adminUsersCloudUnsub = listenUsers((cloudUsers) => {
       if (Array.isArray(cloudUsers)) {
         const mapped = [];
         let cSum = 0;
@@ -5137,7 +5219,7 @@ function initAdminCloudListeners() {
         const firstId = mapped[0] ? mapped[0].id : '';
         const lastId = mapped[mapped.length - 1] ? mapped[mapped.length - 1].id : '';
         const nextSig = `${mapped.length}:${cSum}:${sSum}:${tSum}:${uMax}:${firstId}:${lastId}`;
-        if (nextSig !== _lastAdminUsersSig && mapped.length > 0) {
+        if (nextSig !== _lastAdminUsersSig && !(mapped.length > 0 && Date.now() < _adminUsersDeleteAllBlockUntil)) {
           _lastAdminUsersSig = nextSig;
           usersData = mapped;
           if (window.Firebase && typeof window.Firebase.cacheCompactUsersSummary === 'function') {
@@ -5444,8 +5526,104 @@ async function directDeleteUser(userId) {
   showToast(`🗑️ Player "${userName}" deleted successfully.`);
 }
 
+async function resetAllAdminUsersData() {
+  const { filtered, isUnfilteredAll } = getFilteredAdminUsersList();
+  if (!filtered.length) {
+    showToast('No players available for data removal.');
+    return false;
+  }
+
+  const scopeDesc = isUnfilteredAll ? 'ALL PLAYERS' : `${filtered.length.toLocaleString()} FILTERED PLAYERS`;
+  const msg = `🧹 REMOVE ALL GAME DATA FOR ${scopeDesc} (${filtered.length.toLocaleString()})?\n\nThis will permanently reset to zero:\n• Coins, Stars, Tickets, Diamonds\n• Pass Level, VIP Pass, Claim All, Streaks & Tasks\n• Withdrawals & player progress in Firebase\n\nAccounts remain in list. Proceed?`;
+  if (!confirm(msg)) return false;
+
+  const targets = filtered.slice();
+  const includesSelf = targets.some(u => isCurrentSessionUser(u.id, u));
+  targets.forEach(u => applyZeroStatsToUserRecord(u));
+
+  if (includesSelf) {
+    clearCurrentPlayerSessionKeys({ deleteIdentity: false });
+  }
+
+  const bulkResetFn = (window.Firebase && window.Firebase.resetAllUsersInCloud) || window.resetAllUsersInCloud;
+  if (typeof bulkResetFn === 'function') {
+    try {
+      await bulkResetFn(targets);
+    } catch (err) {
+      console.warn('[Admin] Bulk cloud reset error:', err);
+    }
+  } else {
+    const singleResetFn = (window.Firebase && window.Firebase.resetUserAccountInCloud) || window.resetUserAccountInCloud;
+    if (typeof singleResetFn === 'function') {
+      for (let i = 0; i < targets.length; i += 10) {
+        await Promise.all(targets.slice(i, i + 10).map(u => Promise.resolve(singleResetFn(u.id, u)).catch(() => {})));
+      }
+    }
+  }
+
+  saveUsersAndSync();
+  renderAdminUsersList();
+  if (typeof logAdminAction === 'function') {
+    logAdminAction(`Removed all game data (reset to 0) for ${targets.length} player(s).`);
+  }
+  showToast(`🧹 Removed all data for ${targets.length.toLocaleString()} player(s)! ✓`, 3500);
+  return true;
+}
+
+async function deleteAllAdminUsers(options = {}) {
+  const { filtered, isUnfilteredAll } = getFilteredAdminUsersList();
+  const forceCloudWipe = !!(options && options.forceCloudWipe);
+  if (!filtered.length && !forceCloudWipe) {
+    showToast('No players available to delete.');
+    return false;
+  }
+
+  const count = filtered.length;
+  const scopeDesc = isUnfilteredAll ? `ALL ${count.toLocaleString()} PLAYERS` : `${count.toLocaleString()} FILTERED PLAYERS`;
+  const msg = `🗑️ PERMANENTLY DELETE ${scopeDesc}?\n\nThis removes their player accounts, balances, tasks, withdrawals, and referral records from Firebase & Admin.\n\nThis cannot be undone. Proceed?`;
+  if (!confirm(msg)) return false;
+
+  const targets = filtered.map(u => ({ ...u }));
+  const targetIds = new Set(targets.map(u => String(u.id)));
+  const includesSelf = isUnfilteredAll || targets.some(u => isCurrentSessionUser(u.id, u));
+
+  _adminUsersDeleteAllBlockUntil = Date.now() + 8000;
+  usersData = isUnfilteredAll ? [] : usersData.filter(u => u && !targetIds.has(String(u.id)));
+  adminUsersCurrentPage = 1;
+
+  if (includesSelf) {
+    clearCurrentPlayerSessionKeys({ deleteIdentity: true });
+  }
+
+  const bulkDelFn = (window.Firebase && window.Firebase.deleteAllUsersFromCloud) || window.deleteAllUsersFromCloud;
+  if (typeof bulkDelFn === 'function') {
+    try {
+      await bulkDelFn(targets, { fullWipe: isUnfilteredAll });
+    } catch (err) {
+      console.warn('[Admin] Bulk cloud delete error:', err);
+    }
+  } else {
+    const singleDelFn = (window.Firebase && window.Firebase.deleteUserFromCloud) || window.deleteUserFromCloud;
+    if (typeof singleDelFn === 'function') {
+      for (let i = 0; i < targets.length; i += 10) {
+        await Promise.all(targets.slice(i, i + 10).map(u => Promise.resolve(singleDelFn(u.id, u)).catch(() => {})));
+      }
+    }
+  }
+
+  saveUsersAndSync();
+  renderAdminUsersList();
+  if (typeof logAdminAction === 'function') {
+    logAdminAction(`Deleted ${count} player account(s) from Admin & Firebase (${isUnfilteredAll ? 'ALL' : 'FILTERED'}).`);
+  }
+  showToast(`🗑️ Deleted ${count.toLocaleString()} player account(s) & all Firebase data.`, 3500);
+  return true;
+}
+
 window.directResetUser = directResetUser;
 window.directDeleteUser = directDeleteUser;
+window.resetAllAdminUsersData = resetAllAdminUsersData;
+window.deleteAllAdminUsers = deleteAllAdminUsers;
 if (typeof startAdminEventTimer === 'function') {
   startAdminEventTimer();
 }
@@ -5590,7 +5768,7 @@ function getStoredPassConfig() {
     if (raw) return JSON.parse(raw);
   } catch(e) {}
   return {
-    seasonName: "Season 6: Light the Fuse",
+    seasonName: "Season 1: Light the Fuse",
     durationDays: 21,
     totalLevels: 500,
     tasksPerLevel: 1,
@@ -5945,18 +6123,35 @@ function handleSaveProTasksForm(e) {
 }
 
 function renderAdminPassPanel() {
+  const evtState = (window.TapEmpireUtils && typeof window.TapEmpireUtils.getPassEventState === 'function')
+    ? window.TapEmpireUtils.getPassEventState()
+    : null;
+  const appCfg = (window.TapEmpireUtils && typeof window.TapEmpireUtils.getAppSettings === 'function')
+    ? window.TapEmpireUtils.getAppSettings()
+    : null;
+  const activeSeasonNum = Math.max(
+    1,
+    parseInt(
+      (evtState && evtState.seasonNumber) ||
+      (appCfg && appCfg.seasonPass && appCfg.seasonPass.seasonNumber) ||
+      localStorage.getItem('task_pass_active_season_id') ||
+      '1',
+      10
+    ) || 1
+  );
+
   const titleEl = document.getElementById('passDetailSeasonTitle');
-  if (titleEl) titleEl.textContent = 'Season 6: Light the Fuse (Fixed)';
+  if (titleEl) titleEl.textContent = `Season ${activeSeasonNum}: Light the Fuse`;
+  const seasonInput = document.getElementById('adminPassSeasonNumberInput');
+  if (seasonInput) seasonInput.value = String(activeSeasonNum);
+  const cfgSeasonInput = document.getElementById('cfgPassSeasonNumber');
+  if (cfgSeasonInput) cfgSeasonInput.value = String(activeSeasonNum);
 
   const tiersEl = document.getElementById('passDetailTotalLevels');
   if (tiersEl) tiersEl.textContent = '500 Levels';
 
   const rewardEl = document.getElementById('passDetailMilestoneReward');
   if (rewardEl) rewardEl.textContent = '⭐ 3,000 Stars';
-
-  const appCfg = (window.TapEmpireUtils && typeof window.TapEmpireUtils.getAppSettings === 'function')
-    ? window.TapEmpireUtils.getAppSettings()
-    : null;
 
   let startTime = parseInt(localStorage.getItem('season_pass_start_timestamp') || '0', 10) || 0;
   if (!startTime && appCfg && appCfg.seasonPass && appCfg.seasonPass.startTime > 0) {
@@ -6119,9 +6314,18 @@ async function saveAdminSeasonTimer() {
   const existingPassEvt = (window.TapEmpireUtils && typeof window.TapEmpireUtils.getPassEventState === 'function')
     ? window.TapEmpireUtils.getPassEventState()
     : null;
-  const seasonNum = Math.max(1, Number((existingPassEvt && existingPassEvt.seasonNumber) || 6) || 6);
+  const seasonNumInputVal = parseInt(document.getElementById('adminPassSeasonNumberInput')?.value || '', 10);
+  const seasonNum = (!isNaN(seasonNumInputVal) && seasonNumInputVal >= 1)
+    ? seasonNumInputVal
+    : Math.max(1, Number((existingPassEvt && existingPassEvt.seasonNumber) || 1) || 1);
   const effectiveStart = startTimestamp > Date.now() ? startTimestamp : Date.now();
   const cycleDurationMs = Math.max(60000, targetTimestamp - effectiveStart);
+
+  localStorage.setItem('task_pass_active_season_id', String(seasonNum));
+  const titleEl = document.getElementById('passDetailSeasonTitle');
+  if (titleEl) titleEl.textContent = `Season ${seasonNum}: Light the Fuse`;
+  const cfgSeasonInput = document.getElementById('cfgPassSeasonNumber');
+  if (cfgSeasonInput) cfgSeasonInput.value = String(seasonNum);
 
   if (window.TapEmpireUtils && typeof window.TapEmpireUtils.saveAppSettingsToCloud === 'function') {
     await window.TapEmpireUtils.saveAppSettingsToCloud({
@@ -6129,7 +6333,8 @@ async function saveAdminSeasonTimer() {
         seasonNumber: seasonNum,
         startTime: startTimestamp,
         endTime: targetTimestamp,
-        cycleDurationMs
+        cycleDurationMs,
+        forceSeasonSync: true
       }
     }).catch(() => {});
   }
@@ -6139,13 +6344,14 @@ async function saveAdminSeasonTimer() {
       startTime: startTimestamp,
       endTime: targetTimestamp,
       cycleDurationMs,
-      lastRestartReason: 'admin_timer'
+      lastRestartReason: 'admin_season_edit',
+      forceSeasonSync: true
     }, { isTimerRollover: false }).catch(() => {});
   }
 
   try {
     const syncChannel = new BroadcastChannel('nova_task_sync');
-    syncChannel.postMessage({ type: 'SEASON_TIMER_UPDATED', startTime: startTimestamp, endTime: targetTimestamp, timestamp: Date.now() });
+    syncChannel.postMessage({ type: 'SEASON_TIMER_UPDATED', seasonNumber: seasonNum, startTime: startTimestamp, endTime: targetTimestamp, timestamp: Date.now() });
     syncChannel.close();
   } catch (e) {}
 
@@ -6341,6 +6547,17 @@ function loadAdminAppSettingsUI() {
   setVal('cfgLimitGoogle', s.categoryLimits.google ?? 10);
 
   setVal('cfgStarGoogleReq', (s.starUnlock && s.starUnlock.googleTasksPerUnlock) ?? 2);
+  const activeSeasonVal = Math.max(
+    1,
+    parseInt(
+      (s.seasonPass && s.seasonPass.seasonNumber) ||
+      localStorage.getItem('task_pass_active_season_id') ||
+      '1',
+      10
+    ) || 1
+  );
+  setVal('cfgPassSeasonNumber', activeSeasonVal);
+  setVal('adminPassSeasonNumberInput', activeSeasonVal);
 
   _adminVipPlansDraft = null;
   renderAdminVipPlansEditor();
@@ -6371,7 +6588,111 @@ function loadAdminAppSettingsUI() {
 
   _adminUltraMilestonesDraft = null;
   renderAdminUltraMilestonesEditor();
+
+  const PASS_EVENT_META = [
+    { id: 'snow', key: 'Snow', defName: 'Snow', icon: 'sticker-snow.png', defLvl: 10, defCred: 25, defCost: 1, defMin: 60, defCoins: 250, defStars: 2, defTickets: 0, defCode: 'SNOW250' },
+    { id: 'balloon', key: 'Balloon', defName: 'Balloon', icon: 'sticker-balloon.png', defLvl: 50, defCred: 75, defCost: 1, defMin: 60, defCoins: 400, defStars: 0, defTickets: 2, defCode: 'BALLOON400' },
+    { id: 'kite', key: 'Kite', defName: 'Kite', icon: 'sticker-kite.png', defLvl: 100, defCred: 150, defCost: 1, defMin: 60, defCoins: 600, defStars: 5, defTickets: 0, defCode: 'KITE600' }
+  ];
+
+  const pme = s.passMegaEvents || {};
+  setVal('cfgMegaPrizeTitle', pme.megaTitle || '₹1,000 Gift Card');
+  setVal('cfgMegaPrizeAmount', pme.megaAmountInr ?? 1000);
+  setVal('cfgMegaPrizeTargetLevel', pme.megaTargetLevel ?? 500);
+  setVal('cfgMegaPrizeCost', pme.megaCreditCost ?? 0);
+  setVal('cfgMegaPrizeTimerMin', pme.megaDurationMinutes ?? 60);
+  setVal('cfgMegaPrizeTaskLink', pme.megaTaskLink !== undefined ? pme.megaTaskLink : 'https://t.me/TaskEarnChannel');
+  setVal('cfgMegaPrizeVerifyCode', pme.megaVerifyCode !== undefined ? pme.megaVerifyCode : 'GIFT1000');
+  setVal('cfgEvtCreditsPerLevel', pme.creditsPerPassLevel ?? 1);
+  setVal('cfgEventCoinsPerCredit', pme.coinsPerCredit ?? 100);
+  const evList = Array.isArray(pme.events) ? pme.events : [];
+  PASS_EVENT_META.forEach((meta) => {
+    const ev = evList.find(x => x && x.id === meta.id) || {};
+    setVal(`cfgEvt${meta.key}Name`, ev.shortLabel || ev.name || meta.defName);
+    setVal(`cfgEvt${meta.key}Cost`, ev.creditCost ?? meta.defCost);
+    setVal(`cfgEvt${meta.key}TimerMin`, ev.durationMinutes ?? meta.defMin);
+    setVal(`cfgEvt${meta.key}RewardCoins`, ev.rewardCoins ?? meta.defCoins);
+    setVal(`cfgEvt${meta.key}Link`, ev.taskLink !== undefined ? ev.taskLink : 'https://t.me/TaskEarnChannel');
+    setVal(`cfgEvt${meta.key}Code`, ev.verifyCode !== undefined ? ev.verifyCode : meta.defCode);
+    setVal(`cfgEvt${meta.key}Level`, ev.targetLevel ?? meta.defLvl);
+    setVal(`cfgEvt${meta.key}Credits`, ev.creditReward ?? meta.defCred);
+  });
 }
+
+function collectPassMegaEventsFromAdminInputs() {
+  const num = (id, def, minVal, maxVal) => {
+    const n = parseInt(document.getElementById(id)?.value || '', 10);
+    const val = isNaN(n) ? def : n;
+    return maxVal !== undefined ? Math.max(minVal, Math.min(maxVal, val)) : Math.max(minVal, val);
+  };
+  const str = (id, def) => (document.getElementById(id)?.value || '').trim() || def;
+  const rawStr = (id, def) => {
+    const el = document.getElementById(id);
+    return el ? String(el.value || '').trim() : def;
+  };
+  const megaInr = num('cfgMegaPrizeAmount', 1000, 1);
+  const megaTitle = str('cfgMegaPrizeTitle', `₹${megaInr.toLocaleString()} Gift Card`);
+  const megaLvl = num('cfgMegaPrizeTargetLevel', 500, 1, 500);
+  const eventDefs = [
+    { id: 'snow', key: 'Snow', defName: 'Snow', icon: 'sticker-snow.png', defLvl: 10, defCred: 25, defCost: 1, defMin: 60, defCoins: 250, defStars: 2, defTickets: 0, defCode: 'SNOW250' },
+    { id: 'balloon', key: 'Balloon', defName: 'Balloon', icon: 'sticker-balloon.png', defLvl: 50, defCred: 75, defCost: 1, defMin: 60, defCoins: 400, defStars: 0, defTickets: 2, defCode: 'BALLOON400' },
+    { id: 'kite', key: 'Kite', defName: 'Kite', icon: 'sticker-kite.png', defLvl: 100, defCred: 150, defCost: 1, defMin: 60, defCoins: 600, defStars: 5, defTickets: 0, defCode: 'KITE600' }
+  ];
+  return {
+    megaTitle,
+    megaAmountInr: megaInr,
+    megaTargetLevel: megaLvl,
+    megaSubtitle: `Complete Pass Levels 1 to ${megaLvl} to win ${megaTitle}!`,
+    megaCreditCost: num('cfgMegaPrizeCost', 0, 0),
+    megaDurationMinutes: num('cfgMegaPrizeTimerMin', 60, 1),
+    megaTaskLink: rawStr('cfgMegaPrizeTaskLink', 'https://t.me/TaskEarnChannel'),
+    megaVerifyCode: rawStr('cfgMegaPrizeVerifyCode', 'GIFT1000'),
+    creditsPerPassLevel: num('cfgEvtCreditsPerLevel', 1, 1),
+    coinsPerCredit: num('cfgEventCoinsPerCredit', 100, 1),
+    events: eventDefs.map((meta) => {
+      const label = str(`cfgEvt${meta.key}Name`, meta.defName);
+      return {
+        id: meta.id,
+        name: `${label} Event`,
+        shortLabel: label,
+        icon: meta.icon,
+        targetLevel: num(`cfgEvt${meta.key}Level`, meta.defLvl, 1, 500),
+        creditReward: num(`cfgEvt${meta.key}Credits`, meta.defCred, 1),
+        creditCost: num(`cfgEvt${meta.key}Cost`, meta.defCost, 1),
+        durationMinutes: num(`cfgEvt${meta.key}TimerMin`, meta.defMin, 1),
+        taskLink: rawStr(`cfgEvt${meta.key}Link`, 'https://t.me/TaskEarnChannel'),
+        verifyCode: rawStr(`cfgEvt${meta.key}Code`, meta.defCode),
+        rewardCoins: num(`cfgEvt${meta.key}RewardCoins`, meta.defCoins, 0),
+        rewardStars: meta.defStars,
+        rewardTickets: meta.defTickets,
+        enabled: true
+      };
+    })
+  };
+}
+
+async function saveAdminMegaEventsConfig() {
+  const btn = document.getElementById('btnSaveAdminMegaEvents');
+  const statusEl = document.getElementById('adminMegaEventsStatusMsg');
+  const passMegaEvents = collectPassMegaEventsFromAdminInputs();
+  if (btn) btn.disabled = true;
+  try {
+    if (window.TapEmpireUtils && typeof window.TapEmpireUtils.saveAppSettingsToCloud === 'function') {
+      await window.TapEmpireUtils.saveAppSettingsToCloud({ passMegaEvents });
+    }
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.textContent = `✓ Saved "${passMegaEvents.megaTitle}" & 3 Circle Event Gifts!`;
+      setTimeout(() => { if (statusEl) statusEl.style.display = 'none'; }, 4000);
+    }
+    showToast(`✓ Saved Mega Prize & Circle Event Gifts!`, 3000);
+  } catch (err) {
+    showToast('❌ Failed to save Mega Prize settings.');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+window.saveAdminMegaEventsConfig = saveAdminMegaEventsConfig;
 
 async function handleSaveAdminAppSettings(e) {
   if (e && e.preventDefault) e.preventDefault();
@@ -6384,6 +6705,14 @@ async function handleSaveAdminAppSettings(e) {
 
   const otoEndRaw = document.getElementById('cfgOtoEndDateTime')?.value || '';
   const otoEndMs = otoEndRaw ? new Date(otoEndRaw).getTime() : 0;
+
+  const seasonNumberCfg = Math.max(1, getNum('cfgPassSeasonNumber', 1));
+  const curPassEvt = (window.TapEmpireUtils && typeof window.TapEmpireUtils.getPassEventState === 'function')
+    ? window.TapEmpireUtils.getPassEventState()
+    : null;
+  const passStartTs = (curPassEvt && curPassEvt.startTime) || (parseInt(localStorage.getItem('season_pass_start_timestamp') || '0', 10) || 0);
+  const passEndTs = (curPassEvt && curPassEvt.endTime) || getStoredSeasonPassEndTime();
+  const passCycleMs = (curPassEvt && curPassEvt.cycleDurationMs) || (21 * 86400000);
 
   const payload = {
     categoryLimits: {
@@ -6398,6 +6727,13 @@ async function handleSaveAdminAppSettings(e) {
     },
     starUnlock: {
       googleTasksPerUnlock: Math.max(1, getNum('cfgStarGoogleReq', 2))
+    },
+    seasonPass: {
+      seasonNumber: seasonNumberCfg,
+      startTime: passStartTs,
+      endTime: passEndTs,
+      cycleDurationMs: passCycleMs,
+      forceSeasonSync: true
     },
     dailyProgression: {
       freeTasksPerDay: Math.max(1, getNum('cfgProgFreeDay', 10)),
@@ -6425,13 +6761,29 @@ async function handleSaveAdminAppSettings(e) {
         enabled: document.getElementById('cfgOtoEnabled')?.checked !== false
       },
       ultraMilestones: Array.isArray(_adminUltraMilestonesDraft) ? _adminUltraMilestonesDraft.map(m => ({ ...m })) : undefined
-    }
+    },
+    passMegaEvents: collectPassMegaEventsFromAdminInputs()
   };
 
   if (btn) btn.disabled = true;
   try {
+    localStorage.setItem('task_pass_active_season_id', String(seasonNumberCfg));
+    const passInputEl = document.getElementById('adminPassSeasonNumberInput');
+    if (passInputEl) passInputEl.value = String(seasonNumberCfg);
+    const titleEl = document.getElementById('passDetailSeasonTitle');
+    if (titleEl) titleEl.textContent = `Season ${seasonNumberCfg}: Light the Fuse`;
     if (window.TapEmpireUtils && typeof window.TapEmpireUtils.saveAppSettingsToCloud === 'function') {
       await window.TapEmpireUtils.saveAppSettingsToCloud(payload);
+    }
+    if (window.TapEmpireUtils && typeof window.TapEmpireUtils.savePassEventToCloud === 'function') {
+      await window.TapEmpireUtils.savePassEventToCloud({
+        seasonNumber: seasonNumberCfg,
+        startTime: passStartTs,
+        endTime: passEndTs,
+        cycleDurationMs: passCycleMs,
+        lastRestartReason: 'admin_season_edit',
+        forceSeasonSync: true
+      }, { isTimerRollover: false }).catch(() => {});
     }
     if (msgEl) {
       msgEl.style.display = 'block';

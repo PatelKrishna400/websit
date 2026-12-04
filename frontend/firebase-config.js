@@ -12,7 +12,10 @@ import {
   sendPasswordResetEmail 
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { 
-  getFirestore, 
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
   disableNetwork,
   doc, 
   setDoc, 
@@ -102,9 +105,15 @@ try {
     }
   }).catch(() => {});
 
-  // Cloud Firestore Database
+  // Cloud Firestore Database (IndexedDB Persistent Cache for <5ms warm page loads)
   try {
-    db = getFirestore(app);
+    try {
+      db = initializeFirestore(app, {
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+      });
+    } catch (persistErr) {
+      db = getFirestore(app);
+    }
     console.log("%c[Firebase Firestore] Connected", "color: #10b981; font-weight: bold;");
   } catch (err) {
     console.warn("[Firebase Firestore] Database init error:", err);
@@ -149,6 +158,22 @@ async function ensureFirebaseAuthReady(timeoutMs = 3000) {
     ]);
   } catch (e) {
     return auth.currentUser || null;
+  }
+}
+
+async function withCloudTimeout(promise, fallbackVal = null, ms = 2500) {
+  let tid = null;
+  try {
+    return await Promise.race([
+      Promise.resolve(promise),
+      new Promise((resolve) => {
+        tid = setTimeout(() => resolve(fallbackVal), ms);
+      })
+    ]);
+  } catch (e) {
+    return fallbackVal;
+  } finally {
+    if (tid !== null) clearTimeout(tid);
   }
 }
 
@@ -272,19 +297,25 @@ async function signInWithEmail(email, password) {
     const userCredential = await signInWithEmailAndPassword(auth, email.trim(), password);
     const user = userCredential.user;
 
-    // Fetch user profile from Cloud Firestore
+    // Fetch user profile from Firestore + RTDB in parallel for faster login
     let cloudData = null;
-    if (db) {
-      try {
-        const userDocRef = doc(db, 'users', user.uid);
-        const docSnap = await getDoc(userDocRef);
-        if (docSnap.exists()) {
-          cloudData = docSnap.data();
-          console.log("%c[Firebase Firestore] Loaded user profile from cloud:", "color: #10b981; font-weight: bold;", cloudData);
-        }
-      } catch (dbErr) {
-        console.warn("[Firebase Firestore] Notice fetching user document:", dbErr.message);
+    try {
+      const fsTask = (db && !isFirestoreQuotaBlocked())
+        ? withCloudTimeout(getDoc(doc(db, 'users', user.uid)), null, 2500).then(s => (s && s.exists && s.exists()) ? (s.data() || null) : null).catch((dbErr) => { markFirestoreQuotaBlocked(dbErr); return null; })
+        : Promise.resolve(null);
+      const rtTask = rtdb
+        ? withCloudTimeout(get(ref(rtdb, 'users/' + user.uid)), null, 2500).then(s => (s && s.exists && s.exists()) ? (s.val() || null) : null).catch(() => null)
+        : Promise.resolve(null);
+      const [fsRes, rtRes] = await Promise.all([fsTask, rtTask]);
+      cloudData = fsRes || rtRes || null;
+      if (fsRes && rtRes && Number(rtRes.updatedAt || 0) > Number(fsRes.updatedAt || 0)) {
+        cloudData = { ...fsRes, ...rtRes };
       }
+      if (cloudData) {
+        console.log("%c[Firebase Firestore] Loaded user profile from cloud:", "color: #10b981; font-weight: bold;", cloudData);
+      }
+    } catch (dbErr) {
+      console.warn("[Firebase Firestore] Notice fetching user document:", dbErr.message);
     }
 
     // Apply cloud data to localStorage balances cleanly if available
@@ -390,18 +421,7 @@ function subscribeToAuth(callback) {
       if (user.email) localStorage.setItem('player_email', user.email);
 
       startRealtimeUserSync(effectiveUid);
-      await initCloudBalances(effectiveUid);
-
-      let profile = null;
-      if (db) {
-        try {
-          const userDocRef = doc(db, 'users', effectiveUid);
-          const snap = await getDoc(userDocRef);
-          if (snap.exists()) {
-            profile = snap.data();
-          }
-        } catch (e) {}
-      }
+      const profile = await initCloudBalances(effectiveUid);
 
       if (typeof callback === 'function') callback(user, profile);
     } else {
@@ -448,16 +468,57 @@ let _prevDomCoins = null;
 let _prevDomStars = null;
 let _prevDomTickets = null;
 
+function isAdminRoutePath() {
+  return typeof window !== 'undefined' && !!(window.location && /\/admin(\/|$)/i.test(window.location.pathname || ''));
+}
+
+function findPlayerHeaderPill(type) {
+  if (typeof document === 'undefined' || isAdminRoutePath()) return null;
+  const isPlayerEl = (el) => !!(el && !(el.closest && el.closest('#adminTopHeaderBar')));
+  const pickFirst = (ids, selectors) => {
+    for (const id of ids) {
+      const el = document.getElementById(id);
+      if (isPlayerEl(el)) return el;
+    }
+    for (const sel of selectors) {
+      const nodes = document.querySelectorAll(sel);
+      for (const node of nodes) {
+        if (isPlayerEl(node)) return node;
+      }
+    }
+    return null;
+  };
+
+  if (type === 'coins' || type === 'coin' || type === 'coinPill') {
+    return pickFirst(
+      ['coinPill', 'headerCoinDisplay', 'walletBalanceTop', 'userCoinsDisplay'],
+      ['.home-header:not(#adminTopHeaderBar) .coin-pill', '#arcadePassHud #coinPill', '.coin-pill', '.pill-gold']
+    );
+  }
+  if (type === 'tickets' || type === 'ticket' || type === 'ticketPill') {
+    return pickFirst(
+      ['ticketPill'],
+      ['.home-header:not(#adminTopHeaderBar) .ticket-pill', '#arcadePassHud #ticketPill', '.ticket-pill']
+    );
+  }
+  if (type === 'diamonds' || type === 'diamond' || type === 'diamondPill') {
+    return pickFirst(
+      ['diamondPill'],
+      ['.home-header:not(#adminTopHeaderBar) .diamond-pill', '#arcadePassHud #diamondPill', '.diamond-pill']
+    );
+  }
+  return pickFirst(
+    ['starPill', 'headerStarDisplay', 'userStarsDisplay'],
+    ['.home-header:not(#adminTopHeaderBar) .star-pill', '#arcadePassHud #starPill', '.star-pill', '.pill-star']
+  );
+}
+
 function triggerPillGainEffect(type, diff) {
   try {
     const isCoins = type === 'coins' || type === 'coin' || type === 'coinPill';
     const isTickets = type === 'tickets' || type === 'ticket' || type === 'ticketPill';
-    const isStars = type === 'stars' || type === 'star' || type === 'starPill';
-    const pill = isCoins 
-      ? (document.getElementById('coinPill') || document.querySelector('.coin-pill') || document.querySelector('.pill-gold') || document.getElementById('headerCoinDisplay') || document.getElementById('walletBalanceTop') || document.getElementById('userCoinsDisplay'))
-      : isTickets
-      ? (document.getElementById('ticketPill') || document.querySelector('.ticket-pill') || document.querySelector('.diamond-pill'))
-      : (document.getElementById('starPill') || document.querySelector('.star-pill') || document.querySelector('.pill-star') || document.getElementById('headerStarDisplay') || document.getElementById('userStarsDisplay'));
+    const isDiamonds = type === 'diamonds' || type === 'diamond' || type === 'diamondPill';
+    const pill = findPlayerHeaderPill(type);
     
     if (pill) {
       pill.style.transition = 'transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease';
@@ -466,6 +527,8 @@ function triggerPillGainEffect(type, diff) {
         ? '0 0 20px rgba(250, 204, 21, 0.8), 0 0 35px rgba(56, 189, 248, 0.6)' 
         : isTickets
         ? '0 0 20px rgba(192, 132, 252, 0.8), 0 0 35px rgba(168, 85, 247, 0.6)'
+        : isDiamonds
+        ? '0 0 20px rgba(56, 189, 248, 0.9), 0 0 35px rgba(14, 165, 233, 0.65)'
         : '0 0 20px rgba(250, 204, 21, 0.9), 0 0 35px rgba(234, 179, 8, 0.7)';
       setTimeout(() => {
         pill.style.transform = 'scale(1)';
@@ -477,7 +540,7 @@ function triggerPillGainEffect(type, diff) {
         if (rect.width > 0 && rect.height > 0) {
           const floatEl = document.createElement('div');
           floatEl.className = 'currency-gain-float';
-          const icon = isCoins ? '🪙' : isTickets ? '🎟️' : '⭐';
+          const icon = isCoins ? '🪙' : isTickets ? '🎟️' : isDiamonds ? '💎' : '⭐';
           floatEl.textContent = `+${Number(diff || 0).toLocaleString()} ${icon}`;
           floatEl.style.position = 'fixed';
           floatEl.style.left = `${rect.left + rect.width / 4}px`;
@@ -506,10 +569,10 @@ function triggerPillGainEffect(type, diff) {
 
 function triggerPillDeductionEffect(type, diff) {
   try {
-    const isCoins = type === 'coins';
-    const pill = isCoins 
-      ? (document.getElementById('coinPill') || document.querySelector('.coin-pill') || document.querySelector('.pill-gold') || document.getElementById('headerCoinDisplay'))
-      : (document.getElementById('starPill') || document.querySelector('.star-pill') || document.querySelector('.pill-star') || document.getElementById('headerStarDisplay'));
+    const isCoins = type === 'coins' || type === 'coin';
+    const isTickets = type === 'tickets' || type === 'ticket';
+    const isDiamonds = type === 'diamonds' || type === 'diamond';
+    const pill = findPlayerHeaderPill(type);
     
     if (pill) {
       pill.style.transition = 'transform 0.18s cubic-bezier(0.18, 0.89, 0.32, 1.28)';
@@ -522,14 +585,15 @@ function triggerPillDeductionEffect(type, diff) {
       if (rect.width > 0 && rect.height > 0) {
         const floatEl = document.createElement('div');
         floatEl.className = 'currency-deduct-float';
-        floatEl.textContent = `-${Number(diff || 0).toLocaleString()} ${isCoins ? '🪙' : '⭐'}`;
+        const icon = isCoins ? '🪙' : isTickets ? '🎟️' : isDiamonds ? '💎' : '⭐';
+        floatEl.textContent = `-${Number(diff || 0).toLocaleString()} ${icon}`;
         floatEl.style.position = 'fixed';
         floatEl.style.left = `${rect.left + rect.width / 4}px`;
         floatEl.style.top = `${rect.top + rect.height}px`;
         floatEl.style.zIndex = '999999';
         floatEl.style.fontSize = '12px';
         floatEl.style.fontWeight = '900';
-        floatEl.style.color = isCoins ? '#f59e0b' : '#eab308';
+        floatEl.style.color = isCoins ? '#f59e0b' : isTickets ? '#c084fc' : isDiamonds ? '#38bdf8' : '#eab308';
         floatEl.style.textShadow = '0 2px 8px rgba(0,0,0,0.8), 0 0 10px rgba(245,158,11,0.5)';
         floatEl.style.pointerEvents = 'none';
         floatEl.style.transition = 'all 0.85s cubic-bezier(0.16, 1, 0.3, 1)';
@@ -549,10 +613,10 @@ function triggerPillDeductionEffect(type, diff) {
 
 function triggerInsufficientFundsNotice(type, required, available) {
   try {
-    const isCoins = type === 'coins';
-    const pill = isCoins 
-      ? (document.getElementById('coinPill') || document.querySelector('.coin-pill') || document.querySelector('.pill-gold'))
-      : (document.getElementById('starPill') || document.querySelector('.star-pill') || document.querySelector('.pill-star'));
+    const isCoins = type === 'coins' || type === 'coin';
+    const isTickets = type === 'tickets' || type === 'ticket';
+    const isDiamonds = type === 'diamonds' || type === 'diamond';
+    const pill = findPlayerHeaderPill(type);
     
     if (pill) {
       pill.style.transition = 'all 0.15s ease';
@@ -565,7 +629,8 @@ function triggerInsufficientFundsNotice(type, required, available) {
 
     const toast = document.createElement('div');
     toast.className = 'insufficient-funds-toast';
-    toast.innerHTML = `<span>❌ Need <b>${Number(required || 0).toLocaleString()}</b> ${isCoins ? '🪙 Coins' : '⭐ Stars'}! (You have <b>${Number(available || 0).toLocaleString()}</b>)</span>`;
+    const label = isCoins ? '🪙 Coins' : isTickets ? '🎟️ Tickets' : isDiamonds ? '💎 Diamonds' : '⭐ Stars';
+    toast.innerHTML = `<span>❌ Need <b>${Number(required || 0).toLocaleString()}</b> ${label}! (You have <b>${Number(available || 0).toLocaleString()}</b>)</span>`;
     toast.style.position = 'fixed';
     toast.style.top = '65px';
     toast.style.left = '50%';
@@ -678,9 +743,10 @@ function updateAllDomBalances(coins, stars, tickets, diamonds) {
     });
   } catch (e) {}
 
-  // All known ticket DOM IDs across all games, hub, shop, wallet, leaderboard, profile, admin
+  // All known ticket DOM IDs across all games, hub, shop, wallet, leaderboard, profile, help, admin
   const ticketElements = [
-    'hudTickets', 'shopTicketsDisplay', 'shopTicketsDisplayTop', 'unlockModalUserTicketsText', 'userTicketsDisplay',
+    'hudTickets', 'shopTicketsDisplay', 'shopTicketsDisplayTop', 'walletTicketsTop',
+    'profileTicketsDisplay', 'helpTicketsTop', 'unlockModalUserTicketsText', 'userTicketsDisplay',
     'headerTickets', 'statTicketsVal', 'streakTicketsVal', 'playerTicketsDisplay', 
     'lobbyTicketsDisplay', 'ticketBalance', 'manageModalTicketsDisplay', 'modalTicketsTotalText'
   ];
@@ -700,10 +766,11 @@ function updateAllDomBalances(coins, stars, tickets, diamonds) {
     });
   } catch (e) {}
 
-  // All known diamond DOM IDs across Quiz / Header / Home / Profile
+  // All known diamond DOM IDs across Quiz / Header / Home / Shop / Wallet / Profile / Help
   const diamondElements = [
     'hudDiamonds', 'userDiamondsDisplay', 'headerDiamondsDisplay', 'shopDiamondsDisplay',
-    'streakDiamondsVal', 'playerDiamondsDisplay', 'diamondBalance'
+    'shopDiamondsDisplayTop', 'walletDiamondsTop', 'profileDiamondsDisplay', 'helpDiamondsTop',
+    'manageModalDiamondsDisplay', 'streakDiamondsVal', 'playerDiamondsDisplay', 'diamondBalance'
   ];
   diamondElements.forEach((id) => {
     const el = document.getElementById(id);
@@ -723,6 +790,9 @@ function updateAllDomBalances(coins, stars, tickets, diamonds) {
   try {
     if (typeof window.syncAllHeaderPlayerAvatars === 'function') {
       window.syncAllHeaderPlayerAvatars();
+    }
+    if (typeof window.syncUnifiedPlayerHeaderMeta === 'function') {
+      window.syncUnifiedPlayerHeaderMeta();
     }
   } catch (e) {}
 }
@@ -782,18 +852,42 @@ window.getPlayerAvatarSrc = function getPlayerAvatarSrc(raw, basePrefix) {
   return `${prefix}${file}`;
 };
 
+const __preloadedAvatarUrls = new Set();
+window.preloadPlayerAvatarSrc = function preloadPlayerAvatarSrc(src) {
+  if (!src || typeof Image === 'undefined' || __preloadedAvatarUrls.has(src)) return;
+  __preloadedAvatarUrls.add(src);
+  try {
+    const img = new Image();
+    img.decoding = 'sync';
+    img.src = src;
+  } catch (e) {}
+};
+
 window.getPlayerAvatarImgHtml = function getPlayerAvatarImgHtml(raw, sizePx = 36, basePrefix = '') {
   const src = window.getPlayerAvatarSrc(raw, basePrefix);
+  window.preloadPlayerAvatarSrc(src);
   const px = Number(sizePx) || 36;
-  return `<img src="${src}" alt="Avatar" class="sticker-3d-avatar-img" style="width:${px}px;height:${px}px;object-fit:contain;display:block;background:transparent;border:none;border-radius:0;box-shadow:none;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.45));" />`;
+  return `<img src="${src}" alt="Avatar" width="${px}" height="${px}" loading="eager" decoding="sync" fetchpriority="high" class="sticker-3d-avatar-img" style="width:${px}px;height:${px}px;object-fit:contain;display:block;background:transparent;border:none;border-radius:0;box-shadow:none;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.45));" />`;
 };
 
 window.renderPlayerAvatarEl = function renderPlayerAvatarEl(el, raw, sizePx = 36, basePrefix = '') {
   if (!el) return;
-  el.style.background = 'transparent';
-  el.style.border = 'none';
-  el.style.boxShadow = 'none';
-  el.style.borderRadius = '0';
+  const src = window.getPlayerAvatarSrc(raw, basePrefix);
+  window.preloadPlayerAvatarSrc(src);
+  const px = Number(sizePx) || 36;
+  if (el.style.background !== 'transparent') el.style.background = 'transparent';
+  if (el.style.border !== 'none') el.style.border = 'none';
+  if (el.style.boxShadow !== 'none') el.style.boxShadow = 'none';
+  if (el.style.borderRadius !== '0px' && el.style.borderRadius !== '0') el.style.borderRadius = '0';
+  const curImg = typeof el.querySelector === 'function' ? el.querySelector('img.sticker-3d-avatar-img') : null;
+  if (curImg) {
+    if (curImg.getAttribute('src') !== src) curImg.setAttribute('src', src);
+    if (curImg.style.width !== `${px}px`) {
+      curImg.style.width = `${px}px`;
+      curImg.style.height = `${px}px`;
+    }
+    return;
+  }
   el.innerHTML = window.getPlayerAvatarImgHtml(raw, sizePx, basePrefix);
 };
 
@@ -803,8 +897,220 @@ window.syncAllHeaderPlayerAvatars = function syncAllHeaderPlayerAvatars() {
   document.querySelectorAll('.user-avatar, #headerUserAvatar').forEach((el) => {
     if (!el || el.tagName === 'BUTTON' || (el.getAttribute('onclick') || '').includes('navigateBack')) return;
     if (el.closest && el.closest('#adminTopHeaderBar')) return;
-    window.renderPlayerAvatarEl(el, saved, 36);
+    window.renderPlayerAvatarEl(el, saved, 34);
   });
+};
+
+window.injectUnifiedHeaderBarStyles = function injectUnifiedHeaderBarStyles() {
+  if (typeof document === 'undefined' || !document.head || isAdminRoutePath()) return;
+  if (document.getElementById('unifiedHeaderBarStyles')) return;
+  const style = document.createElement('style');
+  style.id = 'unifiedHeaderBarStyles';
+  style.textContent = `
+    .home-header:not(#adminTopHeaderBar) {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 0.4rem !important;
+      padding: 0.48rem 0.68rem !important;
+    }
+    .home-header:not(#adminTopHeaderBar) .header-user,
+    .home-header:not(#adminTopHeaderBar) .header-left {
+      display: flex !important;
+      align-items: center !important;
+      gap: 0.42rem !important;
+      min-width: 0 !important;
+      flex: 1 1 auto !important;
+    }
+    .home-header:not(#adminTopHeaderBar) .user-avatar {
+      width: 34px !important;
+      height: 34px !important;
+      flex-shrink: 0 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    .home-header:not(#adminTopHeaderBar) .user-avatar img.sticker-3d-avatar-img {
+      width: 34px !important;
+      height: 34px !important;
+      object-fit: contain !important;
+      display: block !important;
+    }
+    .home-header:not(#adminTopHeaderBar) .user-meta,
+    .home-header:not(#adminTopHeaderBar) .header-title-wrap {
+      min-width: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      line-height: 1.15 !important;
+    }
+    .home-header:not(#adminTopHeaderBar) .user-name,
+    .home-header:not(#adminTopHeaderBar) .header-title {
+      font-size: 0.82rem !important;
+      font-weight: 800 !important;
+      color: #ffffff !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    .home-header:not(#adminTopHeaderBar) .user-level,
+    .home-header:not(#adminTopHeaderBar) .header-subtitle {
+      font-size: 0.6rem !important;
+      font-weight: 800 !important;
+      color: #38bdf8 !important;
+      letter-spacing: 0.03em !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    .home-header:not(#adminTopHeaderBar) .header-pills {
+      order: initial !important;
+      flex: 0 0 auto !important;
+      width: auto !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: flex-end !important;
+      flex-wrap: nowrap !important;
+      gap: 0.26rem !important;
+      margin: 0 !important;
+    }
+    .home-header:not(#adminTopHeaderBar) .header-pills > .coin-pill,
+    .home-header:not(#adminTopHeaderBar) .header-pills > .star-pill,
+    .home-header:not(#adminTopHeaderBar) .header-pills > .streak-pill {
+      flex: 0 0 auto !important;
+      min-width: 0 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 0.22rem !important;
+      padding: 0.24rem 0.44rem !important;
+      border-radius: 9999px !important;
+      font-size: 0.72rem !important;
+      font-weight: 800 !important;
+      line-height: 1.1 !important;
+      white-space: nowrap !important;
+      background: rgba(10, 23, 56, 0.94) !important;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+    }
+    .home-header:not(#adminTopHeaderBar) .header-pills > .coin-pill {
+      border: 1px solid rgba(251, 191, 36, 0.55) !important;
+      color: #fde047 !important;
+    }
+    .home-header:not(#adminTopHeaderBar) .header-pills > .star-pill {
+      border: 1px solid rgba(250, 204, 21, 0.55) !important;
+      color: #fef08a !important;
+    }
+    .home-header:not(#adminTopHeaderBar) .header-pills > .streak-pill {
+      border: 1px solid rgba(249, 115, 22, 0.55) !important;
+      color: #fed7aa !important;
+    }
+    .home-header:not(#adminTopHeaderBar) #btnProfileAdminAccess {
+      order: 4 !important;
+      flex: 0 0 auto !important;
+      margin: 0 !important;
+      padding: 0.22rem 0.38rem !important;
+      font-size: 0.66rem !important;
+      gap: 0.2rem !important;
+    }
+    .home-header:not(#adminTopHeaderBar) .header-pills > div img.ui-3d-sticker-sm,
+    .home-header:not(#adminTopHeaderBar) .header-pills .streak-logo img {
+      width: 15px !important;
+      height: 15px !important;
+      min-width: 15px !important;
+      object-fit: contain !important;
+      display: block !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      flex-shrink: 0 !important;
+    }
+    .home-header:not(#adminTopHeaderBar) .header-pills > div > span:not(.streak-logo):not(.streak-badge-dot) {
+      white-space: nowrap !important;
+    }
+    #arcadePassHud .pass-header-pills {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      flex-wrap: nowrap !important;
+      gap: 0.24rem !important;
+      width: 100% !important;
+    }
+    #arcadePassHud .pass-header-pills > .pass-res-pill {
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 0.22rem !important;
+      padding: 0.24rem 0.28rem !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+    }
+    #arcadePassHud .pass-header-pills > .pass-res-pill > span:not(.streak-logo):not(.streak-badge-dot) {
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+      white-space: nowrap !important;
+    }
+    .gbm-bal-card.tickets .gbm-bal-val { color: #e9d5ff; }
+    .gbm-bal-card.diamonds .gbm-bal-val { color: #7dd3fc; }
+  `;
+  document.head.appendChild(style);
+};
+
+window.syncUnifiedPlayerHeaderMeta = function syncUnifiedPlayerHeaderMeta() {
+  if (typeof document === 'undefined' || isAdminRoutePath()) return;
+
+  window.injectUnifiedHeaderBarStyles();
+
+  let playerName = 'Player';
+  let passLevel = 0;
+  try {
+    const raw = (localStorage.getItem('player_username') || '').trim();
+    if (raw) playerName = raw;
+    passLevel = Math.max(0, parseInt(localStorage.getItem('task_pass_level') || '0', 10) || 0);
+  } catch (e) {}
+
+  document
+    .querySelectorAll('#headerUserName, .home-header:not(#adminTopHeaderBar) .user-name:not(#pageCategoryTitle):not(#adminActivePageTitle)')
+    .forEach((el) => {
+      if (!el || (el.closest && el.closest('#adminTopHeaderBar'))) return;
+      el.textContent = playerName;
+    });
+
+  const isPassPage = !!document.getElementById('arcadePassHud');
+  const isTasksPage = !!document.getElementById('pageCategoryTitle');
+  if (!isPassPage && !isTasksPage) {
+    document.querySelectorAll('#headerUserLevel, #userRankDisplay').forEach((el) => {
+      if (!el || (el.closest && el.closest('#adminTopHeaderBar'))) return;
+      el.textContent = `PROFILE • LVL ${passLevel}`;
+    });
+  } else if (isPassPage) {
+    document.querySelectorAll('#headerUserLevel').forEach((el) => {
+      el.textContent = `PROFILE • LVL ${passLevel}/500`;
+    });
+  }
+
+  if (typeof window.updateDailyStreakHeaderDisplays === 'function') {
+    window.updateDailyStreakHeaderDisplays();
+  } else {
+    let dayNum = 1;
+    try {
+      const cnt = Math.max(0, parseInt(localStorage.getItem('task_daily_streak_count') || '0', 10) || 0);
+      const last = localStorage.getItem('task_daily_streak_last_claim_date') || localStorage.getItem('task_daily_streak_last_date') || '';
+      const d = new Date();
+      const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      dayNum = last === todayStr ? Math.max(1, cnt) : Math.min(7, cnt + 1);
+    } catch (e) {}
+    document.querySelectorAll('#userStreakDisplay, .user-streak-display').forEach((el) => {
+      if (el.closest && el.closest('#adminTopHeaderBar')) return;
+      el.style.display = '';
+      el.textContent = `Day ${dayNum}`;
+    });
+    document.querySelectorAll('#streakPill, .streak-pill').forEach((pill) => {
+      if (pill.closest && pill.closest('#adminTopHeaderBar')) return;
+      pill.style.display = '';
+    });
+  }
 };
 
 // Global Escape Key Listener for Dialog / Modal Dismissals
@@ -968,9 +1274,11 @@ localStorage.setItem = function(key, val) {
  */
 async function saveCurrentProfileToFirestore(userInstance = null) {
   if (!db && !rtdb) return false;
+  if (_pendingTxLocks.size > 0) return false;
   if (auth && !auth.currentUser) {
     await ensureFirebaseAuthReady(2500);
   }
+  if (_pendingTxLocks.size > 0) return false;
   const currentUser = userInstance || (auth ? auth.currentUser : null);
   const uid = currentUser && !currentUser.isAnonymous ? currentUser.uid : getEffectivePlayerUid();
   if (!uid) return false;
@@ -1046,7 +1354,7 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
       vipPassActive: localStorage.getItem('task_vip_pass_active') === 'true',
       categoryDailyCounts: safeJson('tap_empire_category_daily_counts') || {},
       shopUnlocks: safeJson('task_game_shop_unlocks') || {},
-      passSeasonId: Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6),
+      passSeasonId: Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '1', 10) || 1),
       passActivated: localStorage.getItem('season_6_pass_activated') === 'true',
       passClaimed: safeJson('season_battle_pass_claimed') || {},
       passClaimAllUsed: localStorage.getItem('task_pass_claim_all_used') === 'true',
@@ -1066,8 +1374,11 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
         coinsWonToday: parseInt(localStorage.getItem('task_coins_won_today') || '0', 10),
         winStreak: parseInt(localStorage.getItem('task_win_streak') || '0', 10)
       },
+      balanceUpdatedAt: saveTs,
       updatedAt: saveTs
     };
+
+    if (_pendingTxLocks.size > 0) return false;
 
     if (db && !isFirestoreQuotaBlocked()) {
       const userRef = doc(db, 'users', String(uid));
@@ -1103,11 +1414,18 @@ function applyIncomingUserCloudData(data, { forceBalanceEvents = false } = {}) {
     rawSetItem('task_game_last_reset_at', String(data.resetAt));
     rawSetItem('tap_empire_local_mutation_at', String(data.resetAt));
   } else {
+    if (_pendingTxLocks.size > 0) {
+      return false;
+    }
     if (_lastUserCloudAppliedAt > 0 && incomingUpdatedAt > 0 && incomingUpdatedAt + 500 < _lastUserCloudAppliedAt) {
       return false;
     }
     const localMutAt = parseInt(localStorage.getItem('tap_empire_local_mutation_at') || '0', 10) || 0;
-    if (localMutAt > 0 && incomingUpdatedAt > 0 && incomingUpdatedAt + 200 < localMutAt) {
+    if (localMutAt > 0 && !incomingUpdatedAt) {
+      scheduleCloudBalanceSync(150);
+      return false;
+    }
+    if (localMutAt > 0 && incomingUpdatedAt > 0 && incomingUpdatedAt <= localMutAt) {
       // Cloud snapshot is older than local unsynced earn/spend: push local up cleanly instead of reverting!
       scheduleCloudBalanceSync(150);
       return false;
@@ -1127,26 +1445,30 @@ function applyIncomingUserCloudData(data, { forceBalanceEvents = false } = {}) {
     try { const r = JSON.parse(localStorage.getItem(k) || '{}'); return (r && typeof r === 'object') ? r : {}; } catch (e) { return {}; }
   };
 
+  const incomingBalTs = Number(data.balanceUpdatedAt || data.updatedAt || 0) || 0;
+  const localMutAtSnapshot = parseInt(localStorage.getItem('tap_empire_local_mutation_at') || '0', 10) || 0;
+  const canApplyCurrency = isResetNewer || (localMutAtSnapshot === 0 && forceBalanceEvents) || (incomingBalTs > localMutAtSnapshot);
+
   isInternalSync = true;
   try {
-    if (typeof data.coins === 'number') {
+    if (canApplyCurrency && typeof data.coins === 'number') {
       if (data.coins !== currentCoins) changed = true;
       rawSetItem('task_game_coins', data.coins.toString());
       rawSetItem('user_coins', data.coins.toString());
       rawSetItem('task_game_coins_alt', data.coins.toString());
     }
-    if (typeof data.stars === 'number') {
+    if (canApplyCurrency && typeof data.stars === 'number') {
       if (data.stars !== currentStars) changed = true;
       rawSetItem('task_game_stars', data.stars.toString());
       rawSetItem('user_stars', data.stars.toString());
     }
-    if (typeof data.tickets === 'number') {
+    if (canApplyCurrency && typeof data.tickets === 'number') {
       if (data.tickets !== currentTickets) changed = true;
       rawSetItem('task_user_tickets', data.tickets.toString());
       rawSetItem('user_tickets', data.tickets.toString());
       rawSetItem('task_game_tickets', data.tickets.toString());
     }
-    if (typeof data.diamonds === 'number') {
+    if (canApplyCurrency && typeof data.diamonds === 'number') {
       if (data.diamonds !== currentDiamonds) changed = true;
       rawSetItem('task_user_diamonds', data.diamonds.toString());
       rawSetItem('user_diamonds', data.diamonds.toString());
@@ -1236,7 +1558,7 @@ function applyIncomingUserCloudData(data, { forceBalanceEvents = false } = {}) {
       changed = true;
     }
     if (typeof data.passSeasonId === 'number' && data.passSeasonId >= 1) {
-      const localSeasonId = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6);
+      const localSeasonId = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '1', 10) || 1);
       if (data.passSeasonId > localSeasonId) {
         rawSetItem('task_pass_active_season_id', String(data.passSeasonId));
         changed = true;
@@ -1350,32 +1672,27 @@ function applyIncomingUserCloudData(data, { forceBalanceEvents = false } = {}) {
  * Fetch latest balances and stats from Firestore + RTDB fallback on page open
  */
 async function initCloudBalances(targetUid = null) {
-  if (!db && !rtdb) return;
+  if (!db && !rtdb) return null;
   if (auth && !auth.currentUser) {
     await ensureFirebaseAuthReady(2500);
   }
   const uid = targetUid || getEffectivePlayerUid();
-  if (!uid) return;
+  if (!uid) return null;
 
   try {
-    let fsData = null;
-    let rtData = null;
+    const fsPromise = (db && !isFirestoreQuotaBlocked())
+      ? withCloudTimeout(getDoc(doc(db, 'users', String(uid))), null, 2500)
+          .then((snap) => (snap && snap.exists && snap.exists()) ? (snap.data() || null) : null)
+          .catch((fsErr) => { markFirestoreQuotaBlocked(fsErr); return null; })
+      : Promise.resolve(null);
 
-    if (db && !isFirestoreQuotaBlocked()) {
-      try {
-        const snap = await getDoc(doc(db, 'users', String(uid)));
-        if (snap.exists()) fsData = snap.data() || null;
-      } catch (fsErr) {
-        markFirestoreQuotaBlocked(fsErr);
-      }
-    }
+    const rtPromise = rtdb
+      ? withCloudTimeout(get(ref(rtdb, 'users/' + String(uid))), null, 2500)
+          .then((rSnap) => (rSnap && rSnap.exists && rSnap.exists()) ? (rSnap.val() || null) : null)
+          .catch(() => null)
+      : Promise.resolve(null);
 
-    if (rtdb) {
-      try {
-        const rSnap = await get(ref(rtdb, 'users/' + String(uid)));
-        if (rSnap.exists()) rtData = rSnap.val() || null;
-      } catch (rtErr) {}
-    }
+    const [fsData, rtData] = await Promise.all([fsPromise, rtPromise]);
 
     let bestData = fsData;
     if (!bestData && rtData) {
@@ -1391,11 +1708,14 @@ async function initCloudBalances(targetUid = null) {
           setDoc(doc(db, 'users', String(uid)), { lastActive: Date.now() }, { merge: true }).catch(() => {});
         } catch (e) {}
       }
+      return bestData;
     } else {
       await saveCurrentProfileToFirestore();
+      return null;
     }
   } catch (err) {
     console.warn("[Firebase Cloud] Balance fetch note:", err.message);
+    return null;
   }
 }
 
@@ -2129,8 +2449,8 @@ function injectBalanceManagerUI() {
         <button type="button" class="gbm-close-btn" onclick="closeBalanceManageModal()" title="Close">✕</button>
       </div>
 
-      <!-- Live Current Balances Card -->
-      <div class="gbm-balances-row">
+      <!-- Live Current Balances Card (Coins, Stars, Tickets, Diamonds) -->
+      <div class="gbm-balances-row" style="display:grid;grid-template-columns:1fr 1fr;gap:0.55rem;">
         <div class="gbm-bal-card coins" title="Total Coin Balance">
           <div class="gbm-bal-lbl">TOTAL COINS</div>
           <div class="gbm-bal-val"><span>🪙</span><span id="manageModalCoinsVal">0</span></div>
@@ -2138,6 +2458,14 @@ function injectBalanceManagerUI() {
         <div class="gbm-bal-card stars" title="Total Star Balance">
           <div class="gbm-bal-lbl">TOTAL STARS</div>
           <div class="gbm-bal-val"><span>⭐</span><span id="manageModalStarsVal">0</span></div>
+        </div>
+        <div class="gbm-bal-card tickets" title="Total Ticket Balance">
+          <div class="gbm-bal-lbl">TOTAL TICKETS</div>
+          <div class="gbm-bal-val"><span>🎟️</span><span id="manageModalTicketsDisplay">0</span></div>
+        </div>
+        <div class="gbm-bal-card diamonds" title="Total Diamond Balance">
+          <div class="gbm-bal-lbl">TOTAL DIAMONDS</div>
+          <div class="gbm-bal-val"><span>💎</span><span id="manageModalDiamondsDisplay">0</span></div>
         </div>
       </div>
 
@@ -2473,22 +2801,84 @@ window.submitBalanceSet = submitBalanceSet;
 
 // Automatically bind click handlers on any pill with .coin-pill, .star-pill on DOM ready
 document.addEventListener('DOMContentLoaded', () => {
-  injectBalanceManagerUI();
+  const isAdminRoute = isAdminRoutePath();
+  if (!isAdminRoute) {
+    injectBalanceManagerUI();
+    if (typeof window.injectUnifiedHeaderBarStyles === 'function') {
+      window.injectUnifiedHeaderBarStyles();
+    }
+    if (typeof window.syncAllHeaderPlayerAvatars === 'function') {
+      window.syncAllHeaderPlayerAvatars();
+    }
+    if (typeof window.syncUnifiedPlayerHeaderMeta === 'function') {
+      window.syncUnifiedPlayerHeaderMeta();
+    }
+    updateAllDomBalances();
+  }
 
-  // Attach click listener to any unhandled pill
+  // Attach click listener to any unhandled player header pill (skip Admin top bar)
   document.querySelectorAll('.coin-pill, .header-coin-pill').forEach(el => {
+    if (el.closest && el.closest('#adminTopHeaderBar')) return;
     if (!el.getAttribute('onclick')) {
       el.addEventListener('click', () => openBalanceManageModal('coins'));
       el.style.cursor = 'pointer';
     }
   });
   document.querySelectorAll('.star-pill, .header-star-pill').forEach(el => {
+    if (el.closest && el.closest('#adminTopHeaderBar')) return;
     if (!el.getAttribute('onclick')) {
       el.addEventListener('click', () => openBalanceManageModal('stars'));
       el.style.cursor = 'pointer';
     }
   });
+
+  // Speculative page prefetch on pointerdown/touchstart/mouseover + Service Worker warm caching
+  if (!window.__tapPrefetchBound) {
+    window.__tapPrefetchBound = true;
+    const prefetched = new Set();
+    const prefetchDoc = (href) => {
+      try {
+        if (!href || prefetched.size > 12) return;
+        const abs = new URL(href, window.location.href).href;
+        if (!abs.startsWith(window.location.origin) || abs === window.location.href || prefetched.has(abs)) return;
+        prefetched.add(abs);
+        const lnk = document.createElement('link');
+        lnk.rel = 'prefetch';
+        lnk.as = 'document';
+        lnk.href = abs;
+        document.head.appendChild(lnk);
+      } catch (e) {}
+    };
+    const onIntent = (ev) => {
+      const t = ev && ev.target;
+      if (!t || typeof t.closest !== 'function') return;
+      const a = t.closest('a[href]');
+      if (a) { prefetchDoc(a.getAttribute('href')); return; }
+      const hub = t.closest('.task-hub-card');
+      if (hub) prefetchDoc('../tasks/index.html');
+    };
+    document.addEventListener('pointerdown', onIntent, { passive: true });
+    document.addEventListener('mouseover', onIntent, { passive: true });
+  }
+  if (typeof navigator !== 'undefined' && navigator.serviceWorker && /^https?:$/i.test(window.location.protocol) && !window.__DISABLE_SW__) {
+    const regSw = () => {
+      try {
+        const swUrl = new URL('../sw.js', import.meta.url).href;
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      } catch (e) {}
+    };
+    if (document.readyState === 'complete') regSw();
+    else window.addEventListener('load', regSw, { once: true });
+  }
 });
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (!e || !e.key || ['player_username', 'player_avatar', 'user_coins', 'user_stars', 'user_tickets', 'user_diamonds', 'task_daily_streak_count'].includes(e.key)) {
+      if (typeof updateAllDomBalances === 'function') updateAllDomBalances();
+    }
+  });
+}
 
 
 
@@ -2822,12 +3212,22 @@ function listenToCloudUsers(onUpdateCallback) {
     }, 80);
   };
 
-  const ingestDocs = (docs) => {
-    docs.forEach((docSnap) => {
-      const data = typeof docSnap.data === 'function' ? docSnap.data() : docSnap;
-      const uid = docSnap.id || (data && (data.uid || data.id));
-      if (uid) usersMap.set(String(uid), projectCompactAdminUser(String(uid), data));
-    });
+  const ingestSnapshot = (snapshot) => {
+    if (!snapshot) return;
+    if (typeof snapshot.docChanges === 'function') {
+      snapshot.docChanges().forEach((change) => {
+        if (change.type === 'removed' && change.doc) {
+          usersMap.delete(String(change.doc.id));
+        }
+      });
+    }
+    if (Array.isArray(snapshot.docs)) {
+      snapshot.docs.forEach((docSnap) => {
+        const data = typeof docSnap.data === 'function' ? docSnap.data() : docSnap;
+        const uid = docSnap.id || (data && (data.uid || data.id));
+        if (uid) usersMap.set(String(uid), projectCompactAdminUser(String(uid), data));
+      });
+    }
   };
 
   if (db && !isFirestoreQuotaBlocked()) {
@@ -2835,14 +3235,14 @@ function listenToCloudUsers(onUpdateCallback) {
     try {
       const recentQ = query(collection(db, 'users'), orderBy('updatedAt', 'desc'), limit(500));
       unsubFs = onSnapshot(recentQ, (snapshot) => {
-        ingestDocs(snapshot.docs);
+        ingestSnapshot(snapshot);
         scheduleEmit();
       }, (err) => {
         // Fallback if some records lack updatedAt or index is warming
         if (!isFirestoreQuotaBlocked()) {
           try {
             unsubFs = onSnapshot(query(collection(db, 'users'), limit(500)), (snap) => {
-              ingestDocs(snap.docs);
+              ingestSnapshot(snap);
               scheduleEmit();
             }, (e2) => markFirestoreQuotaBlocked(e2));
           } catch (e3) {}
@@ -2861,7 +3261,7 @@ function listenToCloudUsers(onUpdateCallback) {
             : query(collection(db, 'users'), limit(2000));
           const snap = await getDocs(pageQ);
           if (cancelled || snap.empty) break;
-          ingestDocs(snap.docs);
+          ingestSnapshot(snap);
           scheduleEmit();
           lastDoc = snap.docs[snap.docs.length - 1];
           fetchedPages++;
@@ -3051,7 +3451,8 @@ async function saveUserToCloud(user) {
   if (!user || !user.id) return false;
   let ok = false;
   const resolvedName = String(user.displayName || user.name || '').trim();
-  const payload = { ...user, updatedAt: Date.now() };
+  const nowTs = Date.now();
+  const payload = { ...user, balanceUpdatedAt: nowTs, updatedAt: nowTs };
   if (resolvedName) {
     payload.displayName = resolvedName;
     payload.name = resolvedName;
@@ -3098,7 +3499,7 @@ function resetLocalPlayerSessionKeys() {
     rawSetItem('player_level', 'LVL 1 • NOVICE');
     rawSetItem('player_xp', '0');
     rawSetItem('player_energy', '100');
-    rawSetItem('task_pass_level', '1');
+    rawSetItem('task_pass_level', '0');
     rawSetItem('task_pass_current_tasks', '0');
     rawSetItem('task_pass_total_completed', '0');
     rawSetItem('task_level_2_unlocked', 'false');
@@ -3114,6 +3515,8 @@ function resetLocalPlayerSessionKeys() {
     rawSetItem('tap_empire_common_completed_ids', '{}');
     rawSetItem('tap_empire_google_completed_ids', '[]');
     rawSetItem('tap_empire_star_unlocked_costs', '{}');
+    rawSetItem('tap_empire_pro_group_state', '{}');
+    rawSetItem('tap_empire_opened_tasks', '{}');
     rawSetItem('task_last_diamond_completed_count', '0');
 
     // 4. Events, Passes, Milestones & Offers
@@ -3128,7 +3531,19 @@ function resetLocalPlayerSessionKeys() {
     rawSetItem('task_pass_claim_all_at', '0');
     rawSetItem('task_pass_claim_all_summary', '{}');
     rawSetItem('tap_empire_pass_history', '{}');
+    rawSetItem('task_event_gift_credits', '0');
+    rawSetItem('task_pass_credited_level', '0');
+    rawSetItem('task_pass_credits_season_id', '1');
+    rawSetItem('season_event_gifts_claimed', '{}');
+    rawSetItem('season_mega_gift_claimed', '{}');
     rawSetItem('wallet_one_time_offer_claimed', 'false');
+    rawSetItem('wallet_claimed_offers', '{}');
+    rawSetItem('wallet_ultra_task_credits', '0');
+    rawSetItem('wallet_ultra_total_completed', '0');
+    localStorage.removeItem('tap_empire_vip_plan');
+    localStorage.removeItem('wallet_time_offer_end');
+    localStorage.removeItem('wallet_time_offer_hrs');
+    localStorage.removeItem('wallet_ultra_claimed_milestones');
     localStorage.removeItem('premium_vip_activated_at');
     localStorage.removeItem('season_pass_start_date');
 
@@ -3139,11 +3554,16 @@ function resetLocalPlayerSessionKeys() {
     rawSetItem('task_game_login_streak', '0');
     rawSetItem('task_game_streak_days', '0');
     rawSetItem('task_win_streak', '0');
+    rawSetItem('user_streak_days', '0');
     rawSetItem('task_game_claims', '{}');
     rawSetItem('task_coins_won_today', '0');
     rawSetItem('ads_watched_count', '0');
     rawSetItem('task_game_ads_watched_count', '0');
     rawSetItem('task_game_shop_bonus_limit', '0');
+    localStorage.removeItem('shop_last_free_coins_at');
+    localStorage.removeItem('shop_last_free_tickets_at');
+    localStorage.removeItem('player_contact_info');
+    localStorage.removeItem('player_whatsapp');
 
     // 6. Mini games & Spins/Chests activities
     rawSetItem('pandemic_rolls', '33');
@@ -3176,7 +3596,7 @@ function resetLocalPlayerSessionKeys() {
     rawSetItem('achievements_progress', '{}');
     rawSetItem('missions_progress', '{}');
 
-    // 9. Purge dynamic per-task and VIP verification storage keys
+    // 9. Purge dynamic per-task, pass-season, wallet-timer and VIP verification storage keys
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
       if (k && (
@@ -3184,7 +3604,9 @@ function resetLocalPlayerSessionKeys() {
         k.startsWith('task_claimed_') ||
         k.startsWith('task_unlocked_') ||
         k.startsWith('extra_vip_tasks_') ||
-        k.startsWith('vip_task_verified_')
+        k.startsWith('vip_task_verified_') ||
+        k.startsWith('wallet_time_offer_') ||
+        (k.startsWith('season_') && k.endsWith('_pass_activated'))
       )) {
         localStorage.removeItem(k);
       }
@@ -3195,30 +3617,33 @@ function resetLocalPlayerSessionKeys() {
     isInternalSync = false;
   }
 
-  updateAllDomBalances(0, 0, 0);
+  updateAllDomBalances(0, 0, 0, 0);
 
   window.dispatchEvent(new CustomEvent('balance:synced', {
-    detail: { coins: 0, stars: 0, tickets: 0 }
+    detail: { coins: 0, stars: 0, tickets: 0, diamonds: 0 }
   }));
   window.dispatchEvent(new CustomEvent('balance:changed', {
-    detail: { coins: 0, stars: 0, tickets: 0 }
+    detail: { coins: 0, stars: 0, tickets: 0, diamonds: 0 }
   }));
   window.dispatchEvent(new CustomEvent('task_game_users:updated', { detail: [] }));
 }
+
+const RESERVED_SYSTEM_REF_IDS = new Set(['GLOBAL_TASKS', 'GLOBAL_APP_SETTINGS', 'LEADERBOARD_SESSIONS']);
 
 /**
  * Reset an entire user account in Firebase Firestore to zero / initial default state.
  * Purges user data across 'users', 'players_data', 'referral_redemptions', and 'withdrawals'.
  */
-async function resetUserAccountInCloud(userId, userObj = null) {
+async function resetUserAccountInCloud(userId, userObj = null, options = {}) {
   if (!userId) return false;
+  const skipLocalBroadcast = !!(options && options.skipLocalBroadcast);
   console.log(`%c[Firebase Cloud] Resetting ALL data to initial zero/default for user "${userId}"...`, "color: #f59e0b; font-weight: bold;");
 
   const altUid = (userObj && userObj.uid && userObj.uid !== userId) ? userObj.uid : null;
   const now = Date.now();
   const userName = (userObj && (userObj.name || userObj.displayName)) || 'Player';
-  const userEmail = (userObj && userObj.email) || `${userId}@novatasks.io`;
-  const userAvatar = (userObj && userObj.avatar) || '⚡';
+  const userEmail = (userObj && userObj.email) !== undefined ? userObj.email : `${userId}@novatasks.io`;
+  const userAvatar = (userObj && userObj.avatar) || 'avatar-1.png';
   const userRole = (userObj && userObj.role === 'vip') ? 'vip' : 'player';
 
   const cleanInitialData = {
@@ -3237,11 +3662,17 @@ async function resetUserAccountInCloud(userId, userObj = null) {
     ultraCredits: 0,
     ultraTotalCompleted: 0,
     claimedWalletOffers: {},
+    oneTimeOfferClaimed: false,
     xp: 0,
     energy: 100,
     level: 'LVL 1 • NOVICE',
-    passLevel: 1,
+    passLevel: 0,
     passTotalCompleted: 0,
+    claimAllUsed: false,
+    claimAllSeasonId: 0,
+    claimAllAt: 0,
+    claimAllSummary: {},
+    passHistory: {},
     tasksCompleted: 0,
     totalTasks: 0,
     eventTasks: 0,
@@ -3249,7 +3680,13 @@ async function resetUserAccountInCloud(userId, userObj = null) {
     streakCount: 0,
     lastStreakDate: '',
     vipActive: false,
+    vipPlan: null,
     passActivated: false,
+    lastAdCoinsAt: 0,
+    lastAdTicketsAt: 0,
+    referralCode: '',
+    referralCount: 0,
+    referrals: [],
     completedTasks: {},
     unlockedTasks: {},
     commonCompletedIds: {},
@@ -3271,105 +3708,142 @@ async function resetUserAccountInCloud(userId, userObj = null) {
   };
 
   if (rtdb) {
-    try { await set(ref(rtdb, 'users/' + String(userId)), cleanInitialData); } catch (e) {}
+    await withCloudTimeout(set(ref(rtdb, 'users/' + String(userId)), cleanInitialData), null, 2000);
     if (altUid) {
-      try { await set(ref(rtdb, 'users/' + String(altUid)), { ...cleanInitialData, uid: String(altUid), id: String(altUid) }); } catch (e) {}
+      await withCloudTimeout(set(ref(rtdb, 'users/' + String(altUid)), { ...cleanInitialData, uid: String(altUid), id: String(altUid) }), null, 2000);
     }
-    try { await set(ref(rtdb, 'players_data/' + String(userId)), null); } catch (e) {}
+    await withCloudTimeout(set(ref(rtdb, 'players_data/' + String(userId)), null), null, 2000);
   }
 
   // 1. Reset 'users' document to clean initial state (indexed queries — safe at 10,000+ players)
   if (db && !isFirestoreQuotaBlocked()) {
     try {
-      await setDoc(doc(db, 'users', String(userId)), cleanInitialData);
-      console.log(`[Firebase Cloud] Reset users/${userId} to initial default document.`);
+      await withCloudTimeout(setDoc(doc(db, 'users', String(userId)), cleanInitialData), null, 2500);
     } catch (e) {
       markFirestoreQuotaBlocked(e);
-      console.warn(`[Firebase Cloud] Error resetting users/${userId}:`, e.message);
     }
 
     if (altUid && !isFirestoreQuotaBlocked()) {
-      try {
-        await setDoc(doc(db, 'users', String(altUid)), { ...cleanInitialData, uid: String(altUid), id: String(altUid) });
-      } catch (e) {}
+      await withCloudTimeout(setDoc(doc(db, 'users', String(altUid)), { ...cleanInitialData, uid: String(altUid), id: String(altUid) }), null, 2000);
     }
 
     // 2. Purge user records from 'players_data' via indexed userId query
     try {
-      const pSnap = await getDocs(query(collection(db, 'players_data'), where('userId', '==', String(userId)), limit(100)));
-      for (const d of pSnap.docs) {
-        try { await deleteDoc(doc(db, 'players_data', d.id)); } catch (e) {}
+      const pSnap = await withCloudTimeout(getDocs(query(collection(db, 'players_data'), where('userId', '==', String(userId)), limit(100))), null, 2500);
+      if (pSnap && pSnap.docs) {
+        await Promise.all(pSnap.docs.map(d => withCloudTimeout(deleteDoc(doc(db, 'players_data', d.id)), null, 1800)));
       }
     } catch (e) {}
 
     // 3. Purge user redemptions from 'referral_redemptions' via indexed query
     try {
-      const redSnap = await getDocs(query(collection(db, 'referral_redemptions'), where('redeemedByUserId', '==', String(userId)), limit(50)));
-      for (const d of redSnap.docs) {
-        try { await deleteDoc(doc(db, 'referral_redemptions', d.id)); } catch (e) {}
+      const redSnap = await withCloudTimeout(getDocs(query(collection(db, 'referral_redemptions'), where('redeemedByUserId', '==', String(userId)), limit(50))), null, 2500);
+      if (redSnap && redSnap.docs) {
+        await Promise.all(redSnap.docs.map(d => withCloudTimeout(deleteDoc(doc(db, 'referral_redemptions', d.id)), null, 1800)));
       }
     } catch (e) {}
 
     // 4. Purge user withdrawals from 'withdrawals' via indexed query
     try {
-      const wdSnap = await getDocs(query(collection(db, 'withdrawals'), where('userId', '==', String(userId)), limit(100)));
-      for (const d of wdSnap.docs) {
-        try { await deleteDoc(doc(db, 'withdrawals', d.id)); } catch (e) {}
-        if (rtdb) { try { await set(ref(rtdb, 'withdrawals/' + d.id), null); } catch (_) {} }
+      const wdSnap = await withCloudTimeout(getDocs(query(collection(db, 'withdrawals'), where('userId', '==', String(userId)), limit(100))), null, 2500);
+      if (wdSnap && wdSnap.docs) {
+        await Promise.all(wdSnap.docs.map(async (d) => {
+          await withCloudTimeout(deleteDoc(doc(db, 'withdrawals', d.id)), null, 1800);
+          if (rtdb) await withCloudTimeout(set(ref(rtdb, 'withdrawals/' + d.id), null), null, 1800);
+        }));
       }
     } catch (e) {}
   }
 
-  // 5. If this is current local player session, reset local player storage
-  const currentUid = (typeof getEffectivePlayerUid === 'function') ? getEffectivePlayerUid() : localStorage.getItem('player_uid');
-  const currentName = localStorage.getItem('player_username');
-  if (userId === currentUid || (altUid && altUid === currentUid) || (userObj && userObj.name && currentName === userObj.name)) {
-    resetLocalPlayerSessionKeys();
+  if (!skipLocalBroadcast) {
+    // 5. If this is current local player session, reset local player storage
+    const currentUid = (typeof getEffectivePlayerUid === 'function') ? getEffectivePlayerUid() : localStorage.getItem('player_uid');
+    const currentName = localStorage.getItem('player_username');
+    if (userId === currentUid || (altUid && altUid === currentUid) || (userObj && userObj.name && currentName === userObj.name)) {
+      resetLocalPlayerSessionKeys();
+    }
+
+    // 6. Broadcast reset across all open tabs
+    try {
+      const ch = new BroadcastChannel(SYNC_CHANNEL_NAME);
+      ch.postMessage({
+        type: 'USER_DATA_RESET',
+        userId: userId,
+        altUid: altUid,
+        userName: userName,
+        timestamp: now
+      });
+      ch.postMessage({
+        type: 'BALANCES_UPDATED',
+        coins: 0,
+        stars: 0,
+        tickets: 0,
+        diamonds: 0,
+        timestamp: now
+      });
+      ch.close();
+    } catch (e) {}
   }
-
-  // 6. Broadcast reset across all open tabs
-  try {
-    const ch = new BroadcastChannel(SYNC_CHANNEL_NAME);
-    ch.postMessage({
-      type: 'USER_DATA_RESET',
-      userId: userId,
-      altUid: altUid,
-      userName: userName,
-      timestamp: now
-    });
-    ch.postMessage({
-      type: 'BALANCES_UPDATED',
-      coins: 0,
-      stars: 0,
-      tickets: 0,
-      diamonds: 0,
-      timestamp: now
-    });
-    ch.close();
-  } catch (e) {}
-
-  try {
-    const bc = new BroadcastChannel('nova_task_sync');
-    bc.postMessage({
-      type: 'USER_DATA_RESET',
-      userId: userId,
-      altUid: altUid,
-      userName: userName,
-      timestamp: now
-    });
-    bc.postMessage({
-      type: 'BALANCES_UPDATED',
-      coins: 0,
-      stars: 0,
-      tickets: 0,
-      diamonds: 0,
-      timestamp: now
-    });
-    bc.close();
-  } catch (e) {}
 
   console.log(`%c[Firebase Cloud] User "${userId}" all data successfully reset to zero/default.`, "color: #10b981; font-weight: bold;");
   return true;
+}
+
+async function _deleteCloudRecordsForUser(userId, altUid = null) {
+  if (!userId) return;
+  if (rtdb) {
+    await withCloudTimeout(set(ref(rtdb, 'users/' + String(userId)), null), null, 2000);
+    if (altUid) await withCloudTimeout(set(ref(rtdb, 'users/' + String(altUid)), null), null, 2000);
+    await withCloudTimeout(set(ref(rtdb, 'players_data/' + String(userId)), null), null, 2000);
+  }
+
+  if (db && !isFirestoreQuotaBlocked()) {
+    try {
+      await withCloudTimeout(deleteDoc(doc(db, 'users', String(userId))), null, 2200);
+    } catch (e) { markFirestoreQuotaBlocked(e); }
+    if (altUid && !isFirestoreQuotaBlocked()) {
+      await withCloudTimeout(deleteDoc(doc(db, 'users', String(altUid))), null, 2000);
+    }
+
+    try {
+      const pSnap = await withCloudTimeout(getDocs(query(collection(db, 'players_data'), where('userId', '==', String(userId)), limit(100))), null, 2200);
+      if (pSnap && pSnap.docs) {
+        await Promise.all(pSnap.docs.map(d => withCloudTimeout(deleteDoc(doc(db, 'players_data', d.id)), null, 1800)));
+      }
+    } catch (e) {}
+
+    try {
+      const codesSnap = await withCloudTimeout(getDocs(query(collection(db, 'referral_codes'), where('userId', '==', String(userId)), limit(25))), null, 2200);
+      if (codesSnap && codesSnap.docs) {
+        await Promise.all(codesSnap.docs.map(async (d) => {
+          if (!RESERVED_SYSTEM_REF_IDS.has(d.id)) {
+            await withCloudTimeout(deleteDoc(doc(db, 'referral_codes', d.id)), null, 1800);
+            if (rtdb) await withCloudTimeout(set(ref(rtdb, 'referral_codes/' + d.id), null), null, 1800);
+          }
+        }));
+      }
+    } catch (e) {}
+
+    try {
+      const redSnap = await withCloudTimeout(getDocs(query(collection(db, 'referral_redemptions'), where('redeemedByUserId', '==', String(userId)), limit(50))), null, 2200);
+      if (redSnap && redSnap.docs) {
+        await Promise.all(redSnap.docs.map(async (d) => {
+          await withCloudTimeout(deleteDoc(doc(db, 'referral_redemptions', d.id)), null, 1800);
+          if (rtdb) await withCloudTimeout(set(ref(rtdb, 'referral_redemptions/' + d.id), null), null, 1800);
+        }));
+      }
+    } catch (e) {}
+
+    try {
+      const wdSnap = await withCloudTimeout(getDocs(query(collection(db, 'withdrawals'), where('userId', '==', String(userId)), limit(100))), null, 2200);
+      if (wdSnap && wdSnap.docs) {
+        await Promise.all(wdSnap.docs.map(async (d) => {
+          await withCloudTimeout(deleteDoc(doc(db, 'withdrawals', d.id)), null, 1800);
+          if (rtdb) await withCloudTimeout(set(ref(rtdb, 'withdrawals/' + d.id), null), null, 1800);
+        }));
+      }
+    } catch (e) {}
+  }
 }
 
 /**
@@ -3381,56 +3855,7 @@ async function deleteUserFromCloud(userId, userObj = null) {
   console.log(`%c[Firebase Cloud] Deleting all data for user "${userId}"...`, "color: #ef4444; font-weight: bold;");
 
   const altUid = (userObj && userObj.uid && userObj.uid !== userId) ? userObj.uid : null;
-
-  if (rtdb) {
-    try { await set(ref(rtdb, 'users/' + String(userId)), null); } catch (e) {}
-    if (altUid) { try { await set(ref(rtdb, 'users/' + String(altUid)), null); } catch (e) {} }
-    try { await set(ref(rtdb, 'players_data/' + String(userId)), null); } catch (e) {}
-  }
-
-  if (db && !isFirestoreQuotaBlocked()) {
-    try { await deleteDoc(doc(db, 'users', String(userId))); } catch (e) { markFirestoreQuotaBlocked(e); }
-    if (altUid && !isFirestoreQuotaBlocked()) {
-      try { await deleteDoc(doc(db, 'users', String(altUid))); } catch (e) { markFirestoreQuotaBlocked(e); }
-    }
-
-    // Indexed cleanup for players_data
-    try {
-      const pSnap = await getDocs(query(collection(db, 'players_data'), where('userId', '==', String(userId)), limit(100)));
-      for (const d of pSnap.docs) {
-        try { await deleteDoc(doc(db, 'players_data', d.id)); } catch (e) {}
-      }
-    } catch (e) {}
-
-    // Indexed cleanup for player referral codes (never touch reserved GLOBAL_* system docs)
-    try {
-      const codesSnap = await getDocs(query(collection(db, 'referral_codes'), where('userId', '==', String(userId)), limit(25)));
-      for (const d of codesSnap.docs) {
-        if (!['GLOBAL_TASKS', 'GLOBAL_APP_SETTINGS', 'LEADERBOARD_SESSIONS'].includes(d.id)) {
-          try { await deleteDoc(doc(db, 'referral_codes', d.id)); } catch (err) {}
-          if (rtdb) { try { await set(ref(rtdb, 'referral_codes/' + d.id), null); } catch (_) {} }
-        }
-      }
-    } catch (e) {}
-
-    // Indexed cleanup for referral_redemptions
-    try {
-      const redSnap = await getDocs(query(collection(db, 'referral_redemptions'), where('redeemedByUserId', '==', String(userId)), limit(50)));
-      for (const d of redSnap.docs) {
-        try { await deleteDoc(doc(db, 'referral_redemptions', d.id)); } catch (err) {}
-        if (rtdb) { try { await set(ref(rtdb, 'referral_redemptions/' + d.id), null); } catch (_) {} }
-      }
-    } catch (e) {}
-
-    // Indexed cleanup for withdrawals
-    try {
-      const wdSnap = await getDocs(query(collection(db, 'withdrawals'), where('userId', '==', String(userId)), limit(100)));
-      for (const d of wdSnap.docs) {
-        try { await deleteDoc(doc(db, 'withdrawals', d.id)); } catch (err) {}
-        if (rtdb) { try { await set(ref(rtdb, 'withdrawals/' + d.id), null); } catch (_) {} }
-      }
-    } catch (e) {}
-  }
+  await _deleteCloudRecordsForUser(userId, altUid);
 
   // 6. Clean local referral codes cache
   try {
@@ -3474,23 +3899,167 @@ async function deleteUserFromCloud(userId, userObj = null) {
     ch.close();
   } catch (e) {}
 
-  try {
-    const bc = new BroadcastChannel('nova_task_sync');
-    bc.postMessage({
-      type: 'USER_DELETED_FROM_CLOUD',
-      userId: userId,
-      altUid: altUid,
-      userName: userObj ? userObj.name : null,
-      timestamp: Date.now()
-    });
-    bc.close();
-  } catch (e) {}
-
   console.log(`%c[Firebase Cloud] User "${userId}" all data successfully deleted from Firebase.`, "color: #10b981; font-weight: bold;");
   return true;
 }
 
-const RESERVED_SYSTEM_REF_IDS = new Set(['GLOBAL_TASKS', 'GLOBAL_APP_SETTINGS', 'LEADERBOARD_SESSIONS']);
+/**
+ * Bulk-delete users (or perform a full all-users wipe) across Firestore, RTDB, and local state.
+ * Respects RTDB per-child rules and preserves reserved GLOBAL_* documents.
+ */
+async function deleteAllUsersFromCloud(targetUsers = [], options = {}) {
+  const list = Array.isArray(targetUsers) ? targetUsers : [];
+  const fullWipe = !!(options && options.fullWipe);
+  const deletedIds = new Set();
+  const CHUNK = 12;
+
+  for (let i = 0; i < list.length; i += CHUNK) {
+    const slice = list.slice(i, i + CHUNK);
+    await Promise.all(slice.map(async (u) => {
+      const uid = String((u && (u.id || u.uid)) || '').trim();
+      if (!uid) return;
+      deletedIds.add(uid);
+      const altUid = (u && u.uid && String(u.uid) !== uid) ? String(u.uid) : null;
+      if (altUid) deletedIds.add(altUid);
+      await _deleteCloudRecordsForUser(uid, altUid);
+    }));
+  }
+
+  if (fullWipe) {
+    if (db && !isFirestoreQuotaBlocked()) {
+      for (const colName of ['users', 'players_data', 'referral_redemptions', 'withdrawals', 'referral_codes']) {
+        try {
+          for (let page = 0; page < 15 && !isFirestoreQuotaBlocked(); page++) {
+            const snap = await withCloudTimeout(getDocs(query(collection(db, colName), limit(200))), null, 2500);
+            if (!snap || snap.empty) break;
+            const docsToDel = colName === 'referral_codes'
+              ? snap.docs.filter(d => !RESERVED_SYSTEM_REF_IDS.has(d.id))
+              : snap.docs;
+            if (!docsToDel.length) break;
+            for (let j = 0; j < docsToDel.length; j += 25) {
+              await Promise.all(docsToDel.slice(j, j + 25).map(d => {
+                if (colName === 'users') deletedIds.add(String(d.id));
+                return withCloudTimeout(deleteDoc(d.ref), null, 1800);
+              }));
+            }
+            if (docsToDel.length < 200) break;
+          }
+        } catch (e) {}
+      }
+    }
+
+    if (rtdb) {
+      for (const rtdbNode of ['users', 'players_data', 'withdrawals', 'referral_redemptions', 'referral_codes']) {
+        try {
+          const snap = await withCloudTimeout(get(ref(rtdb, rtdbNode)), null, 2200);
+          if (snap && snap.exists()) {
+            const keys = Object.keys(snap.val() || {}).filter(k => rtdbNode !== 'referral_codes' || !RESERVED_SYSTEM_REF_IDS.has(k));
+            for (let j = 0; j < keys.length; j += 25) {
+              await Promise.all(keys.slice(j, j + 25).map(k => {
+                if (rtdbNode === 'users') deletedIds.add(String(k));
+                return withCloudTimeout(set(ref(rtdb, `${rtdbNode}/${k}`), null), null, 1800);
+              }));
+            }
+          }
+        } catch (e) {}
+      }
+    }
+  }
+
+  try {
+    const rawLocal = localStorage.getItem('task_game_cloud_referral_codes');
+    if (rawLocal) {
+      if (fullWipe) {
+        localStorage.removeItem('task_game_cloud_referral_codes');
+      } else {
+        const codes = JSON.parse(rawLocal);
+        let changed = false;
+        for (const k of Object.keys(codes)) {
+          if (deletedIds.has(String(codes[k].userId || ''))) {
+            delete codes[k];
+            changed = true;
+          }
+        }
+        if (changed) localStorage.setItem('task_game_cloud_referral_codes', JSON.stringify(codes));
+      }
+    }
+  } catch (e) {}
+
+  const currentUid = (typeof getEffectivePlayerUid === 'function') ? getEffectivePlayerUid() : localStorage.getItem('player_uid');
+  if (fullWipe || (currentUid && deletedIds.has(String(currentUid)))) {
+    localStorage.removeItem('player_uid');
+    localStorage.removeItem('player_email');
+    localStorage.removeItem('player_username');
+    localStorage.removeItem('player_username_confirmed');
+    localStorage.removeItem('player_avatar');
+    localStorage.setItem('player_logged_in', 'false');
+    resetLocalPlayerSessionKeys();
+  }
+
+  try {
+    const ch = new BroadcastChannel(SYNC_CHANNEL_NAME);
+    ch.postMessage({
+      type: 'USERS_DELETED_ALL',
+      fullWipe,
+      deletedIds: Array.from(deletedIds),
+      timestamp: Date.now()
+    });
+    ch.close();
+  } catch (e) {}
+
+  return { ok: true, deletedCount: deletedIds.size };
+}
+
+/**
+ * Bulk-reset/remove game data (balances, missions, claims, streaks, pass progress) for multiple users.
+ */
+async function resetAllUsersInCloud(targetUsers = []) {
+  const list = Array.isArray(targetUsers) ? targetUsers : [];
+  const resetIds = [];
+  const CHUNK = 10;
+
+  for (let i = 0; i < list.length; i += CHUNK) {
+    const slice = list.slice(i, i + CHUNK);
+    await Promise.all(slice.map(async (u) => {
+      const uid = String((u && (u.id || u.uid)) || '').trim();
+      if (!uid) return;
+      resetIds.push(uid);
+      if (u && u.uid && String(u.uid) !== uid) resetIds.push(String(u.uid));
+      await resetUserAccountInCloud(uid, u, { skipLocalBroadcast: true });
+    }));
+  }
+
+  const currentUid = (typeof getEffectivePlayerUid === 'function') ? getEffectivePlayerUid() : localStorage.getItem('player_uid');
+  const currentName = (localStorage.getItem('player_username') || '').trim().toLowerCase();
+  const includesSelf = list.some(u => {
+    const uid = String((u && (u.id || u.uid)) || '').trim();
+    const uName = String((u && (u.name || u.displayName)) || '').trim().toLowerCase();
+    return (currentUid && (uid === currentUid || (u && u.uid && String(u.uid) === currentUid))) || (currentName && uName && uName === currentName);
+  });
+  if (includesSelf) {
+    resetLocalPlayerSessionKeys();
+  }
+
+  try {
+    const ch = new BroadcastChannel(SYNC_CHANNEL_NAME);
+    ch.postMessage({
+      type: 'USERS_DATA_RESET_ALL',
+      resetIds,
+      timestamp: Date.now()
+    });
+    ch.postMessage({
+      type: 'BALANCES_UPDATED',
+      coins: 0,
+      stars: 0,
+      tickets: 0,
+      diamonds: 0,
+      timestamp: Date.now()
+    });
+    ch.close();
+  } catch (e) {}
+
+  return { ok: true, resetCount: resetIds.length };
+}
 
 // Register user's unique referral code in Firebase Firestore & RTDB
 async function registerReferralCodeInCloud(code, userId, userName) {
@@ -4213,10 +4782,27 @@ const DEFAULT_APP_SETTINGS = {
     { level: 5, title: 'Level 5', requirementTasks: 50, rewardCoins: 500, rewardStars: 120, unlockCost: 0, unlockCurrency: 'coins', active: true }
   ],
   seasonPass: {
-    seasonNumber: 6,
+    seasonNumber: 1,
     cycleDurationMs: 21 * 86400000,
     startTime: 0,
     endTime: 0
+  },
+  passMegaEvents: {
+    megaTitle: '₹1,000 Gift Card',
+    megaAmountInr: 1000,
+    megaTargetLevel: 500,
+    megaSubtitle: 'Complete Pass Levels 1 to 500 to win this Mega Prize Gift Card!',
+    megaCreditCost: 0,
+    megaDurationMinutes: 60,
+    megaTaskLink: 'https://t.me/TaskEarnChannel',
+    megaVerifyCode: 'GIFT1000',
+    creditsPerPassLevel: 1,
+    coinsPerCredit: 100,
+    events: [
+      { id: 'snow', name: 'Snow Event', shortLabel: 'Snow', icon: 'sticker-snow.png', targetLevel: 10, creditReward: 25, creditCost: 1, durationMinutes: 60, taskLink: 'https://t.me/TaskEarnChannel', verifyCode: 'SNOW250', rewardCoins: 250, rewardStars: 2, rewardTickets: 0, enabled: true },
+      { id: 'balloon', name: 'Balloon Event', shortLabel: 'Balloon', icon: 'sticker-balloon.png', targetLevel: 50, creditReward: 75, creditCost: 1, durationMinutes: 60, taskLink: 'https://t.me/TaskEarnChannel', verifyCode: 'BALLOON400', rewardCoins: 400, rewardStars: 0, rewardTickets: 2, enabled: true },
+      { id: 'kite', name: 'Kite Event', shortLabel: 'Kite', icon: 'sticker-kite.png', targetLevel: 100, creditReward: 150, creditCost: 1, durationMinutes: 60, taskLink: 'https://t.me/TaskEarnChannel', verifyCode: 'KITE600', rewardCoins: 600, rewardStars: 5, rewardTickets: 0, enabled: true }
+    ]
   },
   updatedAt: 0
 };
@@ -4266,6 +4852,50 @@ function mergeWalletOffers(baseOffers, incomingOffers) {
   };
 }
 
+function mergePassMegaEvents(baseCfg, incomingCfg) {
+  const def = DEFAULT_APP_SETTINGS.passMegaEvents;
+  const base = baseCfg && typeof baseCfg === 'object' ? baseCfg : def;
+  const inc = incomingCfg && typeof incomingCfg === 'object' ? incomingCfg : {};
+  const srcEvents = Array.isArray(inc.events) && inc.events.length > 0
+    ? inc.events
+    : (Array.isArray(base.events) && base.events.length > 0 ? base.events : def.events);
+  const events = def.events.map((defEv, idx) => {
+    const match = srcEvents.find((e) => e && e.id === defEv.id) || srcEvents[idx] || {};
+    const labelRaw = String(match.shortLabel || match.name || defEv.shortLabel || '').trim();
+    const isUmbrella = /umbrella/i.test(labelRaw);
+    const resolvedIcon = match.icon || (isUmbrella && defEv.icon === 'sticker-snow.png' ? 'sticker-snow.png' : defEv.icon);
+    return {
+      id: defEv.id,
+      name: String(match.name || defEv.name).trim() || defEv.name,
+      shortLabel: labelRaw || defEv.shortLabel,
+      icon: resolvedIcon,
+      targetLevel: Math.max(1, Math.min(500, parseInt(match.targetLevel !== undefined ? match.targetLevel : defEv.targetLevel, 10) || defEv.targetLevel)),
+      creditReward: Math.max(1, parseInt(match.creditReward !== undefined ? match.creditReward : defEv.creditReward, 10) || defEv.creditReward),
+      creditCost: Math.max(1, parseInt(match.creditCost !== undefined ? match.creditCost : defEv.creditCost, 10) || defEv.creditCost),
+      durationMinutes: Math.max(1, parseInt(match.durationMinutes !== undefined ? match.durationMinutes : defEv.durationMinutes, 10) || defEv.durationMinutes || 60),
+      taskLink: String(match.taskLink !== undefined ? match.taskLink : (defEv.taskLink || '')).trim(),
+      verifyCode: String(match.verifyCode !== undefined ? match.verifyCode : (defEv.verifyCode || '')).trim(),
+      rewardCoins: Math.max(0, parseInt(match.rewardCoins !== undefined ? match.rewardCoins : defEv.rewardCoins, 10) || 0),
+      rewardStars: Math.max(0, parseInt(match.rewardStars !== undefined ? match.rewardStars : defEv.rewardStars, 10) || 0),
+      rewardTickets: Math.max(0, parseInt(match.rewardTickets !== undefined ? match.rewardTickets : defEv.rewardTickets, 10) || 0),
+      enabled: match.enabled !== false
+    };
+  });
+  return {
+    megaTitle: String(inc.megaTitle !== undefined ? inc.megaTitle : (base.megaTitle || def.megaTitle)).trim() || def.megaTitle,
+    megaAmountInr: Math.max(1, parseInt(inc.megaAmountInr !== undefined ? inc.megaAmountInr : (base.megaAmountInr ?? def.megaAmountInr), 10) || def.megaAmountInr),
+    megaTargetLevel: Math.max(1, Math.min(500, parseInt(inc.megaTargetLevel !== undefined ? inc.megaTargetLevel : (base.megaTargetLevel ?? def.megaTargetLevel), 10) || def.megaTargetLevel)),
+    megaSubtitle: String(inc.megaSubtitle !== undefined ? inc.megaSubtitle : (base.megaSubtitle || def.megaSubtitle)).trim() || def.megaSubtitle,
+    megaCreditCost: Math.max(0, parseInt(inc.megaCreditCost !== undefined ? inc.megaCreditCost : (base.megaCreditCost ?? def.megaCreditCost), 10) || 0),
+    megaDurationMinutes: Math.max(1, parseInt(inc.megaDurationMinutes !== undefined ? inc.megaDurationMinutes : (base.megaDurationMinutes ?? def.megaDurationMinutes), 10) || def.megaDurationMinutes || 60),
+    megaTaskLink: String(inc.megaTaskLink !== undefined ? inc.megaTaskLink : (base.megaTaskLink ?? def.megaTaskLink ?? '')).trim(),
+    megaVerifyCode: String(inc.megaVerifyCode !== undefined ? inc.megaVerifyCode : (base.megaVerifyCode ?? def.megaVerifyCode ?? '')).trim(),
+    creditsPerPassLevel: Math.max(1, parseInt(inc.creditsPerPassLevel !== undefined ? inc.creditsPerPassLevel : (base.creditsPerPassLevel ?? def.creditsPerPassLevel), 10) || def.creditsPerPassLevel),
+    coinsPerCredit: Math.max(1, parseInt(inc.coinsPerCredit !== undefined ? inc.coinsPerCredit : (base.coinsPerCredit ?? def.coinsPerCredit), 10) || def.coinsPerCredit),
+    events
+  };
+}
+
 function mergeAppSettings(incoming) {
   const src = incoming && typeof incoming === 'object' ? incoming : {};
   const mergedVipPlans = mergeVipPlans(DEFAULT_APP_SETTINGS.vipPlans, src.vipPlans);
@@ -4290,11 +4920,12 @@ function mergeAppSettings(incoming) {
     walletOffers: mergeWalletOffers(DEFAULT_APP_SETTINGS.walletOffers, src.walletOffers),
     eventLevels: Array.isArray(src.eventLevels) && src.eventLevels.length > 0 ? src.eventLevels : DEFAULT_APP_SETTINGS.eventLevels.map(l => ({ ...l })),
     seasonPass: {
-      seasonNumber: Math.max(1, parseInt((src.seasonPass && src.seasonPass.seasonNumber) ?? DEFAULT_APP_SETTINGS.seasonPass.seasonNumber ?? 6, 10) || 6),
+      seasonNumber: Math.max(1, parseInt((src.seasonPass && src.seasonPass.seasonNumber) ?? DEFAULT_APP_SETTINGS.seasonPass.seasonNumber ?? 1, 10) || 1),
       cycleDurationMs: Math.max(60000, parseInt((src.seasonPass && src.seasonPass.cycleDurationMs) ?? DEFAULT_APP_SETTINGS.seasonPass.cycleDurationMs ?? (21 * 86400000), 10) || (21 * 86400000)),
       startTime: Math.max(0, Number((src.seasonPass && src.seasonPass.startTime) ?? DEFAULT_APP_SETTINGS.seasonPass.startTime ?? 0) || 0),
       endTime: Math.max(0, Number((src.seasonPass && src.seasonPass.endTime) ?? DEFAULT_APP_SETTINGS.seasonPass.endTime ?? 0) || 0)
     },
+    passMegaEvents: mergePassMegaEvents(DEFAULT_APP_SETTINGS.passMegaEvents, src.passMegaEvents),
     updatedAt: Number(src.updatedAt || Date.now())
   };
 }
@@ -4324,13 +4955,16 @@ function syncSeasonPassTimersToStorage(seasonPass) {
     const existing = safeParseLocalJson(PASS_EVENT_STORAGE_KEY) || {};
     const mergedEvt = {
       ...existing,
-      seasonNumber: Math.max(1, parseInt(seasonPass.seasonNumber || existing.seasonNumber || '6', 10) || 6),
+      seasonNumber: Math.max(1, parseInt(seasonPass.seasonNumber || existing.seasonNumber || '1', 10) || 1),
       cycleDurationMs: Math.max(60000, parseInt(seasonPass.cycleDurationMs || existing.cycleDurationMs || DEFAULT_PASS_CYCLE_MS, 10) || DEFAULT_PASS_CYCLE_MS),
       startTime: Number(seasonPass.startTime !== undefined ? seasonPass.startTime : (existing.startTime || 0)) || 0,
       endTime: Number(seasonPass.endTime !== undefined ? seasonPass.endTime : (existing.endTime || 0)) || 0,
       updatedAt: Date.now()
     };
     rawSetItem(PASS_EVENT_STORAGE_KEY, JSON.stringify(mergedEvt));
+    if (seasonPass.forceSeasonSync || seasonPass.seasonNumber !== undefined) {
+      rawSetItem('task_pass_active_season_id', String(mergedEvt.seasonNumber));
+    }
   } catch (e) {}
 }
 
@@ -4359,6 +4993,7 @@ async function saveAppSettingsToCloud(partialSettings) {
       ...(current.seasonPass || DEFAULT_APP_SETTINGS.seasonPass),
       ...((partialSettings && partialSettings.seasonPass) || {})
     },
+    passMegaEvents: mergePassMegaEvents(current.passMegaEvents, partialSettings && partialSettings.passMegaEvents),
     updatedAt: Date.now()
   });
 
@@ -4371,6 +5006,7 @@ async function saveAppSettingsToCloud(partialSettings) {
     if (partialSettings && partialSettings.seasonPass) {
       ch.postMessage({
         type: 'SEASON_TIMER_UPDATED',
+        seasonNumber: merged.seasonPass.seasonNumber,
         startTime: merged.seasonPass.startTime,
         endTime: merged.seasonPass.endTime,
         timestamp: Date.now()
@@ -4380,28 +5016,40 @@ async function saveAppSettingsToCloud(partialSettings) {
   } catch (e) {}
 
   let ok = false;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return false;
+  }
   if (db && !isFirestoreQuotaBlocked()) {
     try {
-      await setDoc(doc(db, 'referral_codes', 'GLOBAL_APP_SETTINGS'), {
-        code: 'GLOBAL_APP_SETTINGS',
-        settingsJson: JSON.stringify(merged),
-        updatedAt: merged.updatedAt
-      }, { merge: true });
+      await Promise.race([
+        setDoc(doc(db, 'referral_codes', 'GLOBAL_APP_SETTINGS'), {
+          code: 'GLOBAL_APP_SETTINGS',
+          settingsJson: JSON.stringify(merged),
+          updatedAt: merged.updatedAt
+        }, { merge: true }),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('TX_TIMEOUT')), 2500))
+      ]);
       ok = true;
     } catch (e) { markFirestoreQuotaBlocked(e); }
     if (!isFirestoreQuotaBlocked()) {
       try {
-        await setDoc(doc(db, 'system', 'app_settings'), {
-          ...merged,
-          settingsJson: JSON.stringify(merged)
-        }, { merge: true });
+        await Promise.race([
+          setDoc(doc(db, 'system', 'app_settings'), {
+            ...merged,
+            settingsJson: JSON.stringify(merged)
+          }, { merge: true }),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('TX_TIMEOUT')), 2500))
+        ]);
         ok = true;
       } catch (e) { markFirestoreQuotaBlocked(e); }
     }
   }
   if (rtdb) {
     try {
-      await set(ref(rtdb, 'system/app_settings'), merged);
+      await Promise.race([
+        set(ref(rtdb, 'system/app_settings'), merged),
+        new Promise((r) => setTimeout(r, 2000))
+      ]);
       ok = true;
     } catch (e) {}
   }
@@ -4416,7 +5064,7 @@ function listenToAppSettings(callback) {
     if (typeof rawObj.settingsJson === 'string' && rawObj.settingsJson.trim()) {
       try { parsedFromJson = JSON.parse(rawObj.settingsJson) || {}; } catch (e) {}
     }
-    const structuredKeys = ['categoryLimits', 'starUnlock', 'vipPlan', 'vipPlans', 'proGroup', 'dailyProgression', 'walletOffers', 'eventLevels', 'seasonPass'];
+    const structuredKeys = ['categoryLimits', 'starUnlock', 'vipPlan', 'vipPlans', 'proGroup', 'dailyProgression', 'walletOffers', 'eventLevels', 'seasonPass', 'passMegaEvents'];
     const structuredOverrides = {};
     structuredKeys.forEach((k) => {
       if (rawObj[k] !== undefined) structuredOverrides[k] = rawObj[k];
@@ -4481,13 +5129,13 @@ function resolveDeterministicPassTimerState(rawCfg = null, now = Date.now()) {
   const appCfg = getAppSettings();
   const appPass = (appCfg && appCfg.seasonPass && typeof appCfg.seasonPass === 'object') ? appCfg.seasonPass : {};
   const src = (rawCfg && typeof rawCfg === 'object') ? rawCfg : {
-    seasonNumber: storedEvt.seasonNumber || appPass.seasonNumber || 6,
+    seasonNumber: storedEvt.seasonNumber || appPass.seasonNumber || 1,
     cycleDurationMs: storedEvt.cycleDurationMs || appPass.cycleDurationMs || DEFAULT_PASS_CYCLE_MS,
     startTime: parseInt(localStorage.getItem('season_pass_start_timestamp') || '0', 10) || storedEvt.startTime || appPass.startTime || 0,
     endTime: parseInt(localStorage.getItem('season_pass_end_timestamp') || '0', 10) || storedEvt.endTime || appPass.endTime || 0
   };
 
-  const baseSeason = Math.max(1, parseInt(src.seasonNumber || '6', 10) || 6);
+  const baseSeason = Math.max(1, parseInt(src.seasonNumber || '1', 10) || 1);
   const startTime = Math.max(0, Number(src.startTime || 0) || 0);
   let endTime = Math.max(0, Number(src.endTime || 0) || 0);
   const cycleDurationMs = Math.max(
@@ -4559,7 +5207,7 @@ function getPassEventState(now = Date.now()) {
 function syncPassEventToStorage(evt) {
   if (!evt || typeof evt !== 'object') return null;
   const clean = {
-    seasonNumber: Math.max(1, parseInt(evt.seasonNumber || '6', 10) || 6),
+    seasonNumber: Math.max(1, parseInt(evt.seasonNumber || '1', 10) || 1),
     startTime: Math.max(0, Number(evt.startTime || 0) || 0),
     endTime: Math.max(0, Number(evt.endTime || 0) || 0),
     cycleDurationMs: Math.max(60000, Number(evt.cycleDurationMs || DEFAULT_PASS_CYCLE_MS) || DEFAULT_PASS_CYCLE_MS),
@@ -4571,7 +5219,7 @@ function syncPassEventToStorage(evt) {
     rawSetItem(PASS_EVENT_STORAGE_KEY, JSON.stringify(clean));
     rawSetItem('season_pass_start_timestamp', String(clean.startTime));
     if (clean.endTime > 0) rawSetItem('season_pass_end_timestamp', String(clean.endTime));
-    if (!localStorage.getItem('task_pass_active_season_id')) {
+    if (!localStorage.getItem('task_pass_active_season_id') || clean.lastRestartReason === 'admin_season_edit' || evt.forceSeasonSync) {
       rawSetItem('task_pass_active_season_id', String(clean.seasonNumber));
     }
     const appCur = getAppSettings();
@@ -4648,7 +5296,7 @@ async function savePassEventToCloud(evt, { isTimerRollover = false } = {}) {
 
 function getLocalPlayerPassSnapshot() {
   const activeEvent = getPassEventState();
-  const seasonId = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || String(activeEvent.seasonNumber || 6), 10) || 6);
+  const seasonId = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || String(activeEvent.seasonNumber || 1), 10) || 1);
   return {
     passSeasonId: seasonId,
     seasonId,
@@ -4660,6 +5308,10 @@ function getLocalPlayerPassSnapshot() {
     passClaimAllSeasonId: Math.max(0, parseInt(localStorage.getItem('task_pass_claim_all_season_id') || '0', 10) || 0),
     passClaimAllAt: Math.max(0, parseInt(localStorage.getItem('task_pass_claim_all_at') || '0', 10) || 0),
     passClaimAllSummary: safeParseLocalJson('task_pass_claim_all_summary') || null,
+    eventGiftCredits: Math.max(0, parseInt(localStorage.getItem('task_event_gift_credits') || '0', 10) || 0),
+    passCreditedLevel: Math.max(0, parseInt(localStorage.getItem('task_pass_credited_level') || '0', 10) || 0),
+    eventGiftsClaimed: safeParseLocalJson('season_event_gifts_claimed') || {},
+    megaGiftClaimed: safeParseLocalJson('season_mega_gift_claimed') || {},
     pastSeasons: safeParseLocalJson(PASS_HISTORY_STORAGE_KEY) || {},
     updatedAt: Date.now()
   };
@@ -4698,7 +5350,7 @@ async function savePlayerPassDataToFirebase(overridePass = null) {
             passClaimAllSummary: payload.passClaimAllSummary,
             passHistory: payload.pastSeasons,
             ownerAuthUid: authUid,
-            updatedAt: payload.updatedAt
+            passUpdatedAt: payload.updatedAt
           }, { merge: true })
         ]),
         new Promise((_, rej) => setTimeout(() => rej(new Error('TX_TIMEOUT')), 2200))
@@ -4724,7 +5376,7 @@ async function savePlayerPassDataToFirebase(overridePass = null) {
             passClaimAllAt: payload.passClaimAllAt,
             passClaimAllSummary: payload.passClaimAllSummary,
             ownerAuthUid: authUid,
-            updatedAt: payload.updatedAt
+            passUpdatedAt: payload.updatedAt
           })
         ]),
         new Promise((r) => setTimeout(r, 2000))
@@ -4765,8 +5417,8 @@ async function loadPlayerPassDataFromFirebase() {
   }
   if (cloudPass && typeof cloudPass === 'object') {
     const localMutAt = parseInt(localStorage.getItem('tap_empire_local_mutation_at') || '0', 10) || 0;
-    const cloudSeason = Math.max(1, parseInt(cloudPass.passSeasonId || cloudPass.seasonId || '6', 10) || 6);
-    const localSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6);
+    const cloudSeason = Math.max(1, parseInt(cloudPass.passSeasonId || cloudPass.seasonId || '1', 10) || 1);
+    const localSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '1', 10) || 1);
     if (cloudSeason > localSeason || (cloudSeason === localSeason && Number(cloudPass.updatedAt || 0) >= localMutAt)) {
       isInternalSync = true;
       try {
@@ -4779,6 +5431,10 @@ async function loadPlayerPassDataFromFirebase() {
         if (typeof cloudPass.passClaimAllSeasonId === 'number') rawSetItem('task_pass_claim_all_season_id', String(cloudPass.passClaimAllSeasonId));
         if (typeof cloudPass.passClaimAllAt === 'number') rawSetItem('task_pass_claim_all_at', String(cloudPass.passClaimAllAt));
         if (cloudPass.passClaimAllSummary) rawSetItem('task_pass_claim_all_summary', JSON.stringify(cloudPass.passClaimAllSummary));
+        if (typeof cloudPass.eventGiftCredits === 'number') rawSetItem('task_event_gift_credits', String(Math.max(0, cloudPass.eventGiftCredits)));
+        if (typeof cloudPass.passCreditedLevel === 'number') rawSetItem('task_pass_credited_level', String(Math.max(0, cloudPass.passCreditedLevel)));
+        if (cloudPass.eventGiftsClaimed && typeof cloudPass.eventGiftsClaimed === 'object') rawSetItem('season_event_gifts_claimed', JSON.stringify(cloudPass.eventGiftsClaimed));
+        if (cloudPass.megaGiftClaimed && typeof cloudPass.megaGiftClaimed === 'object') rawSetItem('season_mega_gift_claimed', JSON.stringify(cloudPass.megaGiftClaimed));
         if (cloudPass.pastSeasons && typeof cloudPass.pastSeasons === 'object') rawSetItem(PASS_HISTORY_STORAGE_KEY, JSON.stringify(cloudPass.pastSeasons));
       } finally {
         isInternalSync = false;
@@ -4794,8 +5450,8 @@ let _passPlayerResetInFlight = null;
 async function resetPlayerPassForNewSeason(newSeasonId) {
   if (_passPlayerResetInFlight) return _passPlayerResetInFlight;
   _passPlayerResetInFlight = (async () => {
-    const nextId = Math.max(1, parseInt(newSeasonId, 10) || 6);
-    const curId = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6);
+    const nextId = Math.max(1, parseInt(newSeasonId, 10) || 1);
+    const curId = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '1', 10) || 1);
     if (nextId <= curId) return false;
 
     const snap = getLocalPlayerPassSnapshot();
@@ -4823,6 +5479,8 @@ async function resetPlayerPassForNewSeason(newSeasonId) {
       rawSetItem('task_pass_claim_all_season_id', String(nextId));
       rawSetItem('task_pass_claim_all_at', '0');
       rawSetItem('task_pass_claim_all_summary', '{}');
+      rawSetItem('task_pass_credited_level', '0');
+      rawSetItem('task_pass_credits_season_id', String(nextId));
       rawSetItem('tap_empire_local_mutation_at', String(Date.now()));
     } finally {
       isInternalSync = false;
@@ -4859,7 +5517,7 @@ async function resetPlayerPassForNewSeason(newSeasonId) {
 async function checkAndRolloverPassEventByTimer(rawNow = Date.now()) {
   if (_passRolloverInFlight) return _passRolloverInFlight;
   _passRolloverInFlight = (async () => {
-    const playerBeforeSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6);
+    const playerBeforeSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '1', 10) || 1);
     let resolved = resolveDeterministicPassTimerState(null, rawNow);
     syncPassEventToStorage(resolved);
     if (resolved.restartedByTimer) {
@@ -4872,11 +5530,11 @@ async function checkAndRolloverPassEventByTimer(rawNow = Date.now()) {
       await savePassEventToCloud(resolved, { isTimerRollover: false });
     }
 
-    const playerCurrentSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6);
+    const playerCurrentSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '1', 10) || 1);
     const didResetHere = resolved.seasonNumber > playerCurrentSeason
       ? await resetPlayerPassForNewSeason(resolved.seasonNumber)
       : false;
-    const playerAfterSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6);
+    const playerAfterSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '1', 10) || 1);
     return {
       ...resolved,
       playerRestarted: !!(didResetHere || playerAfterSeason > playerBeforeSeason)
@@ -4893,11 +5551,13 @@ function listenToPassEvent(callback) {
   const handleIncoming = (data) => {
     if (!data || typeof data !== 'object') return;
     const resolved = resolveDeterministicPassTimerState(data, Date.now());
-    syncPassEventToStorage(resolved);
+    syncPassEventToStorage({ ...resolved, lastRestartReason: data.lastRestartReason || resolved.lastRestartReason });
     if (resolved.restartedByTimer) {
       checkAndRolloverPassEventByTimer().catch(() => {});
+    } else if (data.lastRestartReason === 'admin_season_edit') {
+      rawSetItem('task_pass_active_season_id', String(resolved.seasonNumber));
     } else {
-      const playerActiveSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '6', 10) || 6);
+      const playerActiveSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '1', 10) || 1);
       if (resolved.seasonNumber > playerActiveSeason) {
         resetPlayerPassForNewSeason(resolved.seasonNumber).catch(() => {});
       }
@@ -5009,8 +5669,15 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
       keys.sort((a, b) => processed[a] - processed[b]).slice(0, keys.length - 400).forEach(k => delete processed[k]);
     }
     rawSetItem(PROCESSED_TXS_KEY, JSON.stringify(processed));
+    const prevLocalMutAt = parseInt(localStorage.getItem('tap_empire_local_mutation_at') || '0', 10) || 0;
     const mutTs = Date.now();
     rawSetItem('tap_empire_local_mutation_at', String(mutTs));
+    let resolvedC = nextC;
+    let resolvedS = nextS;
+    let resolvedT = nextT;
+    let resolvedD = nextD;
+    let resolvedU = nextU;
+    let resolvedUT = nextUT;
 
     const prevOffersSnapshot = { ...claimedOffers };
     const nextOffers = claimOfferKey ? { ...claimedOffers, [claimOfferKey]: mutTs } : claimedOffers;
@@ -5080,12 +5747,18 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
           if (prevTxMap[id] || (claimOfferKey && cloudOffers[claimOfferKey])) {
             throw new Error('DUPLICATE_TX');
           }
-          const c0 = typeof base.coins === 'number' ? base.coins : curC;
-          const s0 = typeof base.stars === 'number' ? base.stars : curS;
-          const t0 = typeof base.tickets === 'number' ? base.tickets : curT;
-          const d0 = typeof base.diamonds === 'number' ? base.diamonds : curD;
-          const u0 = typeof base.ultraCredits === 'number' ? base.ultraCredits : curU;
-          const ut0 = typeof base.ultraTotalCompleted === 'number' ? base.ultraTotalCompleted : curUT;
+          const baseUpdatedAt = Number(base.updatedAt || 0) || 0;
+          const preferLocalPrior = !snap.exists() || (prevLocalMutAt > baseUpdatedAt);
+          const pickBase = (serverVal, localBefore) => {
+            if (typeof serverVal !== 'number') return localBefore;
+            return preferLocalPrior ? Math.max(serverVal, localBefore) : serverVal;
+          };
+          const c0 = pickBase(base.coins, curC);
+          const s0 = pickBase(base.stars, curS);
+          const t0 = pickBase(base.tickets, curT);
+          const d0 = pickBase(base.diamonds, curD);
+          const u0 = pickBase(base.ultraCredits, curU);
+          const ut0 = pickBase(base.ultraTotalCompleted, curUT);
           const c1 = c0 + dC;
           const s1 = s0 + dS;
           const t1 = t0 + dT;
@@ -5095,6 +5768,12 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
           if (c1 < 0 || s1 < 0 || t1 < 0 || d1 < 0 || u1 < 0) {
             throw new Error('INSUFFICIENT_CLOUD_BALANCE');
           }
+          resolvedC = c1;
+          resolvedS = s1;
+          resolvedT = t1;
+          resolvedD = d1;
+          resolvedU = u1;
+          resolvedUT = ut1;
           const mergedOffers = claimOfferKey ? { ...cloudOffers, [claimOfferKey]: mutTs } : cloudOffers;
           const fsPatch = {
             ...sanitizedExtra,
@@ -5108,6 +5787,7 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
             ultraTotalCompleted: ut1,
             claimedWalletOffers: mergedOffers,
             processedTxIds: { ...prevTxMap, [id]: mutTs },
+            balanceUpdatedAt: mutTs,
             updatedAt: mutTs
           };
           if (authUid && (!snap.exists() || !base.ownerAuthUid)) {
@@ -5115,6 +5795,26 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
           }
           tx.set(userRef, fsPatch, { merge: true });
         }, 4500);
+        if (resolvedC !== nextC || resolvedS !== nextS || resolvedT !== nextT || resolvedD !== nextD || resolvedU !== nextU || resolvedUT !== nextUT) {
+          isInternalSync = true;
+          try {
+            rawSetItem('task_game_coins', String(resolvedC));
+            rawSetItem('user_coins', String(resolvedC));
+            rawSetItem('task_game_coins_alt', String(resolvedC));
+            rawSetItem('task_game_stars', String(resolvedS));
+            rawSetItem('user_stars', String(resolvedS));
+            rawSetItem('task_user_tickets', String(resolvedT));
+            rawSetItem('user_tickets', String(resolvedT));
+            rawSetItem('task_game_tickets', String(resolvedT));
+            rawSetItem('task_user_diamonds', String(resolvedD));
+            rawSetItem('user_diamonds', String(resolvedD));
+            rawSetItem('wallet_ultra_task_credits', String(resolvedU));
+            rawSetItem('wallet_ultra_total_completed', String(resolvedUT));
+          } finally {
+            isInternalSync = false;
+          }
+          updateAllDomBalances(resolvedC, resolvedS, resolvedT, resolvedD);
+        }
       } catch (cloudErr) {
         markFirestoreQuotaBlocked(cloudErr);
         if (cloudErr && (cloudErr.message === 'INSUFFICIENT_CLOUD_BALANCE' || cloudErr.message === 'DUPLICATE_TX')) {
@@ -5154,14 +5854,15 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
           ...sanitizedExtra,
           uid: String(uid),
           id: String(uid),
-          coins: nextC,
-          stars: nextS,
-          tickets: nextT,
-          diamonds: nextD,
-          ultraCredits: nextU,
-          ultraTotalCompleted: nextUT,
+          coins: resolvedC,
+          stars: resolvedS,
+          tickets: resolvedT,
+          diamonds: resolvedD,
+          ultraCredits: resolvedU,
+          ultraTotalCompleted: resolvedUT,
           claimedWalletOffers: nextOffers,
           ownerAuthUid: authUid,
+          balanceUpdatedAt: mutTs,
           updatedAt: mutTs
         };
         await Promise.race([
@@ -5171,7 +5872,27 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
       } catch (e) {}
     }
 
-    return { ok: true, txId: id, coins: nextC, stars: nextS, tickets: nextT, diamonds: nextD, ultraCredits: nextU, ultraTotalCompleted: nextUT };
+    isInternalSync = true;
+    try {
+      rawSetItem('tap_empire_local_mutation_at', String(Math.max(mutTs, Date.now())));
+      rawSetItem('task_game_coins', String(resolvedC));
+      rawSetItem('user_coins', String(resolvedC));
+      rawSetItem('task_game_coins_alt', String(resolvedC));
+      rawSetItem('task_game_stars', String(resolvedS));
+      rawSetItem('user_stars', String(resolvedS));
+      rawSetItem('task_user_tickets', String(resolvedT));
+      rawSetItem('user_tickets', String(resolvedT));
+      rawSetItem('task_game_tickets', String(resolvedT));
+      rawSetItem('task_user_diamonds', String(resolvedD));
+      rawSetItem('user_diamonds', String(resolvedD));
+      rawSetItem('wallet_ultra_task_credits', String(resolvedU));
+      rawSetItem('wallet_ultra_total_completed', String(resolvedUT));
+    } finally {
+      isInternalSync = false;
+    }
+    updateAllDomBalances(resolvedC, resolvedS, resolvedT, resolvedD);
+
+    return { ok: true, txId: id, coins: resolvedC, stars: resolvedS, tickets: resolvedT, diamonds: resolvedD, ultraCredits: resolvedU, ultraTotalCompleted: resolvedUT };
   } finally {
     _pendingTxLocks.delete(id);
   }
@@ -5607,26 +6328,35 @@ try {
         if (msg.userId === myUid || (msg.altUid && msg.altUid === myUid) || (msg.userName && msg.userName === myName)) {
           localStorage.removeItem('player_uid');
           localStorage.removeItem('player_email');
+          localStorage.removeItem('player_username');
+          localStorage.removeItem('player_username_confirmed');
+          localStorage.removeItem('player_avatar');
           localStorage.setItem('player_logged_in', 'false');
           resetLocalPlayerSessionKeys();
           return;
         }
       }
-      updateAllDomBalances();
-    };
-  } catch (e) {}
-
-  try {
-    const bcNova = new BroadcastChannel('nova_task_sync');
-    bcNova.onmessage = (event) => {
-      const msg = event.data;
-      if (msg && msg.type === 'USER_DATA_RESET') {
+      if (msg && msg.type === 'USERS_DELETED_ALL') {
         const myUid = getEffectivePlayerUid();
-        const myName = localStorage.getItem('player_username');
-        if (msg.userId === myUid || (msg.altUid && msg.altUid === myUid) || (msg.userName && msg.userName === myName)) {
+        if (msg.fullWipe || (Array.isArray(msg.deletedIds) && myUid && msg.deletedIds.includes(String(myUid)))) {
+          localStorage.removeItem('player_uid');
+          localStorage.removeItem('player_email');
+          localStorage.removeItem('player_username');
+          localStorage.removeItem('player_username_confirmed');
+          localStorage.removeItem('player_avatar');
+          localStorage.setItem('player_logged_in', 'false');
           resetLocalPlayerSessionKeys();
+          return;
         }
       }
+      if (msg && msg.type === 'USERS_DATA_RESET_ALL') {
+        const myUid = getEffectivePlayerUid();
+        if (Array.isArray(msg.resetIds) && myUid && msg.resetIds.includes(String(myUid))) {
+          resetLocalPlayerSessionKeys();
+          return;
+        }
+      }
+      updateAllDomBalances();
     };
   } catch (e) {}
 
@@ -5662,7 +6392,9 @@ window.listenToCloudTasks = listenToCloudTasks;
 window.listenToCloudUsers = listenToCloudUsers;
 window.saveUserToCloud = saveUserToCloud;
 window.deleteUserFromCloud = deleteUserFromCloud;
+window.deleteAllUsersFromCloud = deleteAllUsersFromCloud;
 window.resetUserAccountInCloud = resetUserAccountInCloud;
+window.resetAllUsersInCloud = resetAllUsersInCloud;
 window.resetLocalPlayerSessionKeys = resetLocalPlayerSessionKeys;
 window.listenToCloudWithdrawals = listenToCloudWithdrawals;
 window.saveWithdrawalToCloud = saveWithdrawalToCloud;
@@ -5699,7 +6431,9 @@ window.Firebase = {
   listenToLeaderboardFromCloud,
   saveUserToCloud,
   deleteUserFromCloud,
+  deleteAllUsersFromCloud,
   resetUserAccountInCloud,
+  resetAllUsersInCloud,
   resetLocalPlayerSessionKeys,
   saveWithdrawalToCloud,
   listenToCloudWithdrawals,
@@ -5759,13 +6493,15 @@ async function isPlayerNameTaken(candidateName, excludeUid = '') {
     try {
       // Indexed 1-2 doc lookup scales cleanly past 10,000+ users without full collection download
       const q = query(collection(db, 'users'), where('displayNameLower', '==', clean), limit(3));
-      const snap = await getDocs(q);
+      const snap = await withCloudTimeout(getDocs(q), null, 2000);
       let taken = false;
-      snap.forEach((docSnap) => {
-        const d = docSnap.data() || {};
-        const docUid = String(docSnap.id || d.uid || d.id || '');
-        if (docUid !== ex) taken = true;
-      });
+      if (snap && typeof snap.forEach === 'function') {
+        snap.forEach((docSnap) => {
+          const d = docSnap.data() || {};
+          const docUid = String(docSnap.id || d.uid || d.id || '');
+          if (docUid !== ex) taken = true;
+        });
+      }
       if (taken) return true;
     } catch (e) {
       markFirestoreQuotaBlocked(e);
@@ -5877,7 +6613,9 @@ export {
   listenToLeaderboardFromCloud,
   saveUserToCloud,
   deleteUserFromCloud,
+  deleteAllUsersFromCloud,
   resetUserAccountInCloud,
+  resetAllUsersInCloud,
   resetLocalPlayerSessionKeys,
   saveWithdrawalToCloud,
   listenToCloudWithdrawals,

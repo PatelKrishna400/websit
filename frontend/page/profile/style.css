@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Titan+One&display=swap');
+/* Fonts loaded asynchronously via <head> link across pages */
 :root {
   --font-display: 'Titan One', 'Lilita One', 'Fredoka', cursive, sans-serif;
   --font-ui: 'Fredoka', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -771,15 +771,20 @@ body {
   width: 100%;
   max-width: 440px;
   height: 74px;
-  background: linear-gradient(180deg, rgba(8, 18, 48, 0.94) 0%, rgba(3, 8, 22, 0.98) 100%);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-top: 1px solid rgba(56, 189, 248, 0.2);
-  border-left: 1px solid rgba(56, 189, 248, 0.2);
-  border-right: 1px solid rgba(56, 189, 248, 0.2);
-  box-shadow: 
-    0 -10px 28px rgba(0, 0, 0, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background:
+    radial-gradient(ellipse 58% 95% at 50% 0%, rgba(56, 189, 248, 0.22) 0%, rgba(15, 23, 42, 0) 70%),
+    radial-gradient(ellipse 36% 70% at 50% 100%, rgba(250, 204, 21, 0.10) 0%, transparent 75%),
+    linear-gradient(180deg, rgba(14, 30, 72, 0.80) 0%, rgba(7, 15, 38, 0.92) 55%, rgba(4, 9, 24, 0.97) 100%);
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  border-top: 1.5px solid rgba(125, 211, 252, 0.34);
+  border-left: 1px solid rgba(56, 189, 248, 0.22);
+  border-right: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 22px 22px 0 0;
+  box-shadow:
+    0 -12px 32px rgba(2, 6, 23, 0.80),
+    0 -2px 18px rgba(56, 189, 248, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
   display: flex;
   align-items: center;
   justify-content: space-around;
@@ -2809,16 +2814,20 @@ body {
   width: 100%;
   max-width: 440px;
   height: 74px;
-  background: linear-gradient(180deg, rgba(8, 18, 48, 0.96) 0%, rgba(2, 6, 18, 0.99) 100%);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-top: 1.5px solid rgba(56, 189, 248, 0.4);
-  border-left: 1px solid rgba(56, 189, 248, 0.2);
-  border-right: 1px solid rgba(56, 189, 248, 0.2);
-  box-shadow: 
-    0 -10px 30px rgba(0, 0, 0, 0.9),
-    0 0 20px rgba(56, 189, 248, 0.15),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background:
+    radial-gradient(ellipse 58% 95% at 50% 0%, rgba(56, 189, 248, 0.22) 0%, rgba(15, 23, 42, 0) 70%),
+    radial-gradient(ellipse 36% 70% at 50% 100%, rgba(250, 204, 21, 0.10) 0%, transparent 75%),
+    linear-gradient(180deg, rgba(14, 30, 72, 0.80) 0%, rgba(7, 15, 38, 0.92) 55%, rgba(4, 9, 24, 0.97) 100%);
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  border-top: 1.5px solid rgba(125, 211, 252, 0.36);
+  border-left: 1px solid rgba(56, 189, 248, 0.22);
+  border-right: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 22px 22px 0 0;
+  box-shadow:
+    0 -12px 32px rgba(2, 6, 23, 0.80),
+    0 -2px 18px rgba(56, 189, 248, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
   display: flex;
   align-items: center;
   justify-content: space-around;
@@ -6360,12 +6369,16 @@ body, button, input, select, textarea, h1, h2, h3, h4, h5, h6, p, label, span, a
   width: 88px;
   height: 88px;
   margin: 0 auto 0.5rem;
-  border-radius: 50%;
+  border-radius: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(15, 23, 42, 0.65) 68%, transparent 100%);
-  box-shadow: 0 0 24px rgba(56, 189, 248, 0.35), inset 0 0 12px rgba(250, 204, 21, 0.2);
+  background: transparent;
+  box-shadow: none;
+}
+
+.profile-avatar-halo .sticker-3d-avatar-img {
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 12px rgba(56, 189, 248, 0.35));
 }
 
 .profile-avatar-halo .profile-big-avatar {
@@ -6412,38 +6425,23 @@ body, button, input, select, textarea, h1, h2, h3, h4, h5, h6, p, label, span, a
 .profile-menu-icon-wrap {
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  background: rgba(15, 23, 42, 0.85);
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
-.profile-menu-icon-wrap.edit {
-  background: rgba(56, 189, 248, 0.15);
-  border-color: rgba(56, 189, 248, 0.42);
-}
-
-.profile-menu-icon-wrap.invite {
-  background: rgba(245, 158, 11, 0.15);
-  border-color: rgba(250, 204, 21, 0.42);
-}
-
-.profile-menu-icon-wrap.help {
-  background: rgba(56, 189, 248, 0.15);
-  border-color: rgba(56, 189, 248, 0.42);
-}
-
-.profile-menu-icon-wrap.feedback {
-  background: rgba(245, 158, 11, 0.15);
-  border-color: rgba(245, 158, 11, 0.42);
-}
-
+.profile-menu-icon-wrap.edit,
+.profile-menu-icon-wrap.invite,
+.profile-menu-icon-wrap.help,
+.profile-menu-icon-wrap.feedback,
 .profile-menu-icon-wrap.community {
-  background: rgba(168, 85, 247, 0.15);
-  border-color: rgba(168, 85, 247, 0.42);
+  background: transparent !important;
+  border: none !important;
 }
 
 .profile-menu-copy {

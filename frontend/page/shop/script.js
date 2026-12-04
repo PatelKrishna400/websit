@@ -378,16 +378,22 @@ function updateDisplays() {
   const topTickets = document.getElementById('shopTicketsDisplayTop');
   if (topTickets) topTickets.textContent = userTickets.toLocaleString();
 
-  const avatarEl = typeof document.querySelector === 'function' ? document.querySelector('.user-avatar') : null;
+  const avatarEl = document.getElementById('headerUserAvatar') || (typeof document.querySelector === 'function' ? document.querySelector('.user-avatar') : null);
   if (avatarEl) {
     const rawAv = localStorage.getItem('player_avatar') || 'avatar-1.png';
     if (typeof window.renderPlayerAvatarEl === 'function') {
-      window.renderPlayerAvatarEl(avatarEl, rawAv, 36);
+      window.renderPlayerAvatarEl(avatarEl, rawAv, 34);
     } else {
       const m = String(rawAv).match(/avatar-([1-8])\.png/i);
+      const nextSrc = `../../assets/avatars/${m ? 'avatar-' + m[1] + '.png' : 'avatar-1.png'}`;
       avatarEl.style.background = 'transparent';
       avatarEl.style.border = 'none';
-      avatarEl.innerHTML = `<img src="../../assets/avatars/${m ? 'avatar-' + m[1] + '.png' : 'avatar-1.png'}" alt="Avatar" class="sticker-3d-avatar-img" style="width:36px;height:36px;object-fit:contain;display:block;" />`;
+      const curImg = typeof avatarEl.querySelector === 'function' ? avatarEl.querySelector('img.sticker-3d-avatar-img') : null;
+      if (curImg) {
+        if (curImg.getAttribute('src') !== nextSrc) curImg.setAttribute('src', nextSrc);
+      } else {
+        avatarEl.innerHTML = `<img src="${nextSrc}" alt="Avatar" width="34" height="34" loading="eager" decoding="sync" fetchpriority="high" class="sticker-3d-avatar-img" style="width:34px;height:34px;object-fit:contain;display:block;" />`;
+      }
     }
   }
 

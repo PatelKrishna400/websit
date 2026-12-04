@@ -1908,6 +1908,7 @@
 
   // Live 1-second timer tick across visible countdown badges and open-wait buttons
   setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return;
     const els = document.querySelectorAll('[data-countdown-end]');
     let needsRerender = false;
     els.forEach(el => {

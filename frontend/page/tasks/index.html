@@ -5,10 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Missions & Rewards — Telegram Game</title>
 
-  <!-- Google Fonts: Fredoka & Titan One / Lilita One -->
+  <!-- Preconnect CDNs & Shared Non-Blocking Google Fonts -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+  <link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700;800;900&family=Lilita+One&family=Titan+One&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Titan+One&display=swap" media="print" onload="this.media='all'" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Titan+One&display=swap" /></noscript>
+  <link rel="modulepreload" href="../../firebase-config.js" />
 
   <link rel="dns-prefetch" href="//libtl.com" />
   <!-- Rewarded Ads SDK -->
@@ -20,7 +25,7 @@
   </script>
 
   <!-- Universal Ad Service & Sponsor Links -->
-  <script src="../../ad-service.js"></script>
+  <script defer src="../../ad-service.js"></script>
 
   <!-- Firebase SDK & Real-Time Cloud Connection -->
   <script type="module" src="../../firebase-config.js"></script>
@@ -383,17 +388,17 @@
       min-width: 0;
     }
     .cat-banner-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 13px;
-      background: rgba(6, 14, 36, 0.68);
-      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      width: 44px;
+      height: 44px;
+      border-radius: 0;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 1.35rem;
       flex-shrink: 0;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
     }
     .cat-banner-title {
       font-size: 1.05rem;
@@ -1041,6 +1046,7 @@
       margin-top: 0.5rem;
     }
   </style>
+  <link rel="stylesheet" href="../../glass-theme.css" />
 </head>
 <body>
 
@@ -1052,36 +1058,35 @@
          ====================================================================== -->
     <header class="home-header">
       <div class="header-user">
-        <button onclick="navigateBack()" aria-label="Return to previous page" class="user-avatar" style="cursor: pointer; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 10px; background: linear-gradient(135deg, #0e1e47 0%, #0b1530 100%); color: #38bdf8; transition: all 0.2s ease;" title="Back">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <button onclick="navigateBack()" aria-label="Return to previous page" style="width: 32px; height: 32px; cursor: pointer; border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 10px; background: linear-gradient(135deg, #0e1e47 0%, #0b1530 100%); color: #38bdf8; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s ease;" title="Back">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <path d="M19 12H5M12 19l-7-7 7-7"/>
           </svg>
         </button>
+        <div class="user-avatar" id="headerUserAvatar"><img src="../../assets/avatars/avatar-1.png" alt="Avatar" width="34" height="34" loading="eager" decoding="sync" fetchpriority="high" class="sticker-3d-avatar-img" style="width: 34px; height: 34px; object-fit: contain; display: block;" /></div>
         <div class="user-meta">
-          <span class="user-name" id="pageCategoryTitle">Coin Missions</span>
-          <span class="user-level" id="userRankDisplay">RANK #1</span>
+          <span class="user-name" id="headerUserName">Player</span>
+          <span class="user-level" id="headerUserLevel"><span id="userRankDisplay">LVL 0</span> &bull; <span id="pageCategoryTitle">Coin Missions</span></span>
         </div>
       </div>
 
       <div class="header-pills">
-        <div class="coin-pill" id="coinPill" title="Total Coin Balance">
-          <span>🪙</span>
+        <div class="coin-pill" id="coinPill" title="Balance Manager &bull; Coins" onclick="window.openBalanceManageModal && window.openBalanceManageModal('coins')">
+          <img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-sm" decoding="async" />
           <span class="coin-value" id="hudCoins">0</span>
         </div>
-        <div class="star-pill" id="starPill" title="Total Star Balance">
-          <span>⭐</span>
+        <div class="star-pill" id="starPill" title="Balance Manager &bull; Stars" onclick="window.openBalanceManageModal && window.openBalanceManageModal('stars')">
+          <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-sm" decoding="async" />
           <span class="star-value" id="hudStars">0</span>
         </div>
-        <div class="ticket-pill" id="ticketPill" title="Total Ticket Balance">
-          <span>🎟️</span>
-          <span class="ticket-value" id="hudTickets">0</span>
-        </div>
-        <div class="ticket-pill" id="diamondPill" style="display: none; border-color: rgba(56, 189, 248, 0.45); background: rgba(14, 165, 233, 0.18);" title="Total Diamond Balance">
-          <span>💎</span>
-          <span class="diamond-value" id="hudDiamonds">0</span>
+        <div class="streak-pill" id="streakPill" title="Daily Streak Rewards &bull; Tap to open" onclick="openDailyStreakModal()">
+          <span class="streak-logo"><img src="../../assets/stickers/sticker-flame.png" alt="Streak" class="ui-3d-sticker-sm" decoding="async" /></span>
+          <span class="streak-value" id="userStreakDisplay">Day 1</span>
+          <span class="streak-badge-dot" id="streakNotificationDot" style="display: none;"></span>
         </div>
       </div>
     </header>
+    <script>(function(){try{var a=localStorage.getItem('player_avatar')||'avatar-1.png';var m=String(a).match(/avatar-([1-8])\.png/i);var f=m?('avatar-'+m[1]+'.png'):'avatar-1.png';var s='../../assets/avatars/'+f;var img=document.querySelector('#headerUserAvatar img.sticker-3d-avatar-img');if(img&&img.getAttribute('src')!==s)img.setAttribute('src',s);if(typeof Image==='function'){var p=new Image();p.decoding='sync';p.src=s;}var u=localStorage.getItem('player_username');var n=document.getElementById('headerUserName');if(n&&u&&u.trim())n.textContent=u.trim();}catch(e){}})();</script>
 
     <!-- ======================================================================
          2. PAGE CONTENT (Hero Card, Category Switcher Tabs, Tasks List)
@@ -1129,35 +1134,35 @@
     <nav class="below-menu-bar" id="belowMenuBar" aria-label="Bottom Navigation">
       <a href="../shop/index.html" class="below-menu-item" id="menuShop" title="Shop">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-shop.png" alt="Shop" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" />
+          <img src="../../assets/menu/nav-shop.png" alt="Shop" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Shop</span>
       </a>
 
       <a href="../leaderboard/index.html" class="below-menu-item" id="menuLeaderboard" title="500 Levels Battle Pass">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-pass.png" alt="Pass" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" />
+          <img src="../../assets/menu/nav-pass.png" alt="Pass" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Pass</span>
       </a>
 
       <a href="../home/index.html" class="below-menu-item center-home-btn" id="menuHome" title="Home">
         <div class="center-home-icon-wrap">
-          <img src="../../assets/menu/nav-home.png" alt="Home" class="menu-3d-sticker center-home-3d-sticker" style="width: 42px; height: 42px; object-fit: contain; display: block; pointer-events: none;" />
+          <img src="../../assets/menu/nav-home.png" alt="Home" class="menu-3d-sticker center-home-3d-sticker" style="width: 42px; height: 42px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Home</span>
       </a>
 
       <a href="../wallet/index.html" class="below-menu-item" id="menuWallet" title="Wallet">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-wallet.png" alt="Wallet" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" />
+          <img src="../../assets/menu/nav-wallet.png" alt="Wallet" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Wallet</span>
       </a>
 
       <a href="../profile/index.html" class="below-menu-item" id="menuProfile" title="Profile">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-profile.png" alt="Profile" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" />
+          <img src="../../assets/menu/nav-profile.png" alt="Profile" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Profile</span>
       </a>
@@ -1189,9 +1194,9 @@
     <span id="toastMsg">Notification</span>
   </div>
 
-  <script src="../../task-engine.js"></script>
-  <script src="script.js"></script>
-  <script src="../../daily-streak.js"></script>
+  <script src="../../task-engine.js" defer></script>
+  <script src="script.js" defer></script>
+  <script src="../../daily-streak.js" defer></script>
   <script src="../../tap-video-fx.js" defer></script>
 </body>
 </html>

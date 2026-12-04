@@ -523,15 +523,19 @@
   function updateDailyStreakHeaderDisplays() {
     ensureDailyStreakStyles();
     const state = getDailyStreakState();
-    const adminHidden = isAdminUserActive();
+    const isAdminPage = typeof window !== 'undefined' && window.location && /\/admin(\/|$)/i.test(window.location.pathname || '');
+    const hideStreak = isAdminPage;
 
     const streakDisplays = document.querySelectorAll('#userStreakDisplay, .user-streak-display');
     streakDisplays.forEach(el => {
+      if (el.closest && el.closest('#adminTopHeaderBar')) return;
+      el.style.display = '';
       el.textContent = `Day ${state.activeDay}`;
     });
 
     const streakLogos = document.querySelectorAll('.streak-pill .streak-logo');
     streakLogos.forEach(logo => {
+      if (logo.closest && logo.closest('#adminTopHeaderBar')) return;
       if (logo && !logo.querySelector('img')) {
         logo.innerHTML = streakSticker('sticker-flame.png', 'streak-3d-ico-sm', 'Streak');
       }
@@ -539,7 +543,8 @@
 
     const streakPills = document.querySelectorAll('#streakPill, .streak-pill');
     streakPills.forEach(pill => {
-      if (adminHidden) {
+      if (pill.closest && pill.closest('#adminTopHeaderBar')) return;
+      if (hideStreak) {
         pill.style.display = 'none';
       } else {
         pill.style.display = '';
@@ -553,7 +558,8 @@
 
     const dots = document.querySelectorAll('#streakNotificationDot, .streak-badge-dot');
     dots.forEach(dot => {
-      dot.style.display = (!adminHidden && state.canClaimToday) ? 'block' : 'none';
+      if (dot.closest && dot.closest('#adminTopHeaderBar')) return;
+      dot.style.display = (!hideStreak && state.canClaimToday) ? 'block' : 'none';
     });
   }
 

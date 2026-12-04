@@ -727,8 +727,18 @@ function renderRealLeaderboard() {
   const topStars = document.getElementById('leaderboardStarsTop');
   if (topStars) topStars.textContent = userStars.toLocaleString();
 
-  const avatarEl = document.querySelector('.user-avatar');
-  if (avatarEl) avatarEl.textContent = localStorage.getItem('player_avatar') || '🏆';
+  const avatarEl = document.getElementById('headerUserAvatar') || document.querySelector('.user-avatar');
+  if (avatarEl && avatarEl.tagName !== 'BUTTON') {
+    const rawAv = localStorage.getItem('player_avatar') || 'avatar-1.png';
+    if (typeof window.renderPlayerAvatarEl === 'function') {
+      window.renderPlayerAvatarEl(avatarEl, rawAv, 36);
+    } else {
+      const m = String(rawAv).match(/avatar-([1-8])\.png/i);
+      avatarEl.style.background = 'transparent';
+      avatarEl.style.border = 'none';
+      avatarEl.innerHTML = `<img src="../../assets/avatars/${m ? 'avatar-' + m[1] + '.png' : 'avatar-1.png'}" alt="Avatar" class="sticker-3d-avatar-img" style="width:36px;height:36px;object-fit:contain;display:block;" />`;
+    }
+  }
 
   const nameEl = document.querySelector('.user-name');
   if (nameEl) nameEl.textContent = localStorage.getItem('player_username') || 'Player';
@@ -780,7 +790,7 @@ function renderRealLeaderboard() {
         </div>
       `;
     } else {
-      scrollContainer.innerHTML = contenders.map((u, idx) => {
+      const nextRowsHtml = contenders.map((u, idx) => {
         const rank = idx + 4;
         const isMe = isUserQualified && (u.id === 'usr_1' || u.name === myPlayerName);
         const highlightClass = isMe ? 'leader-row-card highlight-me' : 'leader-row-card';
@@ -817,6 +827,10 @@ function renderRealLeaderboard() {
           </div>
         `;
       }).join('');
+      if (scrollContainer.dataset.lastHtml !== nextRowsHtml) {
+        scrollContainer.dataset.lastHtml = nextRowsHtml;
+        scrollContainer.innerHTML = nextRowsHtml;
+      }
     }
   }
 
@@ -1213,9 +1227,9 @@ function setupFirebaseCloudSync() {
 window.addEventListener('firebase:ready', setupFirebaseCloudSync);
 if (window.Firebase) setupFirebaseCloudSync();
 
-// Periodic heartbeat check (every 2.5s)
+// Periodic heartbeat check (every 2.5s when tab is active)
 setInterval(() => {
-  renderRealLeaderboard();
+  if (!document.hidden) renderRealLeaderboard();
 }, 2500);
 
 // Initialize on DOM ready

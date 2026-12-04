@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Titan+One&display=swap');
+/* Fonts loaded asynchronously via <head> link across pages */
 :root {
   --font-display: 'Titan One', 'Lilita One', 'Fredoka', cursive, sans-serif;
   --font-ui: 'Fredoka', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -801,15 +801,20 @@ body {
   width: 100%;
   max-width: 440px;
   height: 74px;
-  background: linear-gradient(180deg, rgba(8, 18, 48, 0.94) 0%, rgba(3, 8, 22, 0.98) 100%);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-top: 1px solid rgba(56, 189, 248, 0.2);
-  border-left: 1px solid rgba(56, 189, 248, 0.2);
-  border-right: 1px solid rgba(56, 189, 248, 0.2);
-  box-shadow: 
-    0 -10px 28px rgba(0, 0, 0, 0.85),
-    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background:
+    radial-gradient(ellipse 58% 95% at 50% 0%, rgba(56, 189, 248, 0.22) 0%, rgba(15, 23, 42, 0) 70%),
+    radial-gradient(ellipse 36% 70% at 50% 100%, rgba(250, 204, 21, 0.10) 0%, transparent 75%),
+    linear-gradient(180deg, rgba(14, 30, 72, 0.80) 0%, rgba(7, 15, 38, 0.92) 55%, rgba(4, 9, 24, 0.97) 100%);
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  border-top: 1.5px solid rgba(125, 211, 252, 0.34);
+  border-left: 1px solid rgba(56, 189, 248, 0.22);
+  border-right: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 22px 22px 0 0;
+  box-shadow:
+    0 -12px 32px rgba(2, 6, 23, 0.80),
+    0 -2px 18px rgba(56, 189, 248, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
   display: flex;
   align-items: center;
   justify-content: space-around;
@@ -2906,7 +2911,10 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
 .hub-card-icon-wrap {
   width: 48px;
   height: 48px;
-  border-radius: 14px;
+  border-radius: 0;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2914,28 +2922,21 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
   flex-shrink: 0;
 }
 
-.hub-card-icon-wrap.coin-glow {
-  background: rgba(37, 99, 235, 0.22);
-  border: 1px solid #3b82f6;
-  box-shadow: 0 0 14px rgba(37, 99, 235, 0.4);
-}
-
-.hub-card-icon-wrap.star-glow {
-  background: rgba(168, 85, 247, 0.22);
-  border: 1px solid #a855f7;
-  box-shadow: 0 0 14px rgba(168, 85, 247, 0.4);
-}
-
-.hub-card-icon-wrap.pro-glow {
-  background: rgba(203, 213, 225, 0.2);
-  border: 1px solid #cbd5e1;
-  box-shadow: 0 0 14px rgba(203, 213, 225, 0.35);
-}
-
-.hub-card-icon-wrap.ultra-glow {
-  background: rgba(250, 204, 21, 0.22);
-  border: 1px solid #facc15;
-  box-shadow: 0 0 14px rgba(250, 204, 21, 0.4);
+.hub-card-icon-wrap.coin-glow,
+.hub-card-icon-wrap.star-glow,
+.hub-card-icon-wrap.pro-glow,
+.hub-card-icon-wrap.ultra-glow,
+.task-category-hub .task-hub-card .common-glow,
+.task-category-hub .task-hub-card .coin-glow,
+.task-category-hub .task-hub-card .star-glow,
+.task-category-hub .task-hub-card .pro-glow,
+.task-category-hub .task-hub-card .ultra-glow,
+.task-category-hub .task-hub-card .quiz-glow,
+.task-category-hub .task-hub-card .diamond-glow,
+.task-category-hub .task-hub-card .google-glow {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 .hub-card-info {
@@ -3264,9 +3265,9 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), 0 0 22px rgba(56, 189, 248, 0.5) !important;
 }
 .task-category-hub .task-hub-card.hub-card-common .common-glow {
-  background: rgba(56, 189, 248, 0.22) !important;
-  border: 1.5px solid #38bdf8 !important;
-  box-shadow: 0 0 14px rgba(56, 189, 248, 0.4) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 .task-category-hub .task-hub-card.hub-card-common .common-badge {
   background: rgba(56, 189, 248, 0.2) !important;
@@ -3293,9 +3294,9 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), 0 0 24px rgba(37, 99, 235, 0.6) !important;
 }
 .task-category-hub .task-hub-card.hub-card-coin .coin-glow {
-  background: rgba(37, 99, 235, 0.25) !important;
-  border: 1.5px solid #3b82f6 !important;
-  box-shadow: 0 0 14px rgba(37, 99, 235, 0.5) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 .task-category-hub .task-hub-card.hub-card-coin .coin-badge {
   background: rgba(37, 99, 235, 0.22) !important;
@@ -3322,9 +3323,9 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), 0 0 24px rgba(168, 85, 247, 0.55) !important;
 }
 .task-category-hub .task-hub-card.hub-card-star .star-glow {
-  background: rgba(168, 85, 247, 0.25) !important;
-  border: 1.5px solid #a855f7 !important;
-  box-shadow: 0 0 14px rgba(168, 85, 247, 0.45) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 .task-category-hub .task-hub-card.hub-card-star .star-badge {
   background: rgba(168, 85, 247, 0.22) !important;
@@ -3351,9 +3352,9 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), 0 0 24px rgba(203, 213, 225, 0.55) !important;
 }
 .task-category-hub .task-hub-card.hub-card-pro .pro-glow {
-  background: rgba(203, 213, 225, 0.2) !important;
-  border: 1.5px solid #cbd5e1 !important;
-  box-shadow: 0 0 14px rgba(203, 213, 225, 0.4) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 .task-category-hub .task-hub-card.hub-card-pro .pro-badge {
   background: rgba(203, 213, 225, 0.2) !important;
@@ -3388,9 +3389,9 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), 0 0 26px rgba(250, 204, 21, 0.6) !important;
 }
 .task-category-hub .task-hub-card.hub-card-ultra .ultra-glow {
-  background: rgba(250, 204, 21, 0.25) !important;
-  border: 1.5px solid #facc15 !important;
-  box-shadow: 0 0 14px rgba(250, 204, 21, 0.45) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 .task-category-hub .task-hub-card.hub-card-ultra .ultra-badge {
   background: rgba(250, 204, 21, 0.22) !important;
@@ -3425,9 +3426,9 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), 0 0 26px rgba(16, 185, 129, 0.55) !important;
 }
 .task-category-hub .task-hub-card.hub-card-quiz .quiz-glow {
-  background: rgba(16, 185, 129, 0.22) !important;
-  border: 1.5px solid #10b981 !important;
-  box-shadow: 0 0 14px rgba(16, 185, 129, 0.45) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 .task-category-hub .task-hub-card.hub-card-quiz .quiz-badge {
   background: rgba(16, 185, 129, 0.2) !important;
@@ -3466,9 +3467,9 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), 0 0 26px rgba(255, 255, 255, 0.5) !important;
 }
 .task-category-hub .task-hub-card.hub-card-diamond .diamond-glow {
-  background: rgba(255, 255, 255, 0.2) !important;
-  border: 1.5px solid #e0f2fe !important;
-  box-shadow: 0 0 14px rgba(255, 255, 255, 0.45) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 .task-category-hub .task-hub-card.hub-card-diamond .diamond-badge {
   background: rgba(34, 211, 238, 0.2) !important;
@@ -3506,9 +3507,9 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), 0 0 26px rgba(244, 114, 182, 0.6) !important;
 }
 .task-category-hub .task-hub-card.hub-card-google .google-glow {
-  background: rgba(244, 114, 182, 0.24) !important;
-  border: 1.5px solid #f472b6 !important;
-  box-shadow: 0 0 14px rgba(244, 114, 182, 0.5) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 .task-category-hub .task-hub-card.hub-card-google .google-badge {
   background: rgba(244, 114, 182, 0.22) !important;

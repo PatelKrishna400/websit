@@ -149,16 +149,22 @@ function updateWalletDisplays() {
   if (uCreditsEl) uCreditsEl.textContent = getUltraCredits().toLocaleString();
   if (uTotalEl) uTotalEl.textContent = getUltraTotalCompleted().toLocaleString();
 
-  const userAvatar = document.querySelector('.user-avatar');
+  const userAvatar = document.getElementById('headerUserAvatar') || document.querySelector('.user-avatar');
   if (userAvatar) {
     const rawAv = localStorage.getItem('player_avatar') || 'avatar-1.png';
     if (typeof window.renderPlayerAvatarEl === 'function') {
-      window.renderPlayerAvatarEl(userAvatar, rawAv, 36);
+      window.renderPlayerAvatarEl(userAvatar, rawAv, 34);
     } else {
       const m = String(rawAv).match(/avatar-([1-8])\.png/i);
+      const nextSrc = `../../assets/avatars/${m ? 'avatar-' + m[1] + '.png' : 'avatar-1.png'}`;
       userAvatar.style.background = 'transparent';
       userAvatar.style.border = 'none';
-      userAvatar.innerHTML = `<img src="../../assets/avatars/${m ? 'avatar-' + m[1] + '.png' : 'avatar-1.png'}" alt="Avatar" class="sticker-3d-avatar-img" style="width:36px;height:36px;object-fit:contain;display:block;" />`;
+      const curImg = typeof userAvatar.querySelector === 'function' ? userAvatar.querySelector('img.sticker-3d-avatar-img') : null;
+      if (curImg) {
+        if (curImg.getAttribute('src') !== nextSrc) curImg.setAttribute('src', nextSrc);
+      } else {
+        userAvatar.innerHTML = `<img src="${nextSrc}" alt="Avatar" width="34" height="34" loading="eager" decoding="sync" fetchpriority="high" class="sticker-3d-avatar-img" style="width:34px;height:34px;object-fit:contain;display:block;" />`;
+      }
     }
   }
 
@@ -183,33 +189,13 @@ function switchWalletTab(tab) {
   const otoView = document.getElementById('walletViewOneTime');
 
   if (tab === 'onetime') {
-    if (stdTab) {
-      stdTab.classList.remove('active');
-      stdTab.style.background = 'rgba(15, 23, 42, 0.7)';
-      stdTab.style.borderColor = 'rgba(56, 189, 248, 0.2)';
-      stdTab.style.color = '#94a3b8';
-    }
-    if (otoTab) {
-      otoTab.classList.add('active');
-      otoTab.style.background = 'linear-gradient(135deg, #2a0b16 0%, #060e24 100%)';
-      otoTab.style.borderColor = '#f43f5e';
-      otoTab.style.color = '#ffffff';
-    }
+    if (stdTab) stdTab.classList.remove('active');
+    if (otoTab) otoTab.classList.add('active');
     if (stdView) stdView.style.display = 'none';
     if (otoView) otoView.style.display = 'flex';
   } else {
-    if (stdTab) {
-      stdTab.classList.add('active');
-      stdTab.style.background = 'linear-gradient(135deg, #0b1536 0%, #060e24 100%)';
-      stdTab.style.borderColor = 'rgba(56, 189, 248, 0.35)';
-      stdTab.style.color = '#ffffff';
-    }
-    if (otoTab) {
-      otoTab.classList.remove('active');
-      otoTab.style.background = 'rgba(15, 23, 42, 0.7)';
-      otoTab.style.borderColor = 'rgba(244, 63, 94, 0.35)';
-      otoTab.style.color = '#f43f5e';
-    }
+    if (stdTab) stdTab.classList.add('active');
+    if (otoTab) otoTab.classList.remove('active');
     if (stdView) stdView.style.display = 'flex';
     if (otoView) otoView.style.display = 'none';
   }
@@ -257,21 +243,33 @@ function checkOneTimeOfferClaimed() {
   if (starsEl) starsEl.textContent = starCost.toLocaleString();
   if (reqStrip) {
     const pct = reqUltra > 0 ? Math.min(100, Math.round((credits / reqUltra) * 100)) : 100;
-    reqStrip.innerHTML = `<span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;">${walletStickerHtml('sticker-bolt.png', 'Ultra')} Ultra Tasks: <b style="color:${credits >= reqUltra ? '#34d399' : '#fbbf24'};">${Math.min(credits, reqUltra)}/${reqUltra}</b> (${pct}%) &bull; Uses ${deductUltra} Credits</span>`;
+    const reqHtml = `<span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;">${walletStickerHtml('sticker-bolt.png', 'Ultra')} Ultra Tasks: <b style="color:${credits >= reqUltra ? '#34d399' : '#fbbf24'};">${Math.min(credits, reqUltra)}/${reqUltra}</b> (${pct}%) &bull; Uses ${deductUltra} Credits</span>`;
+    if (reqStrip.dataset.lastHtml !== reqHtml) {
+      reqStrip.dataset.lastHtml = reqHtml;
+      reqStrip.innerHTML = reqHtml;
+    }
   }
   if (cdBadge) {
-    cdBadge.innerHTML = cfg.enabled === false
+    const cdHtml = cfg.enabled === false
       ? `${walletStickerHtml('sticker-hourglass.png')} Disabled`
       : (remMs <= 0 ? `${walletStickerHtml('sticker-hourglass.png')} Expired` : `${walletStickerHtml('sticker-timer.png')} Ends in ${formatOfferTimer(remMs)}`);
+    if (cdBadge.dataset.lastHtml !== cdHtml) {
+      cdBadge.dataset.lastHtml = cdHtml;
+      cdBadge.innerHTML = cdHtml;
+    }
     cdBadge.style.color = isExpired ? '#f87171' : '#fbbf24';
   }
 
   if (btn) {
     if (isExpired) {
       btn.disabled = true;
-      btn.innerHTML = cfg.enabled === false
+      const expHtml = cfg.enabled === false
         ? `${walletStickerHtml('sticker-hourglass.png')}<span>Offer Paused</span>`
         : `${walletStickerHtml('sticker-hourglass.png')}<span>Offer Expired</span>`;
+      if (btn.dataset.lastHtml !== expHtml) {
+        btn.dataset.lastHtml = expHtml;
+        btn.innerHTML = expHtml;
+      }
       btn.style.background = '#334155';
       btn.style.borderColor = '#475569';
       btn.style.color = '#f87171';
@@ -282,9 +280,13 @@ function checkOneTimeOfferClaimed() {
       btn.style.borderColor = '';
       btn.style.color = '';
       btn.style.cursor = 'pointer';
-      btn.innerHTML = (credits >= reqUltra && stars >= starCost)
+      const activeHtml = (credits >= reqUltra && stars >= starCost)
         ? `${walletStickerHtml('sticker-unlock.png')}<span>Unlock Request</span>`
         : `${walletStickerHtml('sticker-unlock.png')}<span>Unlock Request (${Math.min(credits, reqUltra)}/${reqUltra})</span>`;
+      if (btn.dataset.lastHtml !== activeHtml) {
+        btn.dataset.lastHtml = activeHtml;
+        btn.innerHTML = activeHtml;
+      }
     }
   }
 }
@@ -295,11 +297,11 @@ function walletStickerHtml(file, alt = '', cls = 'ui-3d-sticker-xs') {
 }
 
 function getVoucherImageForInr(inr) {
-  const n = parseInt(inr, 10) || 1000;
-  if (n === 50) return 'assets/amazon_50.jpg';
+  const n = Number(inr || 0);
   if (n >= 10000) return 'assets/amazon_10000.jpg';
   if (n >= 5000) return 'assets/amazon_5000.jpg';
-  return 'assets/amazon_1000.jpg';
+  if (n >= 1000) return 'assets/amazon_1000.jpg';
+  return 'assets/amazon_50.jpg';
 }
 
 function renderWalletUltraMilestones() {
@@ -378,7 +380,7 @@ function openConfiguredOneTimeOffer() {
   const starCost = Math.max(0, parseInt(cfg.starCost ?? 1500, 10) || 0);
   const reqUltra = Math.max(0, parseInt(cfg.requiredUltraTasks ?? 30, 10) || 0);
   const deductUltra = Math.max(0, parseInt(cfg.deductUltraTasks ?? reqUltra, 10) || 0);
-  openBuyModal(gift, starCost, cfg.title || `₹${gift} Amazon Shopping Voucher`, 'assets/amazon_50.jpg', {
+  openBuyModal(gift, starCost, cfg.title || `₹${gift} Amazon Shopping Voucher`, '../../assets/stickers/sticker-gift.png', {
     offerKey: 'one_time_offer',
     reqUltra,
     deductUltra
@@ -609,7 +611,7 @@ async function handleConfirmBuy(event) {
   const rsAmount = parseInt(document.getElementById('buyParamRs').value, 10) || 1000;
   const starCost = parseInt(document.getElementById('buyParamStars').value || '0', 10) || 0;
   const title = document.getElementById('buyParamTitle').value || '₹1,000 Amazon Shopping Voucher';
-  const imgPath = document.getElementById('buyParamImg').value || 'assets/amazon_1000.jpg';
+  const imgPath = document.getElementById('buyParamImg').value || '../../assets/stickers/sticker-gift.png';
   const offerKey = (document.getElementById('buyParamOfferKey')?.value || '').trim();
   const reqUltra = Math.max(0, parseInt(document.getElementById('buyParamReqUltra')?.value || '0', 10) || 0);
   const deductUltra = Math.max(0, parseInt(document.getElementById('buyParamDeductUltra')?.value || '0', 10) || 0);
@@ -975,7 +977,9 @@ document.addEventListener('DOMContentLoaded', () => {
   updateWalletDisplays();
   renderWalletOrders();
   window.renderTgTransactionsLedger();
-  setInterval(updateWalletDisplays, 1000);
+  setInterval(() => {
+    if (!document.hidden) updateWalletDisplays();
+  }, 1000);
 
   const attachWdCloudListener = () => {
     const listenWds = (window.Firebase && window.Firebase.listenToCloudWithdrawals) || window.listenToCloudWithdrawals;

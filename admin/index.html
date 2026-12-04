@@ -1,15 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- Google Fonts: Fredoka, Lilita One & Titan One -->
+  <!-- Preconnect CDNs & Shared Non-Blocking Google Fonts -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Titan+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Titan+One&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Titan+One&display=swap"></noscript>
+  <link rel="modulepreload" href="../frontend/firebase-config.js">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Admin Control Portal — Survey &amp; Earn</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="../frontend/telegram-stars.css">
+  <link rel="stylesheet" href="../frontend/glass-theme.css">
   <link rel="dns-prefetch" href="https://telegram.org">
   <script async src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
@@ -24,16 +30,16 @@
           <span class="user-level">ADMIN CONTROL</span>
         </div>
       </div>
-      <div class="header-pills" style="gap: 0.35rem; align-items: center;">
-        <div class="coin-pill" title="Total Tasks" onclick="switchAdminSubView('tasks')" style="padding: 0.28rem 0.52rem; font-size: 0.74rem; color: #38bdf8;">
+      <div class="header-pills" style="gap: 0.32rem; align-items: center; flex-wrap: nowrap; flex-shrink: 0;">
+        <div class="coin-pill" title="Total Tasks" onclick="switchAdminSubView('tasks')" style="padding: 0.28rem 0.5rem; font-size: 0.74rem; color: #38bdf8; white-space: nowrap; flex-shrink: 0;">
           <span>📋</span>
           <span id="adminHubStatTotalTasks">0</span>
         </div>
-        <div class="star-pill" title="Registered Players" onclick="switchAdminSubView('users')" style="padding: 0.28rem 0.52rem; font-size: 0.74rem;">
+        <div class="star-pill" title="Registered Players" onclick="switchAdminSubView('users')" style="padding: 0.28rem 0.5rem; font-size: 0.74rem; white-space: nowrap; flex-shrink: 0;">
           <span>👥</span>
           <span id="adminHubStatPlayers">0</span>
         </div>
-        <div class="streak-pill" title="Pending Requests" onclick="switchAdminSubView('withdraw')" style="padding: 0.28rem 0.52rem; font-size: 0.74rem;">
+        <div class="streak-pill" title="Pending Requests" onclick="switchAdminSubView('withdraw')" style="padding: 0.28rem 0.5rem; font-size: 0.74rem; white-space: nowrap; flex-shrink: 0;">
           <span>⏳</span>
           <span id="adminHubStatPending">0</span>
         </div>
@@ -100,7 +106,7 @@
             <div class="task-hub-card hub-card-common" id="adminHubCardCommon" onclick="openAdminTaskCategoryPage('common')" role="button" tabindex="0" title="Click to manage Common Tasks">
               <div class="hub-card-left">
                 <div class="hub-card-icon-wrap common-glow">
-                  <span class="hub-card-icon">📋</span>
+                  <img src="../frontend/assets/stickers/sticker-ticket.png" alt="Common" style="width:40px;height:40px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
                 </div>
                 <div class="hub-card-info">
                   <div class="hub-card-title-row">
@@ -119,7 +125,7 @@
             <div class="task-hub-card hub-card-coin" id="adminHubCardCoin" onclick="openAdminTaskCategoryPage('simple')" role="button" tabindex="0" title="Click to manage Coin Tasks">
               <div class="hub-card-left">
                 <div class="hub-card-icon-wrap coin-glow">
-                  <span class="hub-card-icon">🪙</span>
+                  <img src="../frontend/assets/stickers/sticker-coin.png" alt="Coin" style="width:40px;height:40px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
                 </div>
                 <div class="hub-card-info">
                   <div class="hub-card-title-row">
@@ -138,7 +144,7 @@
             <div class="task-hub-card hub-card-star" id="adminHubCardStar" onclick="openAdminTaskCategoryPage('premium')" role="button" tabindex="0" title="Click to manage Star Tasks">
               <div class="hub-card-left">
                 <div class="hub-card-icon-wrap star-glow">
-                  <span class="hub-card-icon">⭐</span>
+                  <img src="../frontend/assets/stickers/sticker-star.png" alt="Star" style="width:40px;height:40px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
                 </div>
                 <div class="hub-card-info">
                   <div class="hub-card-title-row">
@@ -157,7 +163,7 @@
             <div class="task-hub-card hub-card-pro" id="adminHubCardPro" onclick="openAdminTaskCategoryPage('pro')" role="button" tabindex="0" title="Click to manage Pro Tasks">
               <div class="hub-card-left">
                 <div class="hub-card-icon-wrap pro-glow">
-                  <span class="hub-card-icon">💎</span>
+                  <img src="../frontend/assets/stickers/sticker-crown.png" alt="Pro" style="width:40px;height:40px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
                 </div>
                 <div class="hub-card-info">
                   <div class="hub-card-title-row">
@@ -177,7 +183,7 @@
             <div class="task-hub-card hub-card-ultra" id="adminHubCardUltra" onclick="openAdminTaskCategoryPage('ultra')" role="button" tabindex="0" title="Click to manage Ultra Tasks">
               <div class="hub-card-left">
                 <div class="hub-card-icon-wrap ultra-glow">
-                  <span class="hub-card-icon">⚡</span>
+                  <img src="../frontend/assets/stickers/sticker-bolt.png" alt="Ultra" style="width:40px;height:40px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
                 </div>
                 <div class="hub-card-info">
                   <div class="hub-card-title-row">
@@ -197,7 +203,7 @@
             <div class="task-hub-card hub-card-quiz" id="adminHubCardQuiz" onclick="openAdminTaskCategoryPage('quiz')" role="button" tabindex="0" title="Click to manage Quiz Tasks">
               <div class="hub-card-left">
                 <div class="hub-card-icon-wrap quiz-glow">
-                  <span class="hub-card-icon">🧠</span>
+                  <img src="../frontend/assets/stickers/sticker-brain.png" alt="Quiz" style="width:40px;height:40px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
                 </div>
                 <div class="hub-card-info">
                   <div class="hub-card-title-row">
@@ -217,7 +223,7 @@
             <div class="task-hub-card hub-card-diamond" id="adminHubCardDiamond" onclick="openAdminTaskCategoryPage('diamond')" role="button" tabindex="0" title="Click to manage Diamond Tasks">
               <div class="hub-card-left">
                 <div class="hub-card-icon-wrap diamond-glow">
-                  <span class="hub-card-icon">💎</span>
+                  <img src="../frontend/assets/stickers/sticker-diamond.png" alt="Diamond" style="width:40px;height:40px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
                 </div>
                 <div class="hub-card-info">
                   <div class="hub-card-title-row">
@@ -237,7 +243,7 @@
             <div class="task-hub-card hub-card-google" id="adminHubCardGoogle" onclick="openAdminTaskCategoryPage('google')" role="button" tabindex="0" title="Click to manage Google Form Tasks">
               <div class="hub-card-left">
                 <div class="hub-card-icon-wrap google-glow">
-                  <span class="hub-card-icon">📝</span>
+                  <img src="../frontend/assets/stickers/sticker-google.png" alt="Google Form" style="width:40px;height:40px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
                 </div>
                 <div class="hub-card-info">
                   <div class="hub-card-title-row">
@@ -979,14 +985,6 @@
 
         <!-- 2. SUBVIEW: ALL USERS -->
         <div class="admin-sub-view" id="adminSubUsers" style="display: none;">
-          <div class="admin-subview-hero hero-users">
-            <div style="display:flex;align-items:center;gap:0.65rem;">
-              <span style="font-size:1.5rem;">👥</span>
-              <div>
-                <div style="font-weight:900;font-size:1.05rem;color:#ffffff;text-shadow:0 2px 5px rgba(0,0,0,0.9);">Contenders &amp; Players</div>
-              </div>
-            </div>
-          </div>
           <div class="admin-metrics-row">
             <div class="admin-metric-mini">
               <span class="mini-lbl">REGISTERED</span>
@@ -1001,20 +999,22 @@
               <span class="mini-val" style="color: #fbbf24;" id="adminTotalCoins">0 🪙</span>
             </div>
           </div>
-          <div style="display: flex; gap: 0.5rem; margin: 0.5rem 0;">
-            <div class="admin-search-box" style="margin: 0; flex: 1;">
-              <span class="search-ico">🔍</span>
-              <input type="text" id="adminUserSearch" placeholder="Search 10,000+ players by name, UID or email..." oninput="handleAdminUserSearch(this.value)">
-            </div>
-            <button type="button" class="btn-card-action" onclick="openCreateUserModal()" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color: #ffffff; border: 1px solid #38bdf8; font-weight: 800; font-size: 0.75rem; padding: 0 0.85rem; border-radius: 8px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
-              <span>＋ Add Contender</span>
-            </button>
+          <div class="admin-search-box" style="margin: 0.45rem 0;">
+            <span class="search-ico">🔍</span>
+            <input type="text" id="adminUserSearch" placeholder="Search 10,000+ players by name, UID or email..." oninput="handleAdminUserSearch(this.value)">
           </div>
-          <div class="filter-pills-row" id="adminUsersFilterPills" style="margin-bottom: 0.5rem;">
+          <div class="filter-pills-row" id="adminUsersFilterPills" style="margin-bottom: 0.4rem;">
             <button type="button" class="filter-pill active" onclick="setAdminUsersFilter('all', this)">All Players</button>
             <button type="button" class="filter-pill" onclick="setAdminUsersFilter('active', this)">🟢 Active</button>
             <button type="button" class="filter-pill" onclick="setAdminUsersFilter('suspended', this)">🚫 Suspended</button>
             <button type="button" class="filter-pill" onclick="setAdminUsersFilter('top_coins', this)">🪙 Top Coins</button>
+          </div>
+          <div class="filter-pills-row" id="adminUsersBulkBar" style="margin-bottom: 0.45rem; justify-content: space-between; align-items: center;">
+            <span class="filter-pill" style="cursor: default; pointer-events: none; color: #94a3b8;">👥 <b id="adminUsersBulkCount" style="color: #e2e8f0;">0</b> Players</span>
+            <div style="display: flex; align-items: center; gap: 0.4rem; flex-wrap: nowrap;">
+              <button type="button" id="btnAdminRemoveAllUsersData" class="filter-pill filter-pill-warn" onclick="resetAllAdminUsersData()" title="Remove all balances, tasks, pass &amp; streak data for target users">🧹 Remove All Data</button>
+              <button type="button" id="btnAdminDeleteAllUsers" class="filter-pill filter-pill-danger" onclick="deleteAllAdminUsers()" title="Permanently delete all target users and Firebase records">🗑️ Delete All</button>
+            </div>
           </div>
           <div class="admin-users-container" id="adminUsersList">
             <!-- Dynamically populated (50/page virtualized pagination for 10,000+ players) -->
@@ -1086,7 +1086,7 @@
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem; flex-wrap: wrap; gap: 8px;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <span class="pass-live-pill" id="passStatusBadge">⚡ PASS ACTIVE</span>
-                  <span style="font-size: 0.76rem; color: #facc15; font-weight: 800;" id="passDetailSeasonTitle">Season 6: Light the Fuse</span>
+                  <span style="font-size: 0.76rem; color: #facc15; font-weight: 800;" id="passDetailSeasonTitle">Season 1: Light the Fuse</span>
                 </div>
                 <span class="admin-fixed-pass-badge">🔒 Fixed Pass Rules (Non-Editable)</span>
               </div>
@@ -1111,17 +1111,17 @@
               </div>
             </div>
 
-            <!-- Season Pass Coming Soon & End Date Timers (ONLY editable Pass fields) -->
+            <!-- Season Pass Number, Coming Soon & End Date Timers (Editable Pass fields) -->
             <div class="admin-event-card" style="margin-top: 0.85rem; background: linear-gradient(135deg, rgba(30, 20, 50, 0.95) 0%, rgba(15, 10, 30, 0.98) 100%); border: 1.5px solid rgba(250, 204, 21, 0.45); border-radius: 14px; padding: 1rem;">
               <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.55rem; gap: 8px; flex-wrap: wrap;">
                 <div style="display: flex; align-items: center; gap: 8px;">
                   <span style="font-size: 1.15rem;">⏱️</span>
-                  <span style="font-weight: 800; font-size: 0.92rem; color: #facc15;">Pass Coming Soon &amp; End Date Timers</span>
+                  <span style="font-weight: 800; font-size: 0.92rem; color: #facc15;">Pass Season Number, Coming Soon &amp; End Date Timers</span>
                 </div>
                 <span id="adminLiveSeasonCountdownBadge" style="font-size: 0.72rem; font-weight: 800; color: #38bdf8; background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.35); padding: 2px 8px; border-radius: 999px;">Live</span>
               </div>
               <div style="font-size: 0.74rem; color: #94a3b8; margin-bottom: 0.75rem;">
-                Only the <b>Coming Soon Timer</b> and <b>Season End Date Timer</b> can be edited here. When the timer reaches zero, the Pass event <b>automatically restarts without Admin permission</b> (only the Timer decides restarts).
+                Starts at <b>Season 1</b> by default. Edit the <b>Season Number</b>, <b>Coming Soon Timer</b>, or <b>End Date Timer</b> here. When the timer reaches zero, the Pass event restarts automatically by Timer.
               </div>
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
                 <div>
@@ -1135,6 +1135,10 @@
               </div>
               <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end;">
                 <div style="width: 110px;">
+                  <label for="adminPassSeasonNumberInput" style="font-size: 0.7rem; color: #fde047; font-weight: 800; display: block; margin-bottom: 4px;">🏆 Season No.</label>
+                  <input type="number" id="adminPassSeasonNumberInput" value="1" min="1" max="9999" style="width: 100%; background: #0b1426; border: 1.5px solid #facc15; color: #fde047; padding: 7px 10px; border-radius: 8px; font-weight: 900; font-size: 0.84rem; box-sizing: border-box;">
+                </div>
+                <div style="width: 110px;">
                   <label style="font-size: 0.7rem; color: #cbd5e1; font-weight: 700; display: block; margin-bottom: 4px;">Quick End Days</label>
                   <input type="number" id="adminSeasonQuickDays" placeholder="e.g. 21" min="1" max="365" style="width: 100%; background: #0b1426; border: 1.5px solid #38bdf8; color: #fff; padding: 7px 10px; border-radius: 8px; font-weight: 700; font-size: 0.8rem; box-sizing: border-box;" oninput="applyAdminQuickDays(this.value)">
                 </div>
@@ -1142,10 +1146,132 @@
                   ⚡ Start Now (No Wait)
                 </button>
                 <button type="button" class="btn-card-action success" onclick="saveAdminSeasonTimer()" style="flex: 1; padding: 9px 14px; font-size: 0.8rem; font-weight: 900; background: linear-gradient(135deg, #facc15 0%, #eab308 100%); color: #000; border: none; border-radius: 8px; cursor: pointer; box-shadow: 0 3px 10px rgba(250, 204, 21, 0.35);">
-                  💾 Save Timers ✓
+                  💾 Save Season &amp; Timers ✓
                 </button>
               </div>
               <div id="adminSeasonTimerStatusMsg" style="font-size: 0.75rem; color: #34d399; margin-top: 6px; font-weight: 700; display: none;"></div>
+            </div>
+
+            <!-- Mega Prize (₹1,000 Gift Card, 1-500 Pass) & 3 Circular Gift Events (Snow, Balloon, Kite) -->
+            <div class="admin-event-card" id="adminMegaGiftEventsCard" style="margin-top: 0.85rem; background: linear-gradient(135deg, rgba(17, 24, 58, 0.96) 0%, rgba(10, 15, 38, 0.98) 100%); border: 1.5px solid rgba(168, 85, 247, 0.45); border-radius: 14px; padding: 1rem;">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; gap: 8px; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                  <img src="../frontend/assets/stickers/sticker-gift.png" alt="Mega Prize" style="width: 24px; height: 24px; object-fit: contain; background: transparent; border: none;" decoding="async" />
+                  <span style="font-weight: 900; font-size: 0.92rem; color: #fde047;">Mega Prize (Lvl 1–500) &amp; Circle Event Gifts</span>
+                </div>
+                <span style="font-size: 0.7rem; font-weight: 800; color: #e9d5ff; background: rgba(168, 85, 247, 0.22); border: 1px solid rgba(192, 132, 252, 0.45); padding: 2px 8px; border-radius: 999px;">Snow • Balloon • Kite</span>
+              </div>
+              <div style="font-size: 0.72rem; color: #94a3b8; margin-bottom: 0.65rem;">
+                Edit the Level 1–500 Mega Gift Card winning prize and the 3 circular Gift Events (Snow, Balloon, Kite). When players reach an event level, they claim Credits and convert them to Coins.
+              </div>
+
+              <!-- Mega Prize Gift Card Settings -->
+              <div style="display: grid; grid-template-columns: 1.25fr 0.75fr 0.7fr 0.8fr 0.8fr; gap: 6px; margin-bottom: 0.45rem;">
+                <div>
+                  <label class="admin-form-label" for="cfgMegaPrizeTitle" style="font-size: 0.64rem; color: #fde047;">🎁 Mega Prize Title</label>
+                  <input type="text" id="cfgMegaPrizeTitle" class="admin-form-input font-bold" value="₹1,000 Gift Card" style="color: #fde047; font-size: 0.76rem; padding: 6px 8px;">
+                </div>
+                <div>
+                  <label class="admin-form-label" for="cfgMegaPrizeAmount" style="font-size: 0.64rem;">Win INR (₹)</label>
+                  <input type="number" id="cfgMegaPrizeAmount" class="admin-form-input font-bold" min="1" value="1000" style="color: #34d399; font-size: 0.76rem; padding: 6px 8px;">
+                </div>
+                <div>
+                  <label class="admin-form-label" for="cfgMegaPrizeTargetLevel" style="font-size: 0.64rem;">Target Lvl</label>
+                  <input type="number" id="cfgMegaPrizeTargetLevel" class="admin-form-input font-bold" min="1" max="500" value="500" style="font-size: 0.76rem; padding: 6px 8px;">
+                </div>
+                <div>
+                  <label class="admin-form-label" for="cfgEvtCreditsPerLevel" style="font-size: 0.64rem; color: #34d399;">Credits / 1 Lvl</label>
+                  <input type="number" id="cfgEvtCreditsPerLevel" class="admin-form-input font-bold" min="1" value="1" style="color: #34d399; font-size: 0.76rem; padding: 6px 8px;">
+                </div>
+                <div>
+                  <label class="admin-form-label" for="cfgEventCoinsPerCredit" style="font-size: 0.64rem; color: #7dd3fc;">Coins / Credit</label>
+                  <input type="number" id="cfgEventCoinsPerCredit" class="admin-form-input font-bold" min="1" value="100" style="color: #fde047; font-size: 0.76rem; padding: 6px 8px;">
+                </div>
+              </div>
+              <div style="display: grid; grid-template-columns: 0.75fr 0.75fr 1.45fr 1.05fr; gap: 6px; margin-bottom: 0.65rem;">
+                <div>
+                  <label class="admin-form-label" for="cfgMegaPrizeCost" style="font-size: 0.62rem; color: #f9a8d4;">Gift Credit Cost</label>
+                  <input type="number" id="cfgMegaPrizeCost" class="admin-form-input font-bold" min="0" value="0" style="font-size: 0.74rem; padding: 5px 7px;">
+                </div>
+                <div>
+                  <label class="admin-form-label" for="cfgMegaPrizeTimerMin" style="font-size: 0.62rem; color: #7dd3fc;">Gift Time (Min)</label>
+                  <input type="number" id="cfgMegaPrizeTimerMin" class="admin-form-input font-bold" min="1" value="60" style="font-size: 0.74rem; padding: 5px 7px;">
+                </div>
+                <div>
+                  <label class="admin-form-label" for="cfgMegaPrizeTaskLink" style="font-size: 0.62rem; color: #cbd5e1;">Gift Task Link</label>
+                  <input type="url" id="cfgMegaPrizeTaskLink" class="admin-form-input" value="https://t.me/TaskEarnChannel" placeholder="https://..." style="font-size: 0.74rem; padding: 5px 7px;">
+                </div>
+                <div>
+                  <label class="admin-form-label" for="cfgMegaPrizeVerifyCode" style="font-size: 0.62rem; color: #fde047;">Gift Win Code</label>
+                  <input type="text" id="cfgMegaPrizeVerifyCode" class="admin-form-input font-bold" value="GIFT1000" placeholder="Win Code" style="font-size: 0.74rem; padding: 5px 7px;">
+                </div>
+              </div>
+
+              <!-- 3 Circular Event Gifts Settings (1 Active at a Time for Player) -->
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 0.65rem;">
+                <div style="background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 10px; padding: 0.5rem;">
+                  <div style="font-size: 0.72rem; font-weight: 900; color: #7dd3fc; margin-bottom: 4px;">❄️ Circle 1 (Snow)</div>
+                  <label class="admin-form-label" for="cfgEvtSnowName" style="font-size: 0.6rem;">Label</label>
+                  <input type="text" id="cfgEvtSnowName" class="admin-form-input" value="Snow" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtSnowCost" style="font-size: 0.6rem;">Credit Cost</label>
+                  <input type="number" id="cfgEvtSnowCost" class="admin-form-input" min="1" value="1" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtSnowTimerMin" style="font-size: 0.6rem;">Timer (Min)</label>
+                  <input type="number" id="cfgEvtSnowTimerMin" class="admin-form-input" min="1" value="60" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtSnowRewardCoins" style="font-size: 0.6rem;">Win Coins (🪙)</label>
+                  <input type="number" id="cfgEvtSnowRewardCoins" class="admin-form-input" min="0" value="250" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtSnowLink" style="font-size: 0.6rem;">Task Link</label>
+                  <input type="url" id="cfgEvtSnowLink" class="admin-form-input" value="https://t.me/TaskEarnChannel" placeholder="https://..." style="font-size: 0.7rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtSnowCode" style="font-size: 0.6rem;">Win Code</label>
+                  <input type="text" id="cfgEvtSnowCode" class="admin-form-input font-bold" value="SNOW250" placeholder="Code" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtSnowLevel" style="font-size: 0.6rem;">Milestone Lvl</label>
+                  <input type="number" id="cfgEvtSnowLevel" class="admin-form-input" min="1" max="500" value="10" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtSnowCredits" style="font-size: 0.6rem;">Bonus Credits</label>
+                  <input type="number" id="cfgEvtSnowCredits" class="admin-form-input" min="1" value="25" style="font-size: 0.72rem; padding: 4px 6px;">
+                </div>
+                <div style="background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(251, 113, 133, 0.35); border-radius: 10px; padding: 0.5rem;">
+                  <div style="font-size: 0.72rem; font-weight: 900; color: #fda4af; margin-bottom: 4px;">🎈 Circle 2 (Balloon)</div>
+                  <label class="admin-form-label" for="cfgEvtBalloonName" style="font-size: 0.6rem;">Label</label>
+                  <input type="text" id="cfgEvtBalloonName" class="admin-form-input" value="Balloon" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtBalloonCost" style="font-size: 0.6rem;">Credit Cost</label>
+                  <input type="number" id="cfgEvtBalloonCost" class="admin-form-input" min="1" value="1" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtBalloonTimerMin" style="font-size: 0.6rem;">Timer (Min)</label>
+                  <input type="number" id="cfgEvtBalloonTimerMin" class="admin-form-input" min="1" value="60" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtBalloonRewardCoins" style="font-size: 0.6rem;">Win Coins (🪙)</label>
+                  <input type="number" id="cfgEvtBalloonRewardCoins" class="admin-form-input" min="0" value="400" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtBalloonLink" style="font-size: 0.6rem;">Task Link</label>
+                  <input type="url" id="cfgEvtBalloonLink" class="admin-form-input" value="https://t.me/TaskEarnChannel" placeholder="https://..." style="font-size: 0.7rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtBalloonCode" style="font-size: 0.6rem;">Win Code</label>
+                  <input type="text" id="cfgEvtBalloonCode" class="admin-form-input font-bold" value="BALLOON400" placeholder="Code" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtBalloonLevel" style="font-size: 0.6rem;">Milestone Lvl</label>
+                  <input type="number" id="cfgEvtBalloonLevel" class="admin-form-input" min="1" max="500" value="50" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtBalloonCredits" style="font-size: 0.6rem;">Bonus Credits</label>
+                  <input type="number" id="cfgEvtBalloonCredits" class="admin-form-input" min="1" value="75" style="font-size: 0.72rem; padding: 4px 6px;">
+                </div>
+                <div style="background: rgba(250, 204, 21, 0.12); border: 1px solid rgba(250, 204, 21, 0.35); border-radius: 10px; padding: 0.5rem;">
+                  <div style="font-size: 0.72rem; font-weight: 900; color: #fde047; margin-bottom: 4px;">🪁 Circle 3 (Kite)</div>
+                  <label class="admin-form-label" for="cfgEvtKiteName" style="font-size: 0.6rem;">Label</label>
+                  <input type="text" id="cfgEvtKiteName" class="admin-form-input" value="Kite" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtKiteCost" style="font-size: 0.6rem;">Credit Cost</label>
+                  <input type="number" id="cfgEvtKiteCost" class="admin-form-input" min="1" value="1" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtKiteTimerMin" style="font-size: 0.6rem;">Timer (Min)</label>
+                  <input type="number" id="cfgEvtKiteTimerMin" class="admin-form-input" min="1" value="60" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtKiteRewardCoins" style="font-size: 0.6rem;">Win Coins (🪙)</label>
+                  <input type="number" id="cfgEvtKiteRewardCoins" class="admin-form-input" min="0" value="600" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtKiteLink" style="font-size: 0.6rem;">Task Link</label>
+                  <input type="url" id="cfgEvtKiteLink" class="admin-form-input" value="https://t.me/TaskEarnChannel" placeholder="https://..." style="font-size: 0.7rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtKiteCode" style="font-size: 0.6rem;">Win Code</label>
+                  <input type="text" id="cfgEvtKiteCode" class="admin-form-input font-bold" value="KITE600" placeholder="Code" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtKiteLevel" style="font-size: 0.6rem;">Milestone Lvl</label>
+                  <input type="number" id="cfgEvtKiteLevel" class="admin-form-input" min="1" max="500" value="100" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtKiteCredits" style="font-size: 0.6rem;">Bonus Credits</label>
+                  <input type="number" id="cfgEvtKiteCredits" class="admin-form-input" min="1" value="150" style="font-size: 0.72rem; padding: 4px 6px;">
+                </div>
+              </div>
+
+              <button type="button" id="btnSaveAdminMegaEvents" onclick="saveAdminMegaEventsConfig()" style="width: 100%; padding: 9px 14px; font-size: 0.8rem; font-weight: 900; background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%); color: #fff; border: none; border-radius: 8px; cursor: pointer; box-shadow: 0 3px 10px rgba(139, 92, 246, 0.35);">
+                💾 Save Mega Prize &amp; Event Gifts ✓
+              </button>
+              <div id="adminMegaEventsStatusMsg" style="font-size: 0.75rem; color: #34d399; margin-top: 6px; font-weight: 700; display: none;"></div>
             </div>
           </div>
 
@@ -1165,6 +1291,7 @@
               <button type="button" class="filter-pill active" data-sec-tab="all" onclick="filterAdminEventSettings('all', this)">All Settings</button>
               <button type="button" class="filter-pill" data-sec-tab="limits" onclick="filterAdminEventSettings('limits', this)">📊 Limits</button>
               <button type="button" class="filter-pill" data-sec-tab="star" onclick="filterAdminEventSettings('star', this)">⭐ Star Unlock</button>
+              <button type="button" class="filter-pill" data-sec-tab="pass" onclick="filterAdminEventSettings('pass', this)">🎫 Pass Season</button>
               <button type="button" class="filter-pill" data-sec-tab="pro" onclick="filterAdminEventSettings('pro', this)">💎 Pro Group</button>
               <button type="button" class="filter-pill" data-sec-tab="wallet" onclick="filterAdminEventSettings('wallet', this)">🎁 Wallet Offers</button>
             </div>
@@ -1193,6 +1320,15 @@
                     <div style="font-size:0.68rem;color:#cbd5e1;margin-top:4px;">VIP Plan removed. Every N Google Form Tasks completed grants 1 Star Task unlock credit.</div>
                   </div>
                   <div id="adminVipPlansList" style="display:none;"></div>
+                </div>
+
+                <div class="admin-settings-sec" data-sec="pass" style="margin-bottom:0.85rem;">
+                  <div style="font-size:0.78rem;font-weight:900;color:#fde047;margin-bottom:6px;">🎫 Battle Pass Season Number Setting (Editable)</div>
+                  <div style="background:rgba(14,165,233,0.14);border:1.5px solid rgba(56,189,248,0.45);border-radius:12px;padding:0.7rem;">
+                    <label class="admin-form-label" for="cfgPassSeasonNumber" style="font-size:0.7rem;color:#7dd3fc;">🏆 Active Pass Season Number (Starts at Season 1)</label>
+                    <input type="number" id="cfgPassSeasonNumber" class="admin-form-input font-bold" min="1" max="9999" value="1" style="color:#fde047;font-size:1rem;">
+                    <div style="font-size:0.68rem;color:#cbd5e1;margin-top:4px;">Default starts at Season 1. Changing and saving updates the active Season Number across Admin &amp; player Pass pages in real time.</div>
+                  </div>
                 </div>
 
                 <div class="admin-settings-sec" data-sec="pro" style="margin-bottom:0.85rem;">
@@ -1366,7 +1502,7 @@
       <!-- 1. Edit Task -->
       <button type="button" class="admin-menu-item active" id="adminMenuTasks" onclick="switchAdminSubView('tasks')" title="Edit Tasks &amp; Missions">
         <div class="menu-icon-wrap">
-          <img src="../frontend/assets/menu/nav-admin-edit.png" alt="Edit Task" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" />
+          <img src="../frontend/assets/menu/nav-admin-edit.png" alt="Edit Task" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Edit Task</span>
         <span class="admin-nav-counter" id="adminMenuTaskCount">0</span>
@@ -1375,7 +1511,7 @@
       <!-- 2. All Users -->
       <button type="button" class="admin-menu-item" id="adminMenuUsers" onclick="switchAdminSubView('users')" title="All Users">
         <div class="menu-icon-wrap">
-          <img src="../frontend/assets/menu/nav-admin-users.png" alt="All Users" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" />
+          <img src="../frontend/assets/menu/nav-admin-users.png" alt="All Users" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">All Users</span>
         <span class="admin-nav-counter" id="adminMenuUserCount">0</span>
@@ -1384,7 +1520,7 @@
       <!-- 3. Requests -->
       <button type="button" class="admin-menu-item" id="adminMenuWithdraw" onclick="switchAdminSubView('withdraw')" title="Withdrawal Requests">
         <div class="menu-icon-wrap">
-          <img src="../frontend/assets/menu/nav-admin-requests.png" alt="Requests" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" />
+          <img src="../frontend/assets/menu/nav-admin-requests.png" alt="Requests" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Requests</span>
         <span class="admin-nav-counter" id="adminMenuPendingCount" style="background: #f59e0b;">0</span>
@@ -1393,7 +1529,7 @@
       <!-- 4. Event -->
       <button type="button" class="admin-menu-item" id="adminMenuEvent" onclick="switchAdminSubView('event')" title="Leaderboard Event">
         <div class="menu-icon-wrap">
-          <img src="../frontend/assets/menu/nav-admin-event.png" alt="Event" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" />
+          <img src="../frontend/assets/menu/nav-admin-event.png" alt="Event" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Event</span>
       </button>
@@ -1401,7 +1537,7 @@
       <!-- 5. Logout Admin -> Safely Sign Out to Profile -->
       <button type="button" class="admin-menu-item btn-exit-admin-tab" id="adminMenuExit" onclick="adminLogout()" title="Sign out of Admin session &amp; return to Profile">
         <div class="menu-icon-wrap">
-          <img src="../frontend/assets/menu/nav-admin-logout.png" alt="Logout" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" />
+          <img src="../frontend/assets/menu/nav-admin-logout.png" alt="Logout" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label" style="color: #f87171;">Logout</span>
       </button>
@@ -1744,10 +1880,16 @@
       </div>
 
       <form id="adminPassEditModalForm" onsubmit="handleSavePassSettingsForm(event)" class="admin-modal-body">
-        <!-- Season Title -->
-        <div class="admin-form-group">
-          <label class="admin-form-label" for="editPassSeasonName">Season Title / Name *</label>
-          <input type="text" id="editPassSeasonName" class="admin-form-input font-bold" value="Season 6: Light the Fuse" required style="color: #fde047;">
+        <!-- Season Number & Title -->
+        <div style="display: flex; gap: 0.5rem; margin-bottom: 0.75rem;">
+          <div style="width: 115px;">
+            <label class="admin-form-label" for="editPassSeasonNumber">Season No. *</label>
+            <input type="number" id="editPassSeasonNumber" class="admin-form-input font-bold" value="1" min="1" max="9999" required style="color: #38bdf8;">
+          </div>
+          <div class="admin-form-group" style="flex: 1; margin-bottom: 0;">
+            <label class="admin-form-label" for="editPassSeasonName">Season Title / Name *</label>
+            <input type="text" id="editPassSeasonName" class="admin-form-input font-bold" value="Season 1: Light the Fuse" required style="color: #fde047;">
+          </div>
         </div>
 
         <!-- Duration Days & Total Levels -->
@@ -1827,7 +1969,7 @@
         
         <!-- User Identity Header Banner -->
         <div style="display: flex; align-items: center; gap: 0.75rem; background: #060e24; padding: 0.75rem; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.35);">
-          <span id="userEditAvatar" style="display: inline-flex; align-items: center; justify-content: center; background: transparent; border: none;"><img src="../frontend/assets/avatars/avatar-1.png" alt="Avatar" class="sticker-3d-avatar-img" style="width: 46px; height: 46px;" /></span>
+          <span id="userEditAvatar" style="display: inline-flex; align-items: center; justify-content: center; background: transparent; border: none;"><img src="../frontend/assets/avatars/avatar-1.png" alt="Avatar" class="sticker-3d-avatar-img" style="width: 46px; height: 46px;" decoding="async" /></span>
           <div style="flex: 1;">
             <div style="font-weight: 800; font-size: 0.95rem; color: #ffffff;" id="userEditNameDisplay">Player</div>
             <div style="font-size: 0.72rem; color: #94a3b8; display: flex; gap: 6px; align-items: center; margin-top: 2px;">
@@ -1846,14 +1988,14 @@
           </label>
           <input type="hidden" id="userEditAvatarInput" value="avatar-1.png" />
           <div id="userEditAvatarPickerRow" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 4px 2px;">
-            <button type="button" class="avatar-3d-option" data-avatar="avatar-1.png" onclick="setEditUserAvatar('avatar-1.png')" title="Ninja"><img src="../frontend/assets/avatars/avatar-1.png" alt="Ninja" class="sticker-3d-avatar-img" style="width:38px;height:38px;" /></button>
-            <button type="button" class="avatar-3d-option" data-avatar="avatar-2.png" onclick="setEditUserAvatar('avatar-2.png')" title="Prince"><img src="../frontend/assets/avatars/avatar-2.png" alt="Prince" class="sticker-3d-avatar-img" style="width:38px;height:38px;" /></button>
-            <button type="button" class="avatar-3d-option" data-avatar="avatar-3.png" onclick="setEditUserAvatar('avatar-3.png')" title="Fox"><img src="../frontend/assets/avatars/avatar-3.png" alt="Fox" class="sticker-3d-avatar-img" style="width:38px;height:38px;" /></button>
-            <button type="button" class="avatar-3d-option" data-avatar="avatar-4.png" onclick="setEditUserAvatar('avatar-4.png')" title="Lion"><img src="../frontend/assets/avatars/avatar-4.png" alt="Lion" class="sticker-3d-avatar-img" style="width:38px;height:38px;" /></button>
-            <button type="button" class="avatar-3d-option" data-avatar="avatar-5.png" onclick="setEditUserAvatar('avatar-5.png')" title="Robot"><img src="../frontend/assets/avatars/avatar-5.png" alt="Robot" class="sticker-3d-avatar-img" style="width:38px;height:38px;" /></button>
-            <button type="button" class="avatar-3d-option" data-avatar="avatar-6.png" onclick="setEditUserAvatar('avatar-6.png')" title="Gem"><img src="../frontend/assets/avatars/avatar-6.png" alt="Gem" class="sticker-3d-avatar-img" style="width:38px;height:38px;" /></button>
-            <button type="button" class="avatar-3d-option" data-avatar="avatar-7.png" onclick="setEditUserAvatar('avatar-7.png')" title="Astronaut"><img src="../frontend/assets/avatars/avatar-7.png" alt="Astronaut" class="sticker-3d-avatar-img" style="width:38px;height:38px;" /></button>
-            <button type="button" class="avatar-3d-option" data-avatar="avatar-8.png" onclick="setEditUserAvatar('avatar-8.png')" title="Tiger"><img src="../frontend/assets/avatars/avatar-8.png" alt="Tiger" class="sticker-3d-avatar-img" style="width:38px;height:38px;" /></button>
+            <button type="button" class="avatar-3d-option" data-avatar="avatar-1.png" onclick="setEditUserAvatar('avatar-1.png')" title="Ninja"><img src="../frontend/assets/avatars/avatar-1.png" alt="Ninja" class="sticker-3d-avatar-img" style="width:38px;height:38px;" decoding="async" /></button>
+            <button type="button" class="avatar-3d-option" data-avatar="avatar-2.png" onclick="setEditUserAvatar('avatar-2.png')" title="Prince"><img src="../frontend/assets/avatars/avatar-2.png" alt="Prince" class="sticker-3d-avatar-img" style="width:38px;height:38px;" decoding="async" /></button>
+            <button type="button" class="avatar-3d-option" data-avatar="avatar-3.png" onclick="setEditUserAvatar('avatar-3.png')" title="Fox"><img src="../frontend/assets/avatars/avatar-3.png" alt="Fox" class="sticker-3d-avatar-img" style="width:38px;height:38px;" decoding="async" /></button>
+            <button type="button" class="avatar-3d-option" data-avatar="avatar-4.png" onclick="setEditUserAvatar('avatar-4.png')" title="Lion"><img src="../frontend/assets/avatars/avatar-4.png" alt="Lion" class="sticker-3d-avatar-img" style="width:38px;height:38px;" decoding="async" /></button>
+            <button type="button" class="avatar-3d-option" data-avatar="avatar-5.png" onclick="setEditUserAvatar('avatar-5.png')" title="Robot"><img src="../frontend/assets/avatars/avatar-5.png" alt="Robot" class="sticker-3d-avatar-img" style="width:38px;height:38px;" decoding="async" /></button>
+            <button type="button" class="avatar-3d-option" data-avatar="avatar-6.png" onclick="setEditUserAvatar('avatar-6.png')" title="Gem"><img src="../frontend/assets/avatars/avatar-6.png" alt="Gem" class="sticker-3d-avatar-img" style="width:38px;height:38px;" decoding="async" /></button>
+            <button type="button" class="avatar-3d-option" data-avatar="avatar-7.png" onclick="setEditUserAvatar('avatar-7.png')" title="Astronaut"><img src="../frontend/assets/avatars/avatar-7.png" alt="Astronaut" class="sticker-3d-avatar-img" style="width:38px;height:38px;" decoding="async" /></button>
+            <button type="button" class="avatar-3d-option" data-avatar="avatar-8.png" onclick="setEditUserAvatar('avatar-8.png')" title="Tiger"><img src="../frontend/assets/avatars/avatar-8.png" alt="Tiger" class="sticker-3d-avatar-img" style="width:38px;height:38px;" decoding="async" /></button>
           </div>
         </div>
 
@@ -2041,9 +2183,9 @@
   </div><!-- /.mobile-container -->
 
   <script type="module" src="../frontend/firebase-config.js"></script>
-  <script src="../frontend/telegram-stars.js"></script>
-  <script src="../frontend/task-engine.js"></script>
-  <script src="script.js"></script>
+  <script src="../frontend/telegram-stars.js" defer></script>
+  <script src="../frontend/task-engine.js" defer></script>
+  <script src="script.js" defer></script>
   <script src="../frontend/tap-video-fx.js" defer></script>
 </body>
 </html>

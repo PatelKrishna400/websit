@@ -1,17 +1,24 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- Fredoka Google Font -->
+  <!-- Preconnect CDNs & Shared Non-Blocking Google Fonts -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com">
+  <link rel="dns-prefetch" href="https://telegram.org">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Titan+One&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Titan+One&display=swap"></noscript>
+  <link rel="modulepreload" href="../../firebase-config.js">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Frontend — Powerup Shop</title>
   <!-- Firebase SDK & Real-Time Cloud Connection -->
   <script type="module" src="../../firebase-config.js"></script>
   <link rel="stylesheet" href="style.css">
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="../../glass-theme.css">
+  <script async src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="dns-prefetch" href="//libtl.com">
   <script
     async
@@ -28,32 +35,29 @@
     <!-- Top Header Bar -->
     <header class="home-header">
       <div class="header-user">
-        <div class="user-avatar"><img src="../../assets/avatars/avatar-1.png" alt="Avatar" class="sticker-3d-avatar-img" style="width: 36px; height: 36px; object-fit: contain; display: block;" /></div>
+        <div class="user-avatar" id="headerUserAvatar"><img src="../../assets/avatars/avatar-1.png" alt="Avatar" width="34" height="34" loading="eager" decoding="sync" fetchpriority="high" class="sticker-3d-avatar-img" style="width: 34px; height: 34px; object-fit: contain; display: block;" /></div>
         <div class="user-meta">
-          <span class="user-name">Player</span>
-          <span class="user-level">ITEM SHOP</span>
+          <span class="user-name" id="headerUserName">Player</span>
+          <span class="user-level" id="headerUserLevel">PROFILE &bull; LVL 0</span>
         </div>
       </div>
       <div class="header-pills">
-        <div class="coin-pill" id="coinPill" title="Total Coin Balance • Tap to manage" onclick="window.openBalanceManageModal && window.openBalanceManageModal('coins')">
-          <img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-sm" />
+        <div class="coin-pill" id="coinPill" title="Balance Manager &bull; Coins" onclick="window.openBalanceManageModal && window.openBalanceManageModal('coins')">
+          <img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-sm" decoding="async" />
           <span class="coin-value" id="shopCoinsDisplayTop">0</span>
         </div>
-        <div class="star-pill" id="starPill" title="Total Star Balance • Tap to manage" onclick="window.openBalanceManageModal && window.openBalanceManageModal('stars')">
-          <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-sm" />
+        <div class="star-pill" id="starPill" title="Balance Manager &bull; Stars" onclick="window.openBalanceManageModal && window.openBalanceManageModal('stars')">
+          <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-sm" decoding="async" />
           <span class="star-value" id="shopStarsDisplayTop">0</span>
         </div>
-        <div class="ticket-pill" id="ticketPill" title="Total Ticket Balance">
-          <img src="../../assets/stickers/sticker-ticket.png" alt="Tickets" class="ui-3d-sticker-sm" />
-          <span class="ticket-value" id="shopTicketsDisplayTop">0</span>
-        </div>
-        <div class="streak-pill" id="streakPill" title="Daily Streak Rewards • Tap to open" onclick="openDailyStreakModal()">
-          <span class="streak-logo"><img src="../../assets/stickers/sticker-flame.png" alt="Streak" class="ui-3d-sticker-sm" /></span>
-          <span class="streak-value" id="userStreakDisplay" style="display: none;">Day 1</span>
+        <div class="streak-pill" id="streakPill" title="Daily Streak Rewards &bull; Tap to open" onclick="openDailyStreakModal()">
+          <span class="streak-logo"><img src="../../assets/stickers/sticker-flame.png" alt="Streak" class="ui-3d-sticker-sm" decoding="async" /></span>
+          <span class="streak-value" id="userStreakDisplay">Day 1</span>
           <span class="streak-badge-dot" id="streakNotificationDot" style="display: none;"></span>
         </div>
       </div>
     </header>
+    <script>(function(){try{var a=localStorage.getItem('player_avatar')||'avatar-1.png';var m=String(a).match(/avatar-([1-8])\.png/i);var f=m?('avatar-'+m[1]+'.png'):'avatar-1.png';var s='../../assets/avatars/'+f;var img=document.querySelector('#headerUserAvatar img.sticker-3d-avatar-img');if(img&&img.getAttribute('src')!==s)img.setAttribute('src',s);if(typeof Image==='function'){var p=new Image();p.decoding='sync';p.src=s;}var u=localStorage.getItem('player_username');var n=document.getElementById('headerUserName');if(n&&u&&u.trim())n.textContent=u.trim();}catch(e){}})();</script>
 
     <!-- Page Content -->
     <main class="page-content">
@@ -61,11 +65,11 @@
       <!-- Star Store: Free Coins Banner + 3 Square Star Pack Tabs -->
       <div class="shop-section-header shop-item-coin">
         <h3 class="shop-section-title">
-          <img src="../../assets/stickers/sticker-star.png" alt="Star" class="ui-3d-sticker-md" />
+          <img src="../../assets/stickers/sticker-star.png" alt="Star" class="ui-3d-sticker-md" decoding="async" />
           <span>Star Store</span>
           <span class="shop-section-badge">
             <span>Pay with Coins</span>
-            <img src="../../assets/stickers/sticker-coin.png" alt="Coin" class="ui-3d-sticker-xs" />
+            <img src="../../assets/stickers/sticker-coin.png" alt="Coin" class="ui-3d-sticker-xs" decoding="async" />
           </span>
         </h3>
       </div>
@@ -75,19 +79,19 @@
         <!-- 1. Free Coins Tab / Watch Ad for +100 Coins -->
         <div class="star-shop-card shop-item-coin shop-ad-card shop-free-tab shop-free-coins-tab" id="adCoinsCard">
           <div class="shop-free-icon-wrap">
-            <img src="../../assets/stickers/sticker-coin.png" alt="Free Coins" class="ui-3d-sticker-lg" />
+            <img src="../../assets/stickers/sticker-coin.png" alt="Free Coins" class="ui-3d-sticker-lg" decoding="async" />
           </div>
           <div class="shop-info">
             <div class="shop-name">
               <span class="shop-free-pill">FREE</span>
               <span>Free Coins</span>
-              <span class="star-pack-badge ad-badge">+100 <img src="../../assets/stickers/sticker-coin.png" alt="" class="ui-3d-sticker-xs" /></span>
+              <span class="star-pack-badge ad-badge">+100 <img src="../../assets/stickers/sticker-coin.png" alt="" class="ui-3d-sticker-xs" decoding="async" /></span>
             </div>
             <div class="shop-free-desc">Watch 1 short Ad to claim +100 Coins!</div>
           </div>
           <button class="btn-buy btn-affordable" id="btnWatchAdCoins" onclick="watchAdForCoins(this)">
             <span>Watch Ad</span>
-            <img src="../../assets/stickers/sticker-tv.png" alt="Ad" class="ui-3d-sticker-xs" />
+            <img src="../../assets/stickers/sticker-tv.png" alt="Ad" class="ui-3d-sticker-xs" decoding="async" />
           </button>
         </div>
 
@@ -96,31 +100,31 @@
           <!-- Tab 1: 50 Stars (Stack of Stars + Standing Leaning Star) -->
           <div class="shop-square-card shop-square-star sq-star-1 shop-item-star" id="starCard50" onclick="buyStarsWithCoins(50, 3000, 'star_pack_50')" role="button" tabindex="0">
             <div class="sq-top-bar">
-              <span class="sq-title">50 <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-xs" /></span>
+              <span class="sq-title">50 <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-xs" decoding="async" /></span>
               <span class="sq-badge">20%</span>
             </div>
             <div class="sq-art-spacer"></div>
-            <button type="button" class="btn-buy sq-price-btn" id="btnBuyCoins50" onclick="event.stopPropagation(); buyStarsWithCoins(50, 3000, 'star_pack_50')">3,000 <img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-xs" /></button>
+            <button type="button" class="btn-buy sq-price-btn" id="btnBuyCoins50" onclick="event.stopPropagation(); buyStarsWithCoins(50, 3000, 'star_pack_50')">3,000 <img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-xs" decoding="async" /></button>
           </div>
 
           <!-- Tab 2: 100 Stars (Heap of Stars) -->
           <div class="shop-square-card shop-square-star sq-star-2 shop-item-star" id="starCard100" onclick="buyStarsWithCoins(100, 6000, 'star_pack_100')" role="button" tabindex="0">
             <div class="sq-top-bar">
-              <span class="sq-title">100 <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-xs" /></span>
+              <span class="sq-title">100 <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-xs" decoding="async" /></span>
               <span class="sq-badge">25%</span>
             </div>
             <div class="sq-art-spacer"></div>
-            <button type="button" class="btn-buy sq-price-btn" id="btnBuyCoins100" onclick="event.stopPropagation(); buyStarsWithCoins(100, 6000, 'star_pack_100')">6,000 <img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-xs" /></button>
+            <button type="button" class="btn-buy sq-price-btn" id="btnBuyCoins100" onclick="event.stopPropagation(); buyStarsWithCoins(100, 6000, 'star_pack_100')">6,000 <img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-xs" decoding="async" /></button>
           </div>
 
           <!-- Tab 3: 500 Stars (Box w/ Stars + Heap + Outside Box Support Star) -->
           <div class="shop-square-card shop-square-star sq-star-3 shop-item-star" id="starCard500" onclick="buyStarsWithCoins(500, 30000, 'star_pack_500')" role="button" tabindex="0">
             <div class="sq-top-bar">
-              <span class="sq-title">500 <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-xs" /></span>
+              <span class="sq-title">500 <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-xs" decoding="async" /></span>
               <span class="sq-badge sq-badge-best">40%</span>
             </div>
             <div class="sq-art-spacer"></div>
-            <button type="button" class="btn-buy sq-price-btn" id="btnBuyCoins500" onclick="event.stopPropagation(); buyStarsWithCoins(500, 30000, 'star_pack_500')">30,000 <img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-xs" /></button>
+            <button type="button" class="btn-buy sq-price-btn" id="btnBuyCoins500" onclick="event.stopPropagation(); buyStarsWithCoins(500, 30000, 'star_pack_500')">30,000 <img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-xs" decoding="async" /></button>
           </div>
         </div>
 
@@ -129,11 +133,13 @@
       <!-- Ticket Store: Free Tickets Banner + 3 Square Ticket Pack Tabs -->
       <div class="shop-section-header shop-item-ticket">
         <h3 class="shop-section-title">
-          <img src="../../assets/stickers/sticker-ticket.png" alt="Ticket" class="ui-3d-sticker-md" />
+          <img src="../../assets/stickers/sticker-ticket.png" alt="Ticket" class="ui-3d-sticker-md" decoding="async" />
           <span>Ticket Store</span>
           <span class="shop-section-badge">
-            <span>Pay with Stars</span>
-            <img src="../../assets/stickers/sticker-star.png" alt="Star" class="ui-3d-sticker-xs" />
+            <img src="../../assets/stickers/sticker-ticket.png" alt="Tickets" class="ui-3d-sticker-xs" decoding="async" />
+            <span class="ticket-value" id="shopTicketsDisplayTop">0</span>
+            <span>&bull; Stars</span>
+            <img src="../../assets/stickers/sticker-star.png" alt="Star" class="ui-3d-sticker-xs" decoding="async" />
           </span>
         </h3>
       </div>
@@ -143,19 +149,19 @@
         <!-- 1. Free Tickets Tab / Watch Ad for +1 Ticket -->
         <div class="star-shop-card shop-item-ticket shop-ad-card shop-free-tab shop-free-tickets-tab" id="adTicketsCard">
           <div class="shop-free-icon-wrap ticket">
-            <img src="../../assets/stickers/sticker-ticket.png" alt="Free Tickets" class="ui-3d-sticker-lg" />
+            <img src="../../assets/stickers/sticker-ticket.png" alt="Free Tickets" class="ui-3d-sticker-lg" decoding="async" />
           </div>
           <div class="shop-info">
             <div class="shop-name">
               <span class="shop-free-pill ticket">FREE</span>
               <span>Free Tickets</span>
-              <span class="star-pack-badge ticket-badge ad-badge">+1 <img src="../../assets/stickers/sticker-ticket.png" alt="" class="ui-3d-sticker-xs" /></span>
+              <span class="star-pack-badge ticket-badge ad-badge">+1 <img src="../../assets/stickers/sticker-ticket.png" alt="" class="ui-3d-sticker-xs" decoding="async" /></span>
             </div>
             <div class="shop-free-desc">Watch 1 short Ad to claim +1 Free Ticket!</div>
           </div>
           <button class="btn-buy btn-affordable" id="btnWatchAdTickets" onclick="watchAdForTickets(this)">
             <span>Watch Ad</span>
-            <img src="../../assets/stickers/sticker-tv.png" alt="Ad" class="ui-3d-sticker-xs" />
+            <img src="../../assets/stickers/sticker-tv.png" alt="Ad" class="ui-3d-sticker-xs" decoding="async" />
           </button>
         </div>
 
@@ -164,31 +170,31 @@
           <!-- Tab 1: 100 Tickets (Stack of Tickets + Standing Leaning Ticket) -->
           <div class="shop-square-card shop-square-ticket sq-ticket-1 shop-item-ticket" id="ticketCard100" onclick="buyTicketsWithStars(100, 150, 'ticket_pack_100')" role="button" tabindex="0">
             <div class="sq-top-bar">
-              <span class="sq-title">100 <img src="../../assets/stickers/sticker-ticket.png" alt="Tickets" class="ui-3d-sticker-xs" /></span>
+              <span class="sq-title">100 <img src="../../assets/stickers/sticker-ticket.png" alt="Tickets" class="ui-3d-sticker-xs" decoding="async" /></span>
               <span class="sq-badge sq-badge-ticket">10%</span>
             </div>
             <div class="sq-art-spacer"></div>
-            <button type="button" class="btn-buy sq-price-btn" id="btnBuyTickets100" onclick="event.stopPropagation(); buyTicketsWithStars(100, 150, 'ticket_pack_100')">150 <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-xs" /></button>
+            <button type="button" class="btn-buy sq-price-btn" id="btnBuyTickets100" onclick="event.stopPropagation(); buyTicketsWithStars(100, 150, 'ticket_pack_100')">150 <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-xs" decoding="async" /></button>
           </div>
 
           <!-- Tab 2: 500 Tickets (Heap of Tickets) -->
           <div class="shop-square-card shop-square-ticket sq-ticket-2 shop-item-ticket" id="ticketCard500" onclick="buyTicketsWithStars(500, 750, 'ticket_pack_500')" role="button" tabindex="0">
             <div class="sq-top-bar">
-              <span class="sq-title">500 <img src="../../assets/stickers/sticker-ticket.png" alt="Tickets" class="ui-3d-sticker-xs" /></span>
+              <span class="sq-title">500 <img src="../../assets/stickers/sticker-ticket.png" alt="Tickets" class="ui-3d-sticker-xs" decoding="async" /></span>
               <span class="sq-badge sq-badge-hot">HOT</span>
             </div>
             <div class="sq-art-spacer"></div>
-            <button type="button" class="btn-buy sq-price-btn" id="btnBuyTickets500" onclick="event.stopPropagation(); buyTicketsWithStars(500, 750, 'ticket_pack_500')">750 <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-xs" /></button>
+            <button type="button" class="btn-buy sq-price-btn" id="btnBuyTickets500" onclick="event.stopPropagation(); buyTicketsWithStars(500, 750, 'ticket_pack_500')">750 <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-xs" decoding="async" /></button>
           </div>
 
           <!-- Tab 3: 1,000 Tickets (Box w/ Tickets + Heap + Outside Box Support Ticket) -->
           <div class="shop-square-card shop-square-ticket sq-ticket-3 shop-item-ticket" id="ticketCard1000" onclick="buyTicketsWithStars(1000, 1500, 'ticket_pack_1000')" role="button" tabindex="0">
             <div class="sq-top-bar">
-              <span class="sq-title">1K <img src="../../assets/stickers/sticker-ticket.png" alt="Tickets" class="ui-3d-sticker-xs" /></span>
+              <span class="sq-title">1K <img src="../../assets/stickers/sticker-ticket.png" alt="Tickets" class="ui-3d-sticker-xs" decoding="async" /></span>
               <span class="sq-badge sq-badge-best">BEST</span>
             </div>
             <div class="sq-art-spacer"></div>
-            <button type="button" class="btn-buy sq-price-btn" id="btnBuyTickets1000" onclick="event.stopPropagation(); buyTicketsWithStars(1000, 1500, 'ticket_pack_1000')">1,500 <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-xs" /></button>
+            <button type="button" class="btn-buy sq-price-btn" id="btnBuyTickets1000" onclick="event.stopPropagation(); buyTicketsWithStars(1000, 1500, 'ticket_pack_1000')">1,500 <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-xs" decoding="async" /></button>
           </div>
         </div>
 
@@ -202,7 +208,7 @@
       <!-- 1. Shop Page Link (Active) -->
       <a href="../shop/index.html" class="below-menu-item active" id="menuShop" title="Shop">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-shop.png" alt="Shop" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" />
+          <img src="../../assets/menu/nav-shop.png" alt="Shop" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Shop</span>
       </a>
@@ -210,7 +216,7 @@
       <!-- 2. Pass Page Link -->
       <a href="../leaderboard/index.html" class="below-menu-item" id="menuLeaderboard" title="Pass">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-pass.png" alt="Pass" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" />
+          <img src="../../assets/menu/nav-pass.png" alt="Pass" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Pass</span>
       </a>
@@ -218,7 +224,7 @@
       <!-- 3. Home Page Link (Center) -->
       <a href="../home/index.html" class="below-menu-item center-home-btn" id="menuHome" title="Home">
         <div class="center-home-icon-wrap">
-          <img src="../../assets/menu/nav-home.png" alt="Home" class="menu-3d-sticker center-home-3d-sticker" style="width: 42px; height: 42px; object-fit: contain; display: block; pointer-events: none;" />
+          <img src="../../assets/menu/nav-home.png" alt="Home" class="menu-3d-sticker center-home-3d-sticker" style="width: 42px; height: 42px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Home</span>
       </a>
@@ -226,7 +232,7 @@
       <!-- 4. Wallet Page Link -->
       <a href="../wallet/index.html" class="below-menu-item" id="menuWallet" title="Wallet">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-wallet.png" alt="Wallet" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" />
+          <img src="../../assets/menu/nav-wallet.png" alt="Wallet" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Wallet</span>
       </a>
@@ -234,7 +240,7 @@
       <!-- 5. Profile Page Link -->
       <a href="../profile/index.html" class="below-menu-item" id="menuProfile" title="Profile">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-profile.png" alt="Profile" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" />
+          <img src="../../assets/menu/nav-profile.png" alt="Profile" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Profile</span>
       </a>
@@ -263,9 +269,9 @@
 
   </div>
 
-  <script src="../../ad-service.js"></script>
-  <script src="script.js"></script>
-  <script src="../../daily-streak.js"></script>
+  <script src="../../ad-service.js" defer></script>
+  <script src="script.js" defer></script>
+  <script src="../../daily-streak.js" defer></script>
   <script src="../../tap-video-fx.js" defer></script>
 </body>
 </html>
