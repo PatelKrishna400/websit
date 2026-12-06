@@ -105,6 +105,44 @@ try {
 const SHOP_UNLOCK_STORAGE_KEY = 'task_game_shop_unlocks';
 const SHOP_UNLOCK_DURATION_MS = 1 * 60 * 60 * 1000; // 1 hour = 3,600,000 ms
 
+function getShopFreeCoinsAmount() {
+  try {
+    const s = (window.TapEmpireUtils && typeof window.TapEmpireUtils.getAppSettings === 'function')
+      ? window.TapEmpireUtils.getAppSettings()
+      : null;
+    const v = parseInt(s && s.shopConfig && s.shopConfig.freeCoinsAdReward, 10);
+    if (!isNaN(v) && v >= 1) return v;
+  } catch (e) {}
+  return 10;
+}
+
+function getShopFreeTicketsAmount() {
+  try {
+    const s = (window.TapEmpireUtils && typeof window.TapEmpireUtils.getAppSettings === 'function')
+      ? window.TapEmpireUtils.getAppSettings()
+      : null;
+    const v = parseInt(s && s.shopConfig && s.shopConfig.freeTicketsAdReward, 10);
+    if (!isNaN(v) && v >= 1) return v;
+  } catch (e) {}
+  return 1;
+}
+
+function applyDynamicShopConfig() {
+  const freeCoins = getShopFreeCoinsAmount();
+  const freeTickets = getShopFreeTicketsAmount();
+  if (SHOP_ITEMS && SHOP_ITEMS.ad_coins) SHOP_ITEMS.ad_coins.rewardAmount = freeCoins;
+  const cBadge = document.getElementById('freeCoinsBadgeAmt');
+  if (cBadge) cBadge.innerHTML = `+${freeCoins.toLocaleString()} <img src="../../assets/stickers/sticker-coin.png" alt="" class="ui-3d-sticker-xs" decoding="async" />`;
+  const cDesc = document.getElementById('freeCoinsDescText');
+  if (cDesc) cDesc.textContent = `Watch 1 short Ad to claim +${freeCoins.toLocaleString()} Coins!`;
+  const tBadge = document.getElementById('freeTicketsBadgeAmt');
+  if (tBadge) tBadge.innerHTML = `+${freeTickets.toLocaleString()} <img src="../../assets/stickers/sticker-ticket.png" alt="" class="ui-3d-sticker-xs" decoding="async" />`;
+  const tDesc = document.getElementById('freeTicketsDescText');
+  if (tDesc) tDesc.textContent = `Watch 1 short Ad to claim +${freeTickets.toLocaleString()} Free Ticket${freeTickets === 1 ? '' : 's'}!`;
+}
+window.getShopFreeCoinsAmount = getShopFreeCoinsAmount;
+window.applyDynamicShopConfig = applyDynamicShopConfig;
+
 const SHOP_ITEMS = {
   'ad_coins': {
     btnId: 'btnWatchAdCoins',
@@ -114,7 +152,7 @@ const SHOP_ITEMS = {
     costCoins: 0,
     costStars: 0,
     rewardType: 'coins',
-    rewardAmount: 100 // Adds only 100 coins
+    rewardAmount: 10 // Editable in Admin (default +10 Coins)
   },
   'star_pack_50': {
     btnId: 'btnBuyCoins50',
@@ -549,7 +587,7 @@ function syncAllBalances(coins, stars, tickets) {
 window.syncAllBalances = syncAllBalances;
 
 // ============================================================================
-// WATCH ADS REWARDS: Free Coins (+100 🪙 ONLY) & Free Tickets (+1 🎟️ ONLY)
+// WATCH ADS REWARDS: Free Coins (+10 🪙 default, editable) & Free Tickets (+1 🎟️)
 // ============================================================================
 let isShopAdRunning = false;
 let shopAdInterval = null;
@@ -645,7 +683,7 @@ async function claimAdReward(rewardType, rewardAmount, itemId) {
 
   const txId = `shop_ad_${itemId}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const isCoins = rewardType === 'coins';
-  const exactReward = isCoins ? 100 : 1;
+  const exactReward = isCoins ? getShopFreeCoinsAmount() : getShopFreeTicketsAmount();
 
   let newCoins = parseInt(localStorage.getItem('task_game_coins') || localStorage.getItem('user_coins') || localStorage.getItem('task_game_coins_alt') || '0', 10) || 0;
   let newTickets = parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || localStorage.getItem('task_game_tickets') || '0', 10) || 0;
@@ -658,7 +696,7 @@ async function claimAdReward(rewardType, rewardAmount, itemId) {
         shopUnlocks: unlocks,
         adsWatched: nextAds
       },
-      reason: isCoins ? 'Shop: Free Coins Ad (+100)' : 'Shop: Free Ticket Ad (+1)',
+      reason: isCoins ? `Shop: Free Coins Ad (+${exactReward})` : `Shop: Free Ticket Ad (+${exactReward})`,
       txId
     });
     if (!mut.ok) {
@@ -698,27 +736,27 @@ async function claimAdReward(rewardType, rewardAmount, itemId) {
     if (typeof window.saveCurrentProfileToFirestore === 'function') {
       try { await Promise.race([Promise.resolve(window.saveCurrentProfileToFirestore()), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
     }
-    alert(`🎉 Free Coins Claimed!\n\nYou watched the ad and claimed +100 Coins 🪙!\n\n• New Coin Balance: ${newCoins.toLocaleString()} 🪙\n• Cooldown: Item unlocks in 1 hour`);
-    showShopToast(`🎉 +100 Free Coins added!`, 'success');
+    alert(`🎉 Free Coins Claimed!\n\nYou watched the ad and claimed +${exactReward.toLocaleString()} Coins 🪙!\n\n• New Coin Balance: ${newCoins.toLocaleString()} 🪙\n• Cooldown: Item unlocks in 1 hour`);
+    showShopToast(`🎉 +${exactReward.toLocaleString()} Free Coins added!`, 'success');
   } else {
     shopSfx.playPurchase();
     syncAllBalances(undefined, undefined, newTickets);
     if (typeof window.saveCurrentProfileToFirestore === 'function') {
       try { await Promise.race([Promise.resolve(window.saveCurrentProfileToFirestore()), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
     }
-    alert(`🎉 Free Ticket Claimed!\n\nYou watched the ad and claimed +1 Ticket 🎟️!\n\n• New Ticket Balance: ${newTickets.toLocaleString()} 🎟️\n• Cooldown: Item unlocks in 1 hour`);
-    showShopToast(`🎉 +1 Free Ticket added!`, 'success');
+    alert(`🎉 Free Ticket Claimed!\n\nYou watched the ad and claimed +${exactReward} Ticket${exactReward === 1 ? '' : 's'} 🎟️!\n\n• New Ticket Balance: ${newTickets.toLocaleString()} 🎟️\n• Cooldown: Item unlocks in 1 hour`);
+    showShopToast(`🎉 +${exactReward} Free Ticket added!`, 'success');
   }
   return true;
 }
 
 function watchAdForCoins(btn) {
-  openAndPlayShopAd('coins', 100, 'ad_coins');
+  openAndPlayShopAd('coins', getShopFreeCoinsAmount(), 'ad_coins');
 }
 window.watchAdForCoins = watchAdForCoins;
 
 function watchAdForTickets(btn) {
-  openAndPlayShopAd('tickets', 1, 'ad_tickets');
+  openAndPlayShopAd('tickets', getShopFreeTicketsAmount(), 'ad_tickets');
 }
 window.watchAdForTickets = watchAdForTickets;
 
@@ -1021,9 +1059,14 @@ window.buyItem = buyItem;
 // ============================================================================
 document.addEventListener('DOMContentLoaded', () => {
   if (typeof autoLoginWithTelegram === 'function') autoLoginWithTelegram();
+  applyDynamicShopConfig();
   updateDisplays();
   const savedTab = localStorage.getItem('task_game_shop_active_tab') || 'all';
   switchShopTab(savedTab);
+});
+
+window.addEventListener('settings:changed', () => {
+  applyDynamicShopConfig();
 });
 
 // Storage events across browser tabs/windows

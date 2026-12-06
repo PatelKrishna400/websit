@@ -128,19 +128,23 @@
 .mobile-container .below-menu-bar,
 .below-menu-bar,
 .admin-menu-bar {
-  background: rgba(18, 24, 36, 0.72) !important;
+  height: 74px !important;
+  background: rgba(18, 24, 36, 0.76) !important;
   background-image: none !important;
-  backdrop-filter: blur(28px) saturate(108%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(108%) !important;
+  backdrop-filter: blur(10px) saturate(108%) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(108%) !important;
   border-top: 1px solid rgba(255, 255, 255, 0.24) !important;
   border-left: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-right: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-radius: 22px 22px 0 0 !important;
-  padding: 6px 10px 7px !important;
+  padding: 6px 10px !important;
   gap: 6px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
   box-shadow:
     0 -8px 28px rgba(0, 0, 0, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.32) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.30) !important;
   overflow: visible !important;
 }
 
@@ -151,10 +155,10 @@
   content: '';
   position: absolute;
   top: 0;
-  left: 16px;
-  right: 16px;
+  left: 18px;
+  right: 18px;
   height: 1px;
-  background: rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.32);
   background-image: none;
   pointer-events: none;
   border-radius: 9999px;
@@ -163,23 +167,29 @@
 }
 
 .below-menu-bar .below-menu-item,
+.below-menu-bar .center-home-btn,
 .admin-menu-bar .admin-menu-item {
-  border-radius: 20px !important;
+  position: relative !important;
+  top: 0 !important;
+  flex: 1 1 0% !important;
+  height: 58px !important;
+  margin: 0 !important;
+  padding: 4px 4px !important;
+  gap: 3px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 18px !important;
   background: transparent !important;
   background-image: none !important;
   border: 1px solid transparent !important;
   box-shadow: none !important;
-  padding: 4px 2px !important;
   transition:
-    transform 0.28s var(--lg-ease-spring),
-    background 0.26s ease,
-    border-color 0.26s ease,
-    box-shadow 0.26s ease !important;
-}
-
-.below-menu-bar .center-home-btn {
-  top: 0 !important;
-  flex: 1 !important;
+    transform 0.26s var(--lg-ease-spring),
+    background 0.24s ease,
+    border-color 0.24s ease,
+    box-shadow 0.24s ease !important;
 }
 
 .below-menu-bar .below-menu-item:hover:not(.active),
@@ -189,56 +199,44 @@
   border-color: rgba(255, 255, 255, 0.18) !important;
 }
 
-/* Active Menu Item = Single-Color Soft Frosted White Toggle Pill */
+/* Active Menu Item = Single Clean Frosted White/Slate Capsule (No Double Inner Box) */
 .below-menu-bar .below-menu-item.active,
 .below-menu-bar .below-menu-item.active:not(.center-home-btn),
 .below-menu-bar .center-home-btn.active,
 .admin-menu-bar .admin-menu-item.active {
   background: rgba(255, 255, 255, 0.16) !important;
   background-image: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.44) !important;
-  border-radius: 22px !important;
+  border: 1px solid rgba(255, 255, 255, 0.42) !important;
+  border-radius: 18px !important;
   box-shadow:
-    0 6px 18px rgba(0, 0, 0, 0.18),
-    0 0 12px rgba(255, 255, 255, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.52) !important;
+    0 4px 14px rgba(0, 0, 0, 0.20),
+    inset 0 1px 0 rgba(255, 255, 255, 0.46) !important;
 }
 
+/* Clean Borderless Icon Slots Aligned on One Baseline (Uniform 34x34 Box & 30px Sticker) */
 .below-menu-bar .menu-icon-wrap,
 .below-menu-bar .menu-icon-wrap.menu-icon-admin,
+.below-menu-bar .center-home-icon-wrap,
 .admin-menu-bar .menu-icon-wrap {
   position: relative !important;
-  width: 38px !important;
-  height: 38px !important;
-  border-radius: 16px !important;
-  background: rgba(255, 255, 255, 0.06) !important;
+  width: 34px !important;
+  height: 34px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 12px !important;
+  background: transparent !important;
   background-image: none !important;
-  backdrop-filter: blur(12px) saturate(105%) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(105%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  box-shadow:
-    0 3px 10px rgba(0, 0, 0, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
-  overflow: hidden !important;
-  transition: transform 0.28s var(--lg-ease-spring), border-color 0.26s ease, box-shadow 0.26s ease, background 0.26s ease !important;
-}
-
-.below-menu-bar .center-home-icon-wrap {
-  position: relative !important;
-  width: 40px !important;
-  height: 40px !important;
-  border-radius: 16px !important;
-  margin-bottom: 2px !important;
-  background: rgba(255, 255, 255, 0.10) !important;
-  background-image: none !important;
-  backdrop-filter: blur(16px) saturate(108%) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(108%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.24) !important;
-  box-shadow:
-    0 6px 16px rgba(0, 0, 0, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.36) !important;
-  overflow: hidden !important;
-  transition: transform 0.28s var(--lg-ease-spring), border-color 0.26s ease, box-shadow 0.26s ease, background 0.26s ease !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transform: none !important;
+  animation: none !important;
+  transition: transform 0.26s var(--lg-ease-spring), opacity 0.24s ease !important;
 }
 
 .below-menu-bar .menu-icon-wrap::before,
@@ -250,66 +248,69 @@
 
 .below-menu-bar .menu-3d-sticker,
 .below-menu-bar .center-home-3d-sticker,
-.below-menu-bar .menu-icon-wrap svg,
-.below-menu-bar .center-home-icon-wrap svg,
 .admin-menu-bar .menu-3d-sticker {
-  position: relative;
+  position: relative !important;
   z-index: 2;
-  opacity: 0.90;
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.24)) !important;
-  transition: transform 0.28s var(--lg-ease-spring), filter 0.28s ease, opacity 0.28s ease !important;
+  width: 30px !important;
+  height: 30px !important;
+  opacity: 0.84 !important;
+  animation: none !important;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.30)) !important;
+  transition: transform 0.26s var(--lg-ease-spring), filter 0.24s ease, opacity 0.24s ease !important;
+}
+
+.below-menu-bar .menu-icon-wrap svg,
+.below-menu-bar .center-home-icon-wrap svg {
+  position: relative !important;
+  z-index: 2;
+  opacity: 0.84 !important;
+  animation: none !important;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.30)) !important;
+  transition: transform 0.26s var(--lg-ease-spring), filter 0.24s ease, opacity 0.24s ease !important;
 }
 
 .below-menu-bar .below-menu-item:hover .menu-icon-wrap,
 .below-menu-bar .below-menu-item:hover .menu-icon-admin,
+.below-menu-bar .center-home-btn:hover .center-home-icon-wrap,
 .admin-menu-bar .admin-menu-item:hover .menu-icon-wrap {
-  transform: translateY(-2px) scale(1.04) !important;
-  background: rgba(255, 255, 255, 0.14) !important;
+  transform: translateY(-1.5px) scale(1.05) !important;
+  background: transparent !important;
   background-image: none !important;
-  border-color: rgba(255, 255, 255, 0.30) !important;
-  box-shadow:
-    0 6px 14px rgba(0, 0, 0, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.36) !important;
-}
-
-.below-menu-bar .center-home-btn:hover .center-home-icon-wrap {
-  transform: translateY(-3px) scale(1.05) !important;
-  background: rgba(255, 255, 255, 0.18) !important;
-  background-image: none !important;
-  border-color: rgba(255, 255, 255, 0.38) !important;
-  box-shadow:
-    0 8px 18px rgba(0, 0, 0, 0.20),
-    inset 0 1px 0 rgba(255, 255, 255, 0.48) !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 .below-menu-bar .below-menu-item.active .menu-icon-wrap,
 .below-menu-bar .below-menu-item.active .menu-icon-admin,
 .below-menu-bar .center-home-btn.active .center-home-icon-wrap,
 .admin-menu-bar .admin-menu-item.active .menu-icon-wrap {
-  background: rgba(255, 255, 255, 0.18) !important;
+  background: transparent !important;
   background-image: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.40) !important;
-  box-shadow:
-    0 6px 14px rgba(0, 0, 0, 0.18),
-    inset 0 1px 0 rgba(255, 255, 255, 0.50) !important;
+  border: none !important;
+  box-shadow: none !important;
   animation: liquidOrbFloat 4.2s ease-in-out infinite !important;
 }
 
 .below-menu-bar .below-menu-item.active .menu-3d-sticker,
 .below-menu-bar .center-home-btn.active .center-home-3d-sticker,
+.below-menu-bar .below-menu-item.active .menu-icon-wrap svg,
+.below-menu-bar .center-home-btn.active .center-home-icon-wrap svg,
 .admin-menu-bar .admin-menu-item.active .menu-3d-sticker {
-  opacity: 1;
-  filter: drop-shadow(0 3px 8px rgba(255, 255, 255, 0.22)) !important;
-  transform: scale(1.04) !important;
+  opacity: 1 !important;
+  animation: none !important;
+  filter: drop-shadow(0 3px 8px rgba(255, 255, 255, 0.24)) !important;
+  transform: scale(1.06) !important;
 }
 
 .below-menu-bar .menu-label,
 .admin-menu-bar .menu-label {
   color: rgba(226, 232, 240, 0.72) !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28) !important;
-  font-size: 0.65rem !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.30) !important;
+  font-size: 0.64rem !important;
   font-weight: 600 !important;
+  line-height: 1.05 !important;
   letter-spacing: 0.02em !important;
+  animation: none !important;
 }
 
 .below-menu-bar .below-menu-item:hover .menu-label,
@@ -318,6 +319,8 @@
 .admin-menu-bar .admin-menu-item.active .menu-label {
   color: #ffffff !important;
   font-weight: 700 !important;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
+  animation: none !important;
 }
 
 .below-menu-bar .below-menu-item.active::after,
@@ -327,6 +330,8 @@
 }
 
 .admin-menu-bar .admin-nav-counter {
+  top: 2px !important;
+  right: 8px !important;
   background: rgba(248, 250, 252, 0.94) !important;
   background-image: none !important;
   color: #0f172a !important;
@@ -382,8 +387,8 @@
 .ultra-calc-pill {
   background: rgba(255, 255, 255, 0.11) !important;
   background-image: none !important;
-  backdrop-filter: blur(16px) saturate(112%) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(112%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(255, 255, 255, 0.26) !important;
   border-radius: 9999px !important;
   color: var(--lg-text-primary) !important;
@@ -433,10 +438,10 @@
 /* Preserve fixed positioning on toasts with flat single-color frosted glass */
 .arcade-toast-pill {
   position: fixed !important;
-  background: rgba(20, 27, 42, 0.84) !important;
+  background: rgba(20, 27, 42, 0.92) !important;
   background-image: none !important;
-  backdrop-filter: blur(18px) saturate(112%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(112%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(255, 255, 255, 0.28) !important;
   border-radius: 9999px !important;
   color: #ffffff !important;
@@ -451,12 +456,11 @@
   border-radius: 50% !important;
   background: rgba(255, 255, 255, 0.13) !important;
   background-image: none !important;
-  backdrop-filter: blur(16px) saturate(112%) !important;
-  -webkit-backdrop-filter: blur(16px) saturate(112%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(255, 255, 255, 0.34) !important;
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
   overflow: visible !important;
-  animation: liquidPillBreath 4.2s ease-in-out infinite !important;
 }
 
 #btnHeaderEvtSnow:hover,
@@ -479,10 +483,10 @@
 
 /* Pass Top Bar Level Badge & Progress Bar (Flat Single-Color Crystal Glass) */
 #arcadePassHud {
-  background: rgba(15, 21, 34, 0.84) !important;
+  background: rgba(15, 21, 34, 0.96) !important;
   background-image: none !important;
-  backdrop-filter: blur(22px) saturate(112%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(112%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.18) !important;
 }
 
@@ -521,8 +525,8 @@
 .wallet-nav-switcher {
   background: rgba(255, 255, 255, 0.06) !important;
   background-image: none !important;
-  backdrop-filter: blur(18px) saturate(110%) !important;
-  -webkit-backdrop-filter: blur(18px) saturate(110%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(255, 255, 255, 0.18) !important;
   border-radius: 9999px !important;
   padding: 4px !important;
@@ -565,8 +569,8 @@
   border-radius: 9999px !important;
   background: rgba(255, 255, 255, 0.08) !important;
   background-image: none !important;
-  backdrop-filter: blur(14px) !important;
-  -webkit-backdrop-filter: blur(14px) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(255, 255, 255, 0.16) !important;
   color: var(--lg-text-muted) !important;
   box-shadow: none !important;
@@ -651,21 +655,22 @@
 .admin-editor-cat-pill.active[data-tab-cat="ultra"],
 .admin-editor-cat-pill.active[data-tab-cat="quiz"],
 .admin-editor-cat-pill.active[data-tab-cat="diamond"],
-.admin-editor-cat-pill.active[data-tab-cat="google"],
+.admin-editor-cat-pill.active[data-tab-cat="story"],
+.admin-editor-cat-pill.active[data-tab-cat="video"],
+.admin-editor-cat-pill.active[data-tab-cat="ultra_pro"],
 .filter-pill.active,
 [role="tab"][aria-selected="true"] {
   background: rgba(255, 255, 255, 0.22) !important;
   background-image: none !important;
   border: 1px solid rgba(255, 255, 255, 0.56) !important;
   color: #ffffff !important;
-  animation: liquidTabPulse 3.2s ease-in-out infinite !important;
 }
 
 .pass-sticky-header {
-  background: rgba(16, 22, 36, 0.84) !important;
+  background: rgba(16, 22, 36, 0.94) !important;
   background-image: none !important;
-  backdrop-filter: blur(20px) saturate(112%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(112%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: 1px solid rgba(255, 255, 255, 0.18) !important;
   border-radius: 18px !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
@@ -677,8 +682,8 @@
 .header-pass {
   position: relative !important;
   border-radius: 9999px !important;
-  backdrop-filter: blur(14px) !important;
-  -webkit-backdrop-filter: blur(14px) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   overflow: hidden !important;
 }
 
@@ -705,6 +710,19 @@
   box-shadow: 0 4px 16px rgba(245, 158, 11, 0.28), inset 0 1px 0 rgba(254, 249, 195, 0.50) !important;
 }
 
+.tier-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 128px;
+}
+
+.tap-task-card,
+.admin-task-card,
+.giftcard-card,
+.roadmap-level-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
+}
+
 .reward-card.card-free,
 .reward-card.card-free.val-tier-2,
 .reward-card.card-free.val-tier-3,
@@ -712,8 +730,6 @@
 .card-free-tier {
   background: rgba(14, 116, 204, 0.44) !important;
   background-image: none !important;
-  backdrop-filter: blur(16px) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
   border: 1.5px solid rgba(56, 189, 248, 0.62) !important;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(186, 230, 253, 0.34) !important;
 }
@@ -731,8 +747,6 @@
 .card-pass-tier {
   background: rgba(202, 138, 4, 0.46) !important;
   background-image: none !important;
-  backdrop-filter: blur(16px) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
   border: 1.5px solid rgba(250, 204, 21, 0.68) !important;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(254, 240, 138, 0.40) !important;
 }
@@ -764,6 +778,13 @@
 .card-status-pill.pill-claim {
   background: rgba(255, 255, 255, 0.22) !important;
   border-color: rgba(255, 255, 255, 0.58) !important;
+}
+
+.pass-reward-pill {
+  background: rgba(255, 255, 255, 0.14) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.30) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.20), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
 }
 
 .col-header-label,
@@ -1324,7 +1345,6 @@ button[onclick*="navigateBack"]:hover,
 .voucher-modal-box,
 .buy-modal-box,
 .profile-modal-box,
-#eventPlay3dModal > div,
 #preview-modal > div {
   background: rgba(16, 23, 38, 0.88) !important;
   background-image: none !important;
@@ -1334,7 +1354,6 @@ button[onclick*="navigateBack"]:hover,
   box-shadow: 0 24px 56px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
 }
 
-#eventPlay3dModal > div > div:first-child,
 #preview-modal > div > div:first-child {
   background: rgba(22, 30, 48, 0.94) !important;
   background-image: none !important;
@@ -1343,8 +1362,10 @@ button[onclick*="navigateBack"]:hover,
   border-bottom: 1px solid rgba(255, 255, 255, 0.20) !important;
 }
 
+#evt3dFreeGiftSection,
 #evt3dGiftClaimBox,
 #evt3dWonBanner,
+#evt3dHatchPrizeBox,
 #eventCreditsConverterCard,
 #megaPrizeSectionCard,
 #passClaimAllBanner,
@@ -1362,4 +1383,11 @@ button[onclick*="navigateBack"]:hover,
   -webkit-backdrop-filter: blur(18px) saturate(110%) !important;
   border: 1px solid rgba(255, 255, 255, 0.20) !important;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+#evt3dMinigameProgressBar,
+.pass-evt-progress-fill {
+  background: rgba(248, 250, 252, 0.88) !important;
+  background-image: none !important;
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.22) !important;
 }

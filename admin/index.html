@@ -132,7 +132,7 @@
                     <span class="hub-card-title">Coin Tasks</span>
                     <span class="hub-card-badge coin-badge"><span id="adminHubCountSimple">0</span> Available</span>
                   </div>
-                  <div class="hub-card-sub">Open tasks with configurable unlock &amp; Coins</div>
+                  <div class="hub-card-sub">Unlock with 🎟️ Tickets &bull; Editable reward</div>
                 </div>
               </div>
               <div class="hub-card-right">
@@ -151,7 +151,7 @@
                     <span class="hub-card-title">Star Tasks</span>
                     <span class="hub-card-badge star-badge"><span id="adminHubCountPremium">0</span> Tasks</span>
                   </div>
-                  <div class="hub-card-sub">2 Google Form Tasks = 1 Star Unlock &bull; Star missions</div>
+                  <div class="hub-card-sub">Unlock with 💎 Diamonds &bull; Star missions</div>
                 </div>
               </div>
               <div class="hub-card-right">
@@ -170,7 +170,7 @@
                     <span class="hub-card-title">Pro Tasks</span>
                     <span class="hub-card-badge pro-badge"><span id="adminHubCountPro">0</span> Elite</span>
                   </div>
-                  <div class="hub-card-sub">3-in-1 shared unlock group &amp; timer</div>
+                  <div class="hub-card-sub">Buy 3-task package with 🪙 Coins &bull; 3 tasks open</div>
                 </div>
               </div>
               <div class="hub-card-right">
@@ -190,7 +190,7 @@
                     <span class="hub-card-title">Ultra Tasks</span>
                     <span class="hub-card-badge ultra-badge"><span id="adminHubCountUltra">0</span> Ultra</span>
                   </div>
-                  <div class="hub-card-sub">Mega bounties &bull; Voucher credits</div>
+                  <div class="hub-card-sub">Unlock 1 task with ⭐ Stars &bull; Editable reward</div>
                 </div>
               </div>
               <div class="hub-card-right">
@@ -210,7 +210,7 @@
                     <span class="hub-card-title">Quiz Tasks</span>
                     <span class="hub-card-badge quiz-badge"><span id="adminHubCountQuiz">0</span> Quiz</span>
                   </div>
-                  <div class="hub-card-sub">Step 1: Common target &bull; Step 2: 💎 Cost &bull; No Reward</div>
+                  <div class="hub-card-sub">Unlock with 🥉 Bronze Coins &bull; Timed quiz challenge</div>
                 </div>
               </div>
               <div class="hub-card-right">
@@ -230,7 +230,7 @@
                     <span class="hub-card-title">Diamond Tasks</span>
                     <span class="hub-card-badge diamond-badge"><span id="adminHubCountDiamond">0</span> Tasks</span>
                   </div>
-                  <div class="hub-card-sub">Editable 💎 Reward &amp; Unlock Cost &bull; Timer + Code</div>
+                  <div class="hub-card-sub">Win 🥉 Bronze Coins &amp; 💎 Diamonds &bull; Code Verify</div>
                 </div>
               </div>
               <div class="hub-card-right">
@@ -239,23 +239,63 @@
               </div>
             </div>
 
-            <!-- 8. Google Form Tasks Card (Indigo / Violet Themed) -->
-            <div class="task-hub-card hub-card-google" id="adminHubCardGoogle" onclick="openAdminTaskCategoryPage('google')" role="button" tabindex="0" title="Click to manage Google Form Tasks">
+            <!-- 8. Story Tasks (Audio) Card -->
+            <div class="task-hub-card hub-card-story" id="adminHubCardStory" onclick="openAdminTaskCategoryPage('story')" role="button" tabindex="0" title="Click to manage Story (Audio) Tasks">
               <div class="hub-card-left">
-                <div class="hub-card-icon-wrap google-glow">
-                  <img src="../frontend/assets/stickers/sticker-google.png" alt="Google Form" style="width:40px;height:40px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
+                <div class="hub-card-icon-wrap story-glow">
+                  <img src="../frontend/assets/stickers/sticker-story.png" alt="Story Audio" style="width:40px;height:40px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
                 </div>
                 <div class="hub-card-info">
                   <div class="hub-card-title-row">
-                    <span class="hub-card-title">Google Form Tasks</span>
-                    <span class="hub-card-badge google-badge"><span id="adminHubCountGoogle">0</span> Forms</span>
+                    <span class="hub-card-title">Story Tasks (Audio)</span>
+                    <span class="hub-card-badge story-badge"><span id="adminHubCountStory">0</span> Audio</span>
                   </div>
-                  <div class="hub-card-sub">Form URL + Wait Timer &bull; End Code Verify &bull; 💎 Reward</div>
+                  <div class="hub-card-sub">Complete 3 Audio + 3 Video &rarr; 5 Silver Coins</div>
                 </div>
               </div>
               <div class="hub-card-right">
-                <span class="hub-card-google-pill">📝 FORM</span>
-                <span class="hub-card-arrow google-arrow">Open &rarr;</span>
+                <span class="hub-card-story-pill">🎧 AUDIO</span>
+                <span class="hub-card-arrow story-arrow">Open &rarr;</span>
+              </div>
+            </div>
+
+            <!-- 9. Video Tasks Card -->
+            <div class="task-hub-card hub-card-video" id="adminHubCardVideo" onclick="openAdminTaskCategoryPage('video')" role="button" tabindex="0" title="Click to manage Video Tasks">
+              <div class="hub-card-left">
+                <div class="hub-card-icon-wrap video-glow">
+                  <img src="../frontend/assets/stickers/sticker-video.png" alt="Video" style="width:40px;height:40px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
+                </div>
+                <div class="hub-card-info">
+                  <div class="hub-card-title-row">
+                    <span class="hub-card-title">Video Tasks</span>
+                    <span class="hub-card-badge video-badge"><span id="adminHubCountVideo">0</span> Video</span>
+                  </div>
+                  <div class="hub-card-sub">Complete 3 Audio + 3 Video &rarr; 5 Silver Coins</div>
+                </div>
+              </div>
+              <div class="hub-card-right">
+                <span class="hub-card-video-pill">🎬 VIDEO</span>
+                <span class="hub-card-arrow video-arrow">Open &rarr;</span>
+              </div>
+            </div>
+
+            <!-- 10. Ultra Pro Tasks Card -->
+            <div class="task-hub-card hub-card-ultrapro" id="adminHubCardUltraPro" onclick="openAdminTaskCategoryPage('ultra_pro')" role="button" tabindex="0" title="Click to manage Ultra Pro Tasks">
+              <div class="hub-card-left">
+                <div class="hub-card-icon-wrap ultrapro-glow">
+                  <img src="../frontend/assets/stickers/sticker-ultrapro.png" alt="Ultra Pro" style="width:40px;height:40px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
+                </div>
+                <div class="hub-card-info">
+                  <div class="hub-card-title-row">
+                    <span class="hub-card-title">Ultra Pro Tasks</span>
+                    <span class="hub-card-badge ultrapro-badge"><span id="adminHubCountUltraPro">0</span> Ultra Pro</span>
+                  </div>
+                  <div class="hub-card-sub">Unlock with 🥈 Silver Coins &rarr; +1 Wallet Credit</div>
+                </div>
+              </div>
+              <div class="hub-card-right">
+                <span class="hub-card-ultrapro-pill">👑 +1 CREDIT</span>
+                <span class="hub-card-arrow ultrapro-arrow">Open &rarr;</span>
               </div>
             </div>
 
@@ -588,11 +628,11 @@
                     </select>
                   </div>
 
-                  <!-- Google Form Tasks Required per 1 Star Task Unlock -->
+                  <!-- Diamonds Required to Unlock 1 Star Task -->
                   <div class="admin-form-group" style="background: rgba(168, 85, 247, 0.14); border: 1.5px solid rgba(192, 132, 252, 0.45); border-radius: 12px; padding: 0.65rem 0.75rem;">
-                    <label class="admin-form-label" for="popupStarGoogleReq" style="color: #e9d5ff;">📝 Google Form Tasks Required to Unlock *</label>
-                    <input type="number" id="popupStarGoogleReq" class="admin-form-input font-bold" value="2" min="1" required style="color: #fde047; font-size: 1rem;" />
-                    <div style="font-size: 0.68rem; color: #cbd5e1; margin-top: 3px;">Completing this many Google Form Tasks unlocks 1 ⭐ Star Task (Default: 2).</div>
+                    <label class="admin-form-label" for="popupStarDiamondCost" style="color: #e9d5ff;">💎 Unlock Cost (Diamonds) *</label>
+                    <input type="number" id="popupStarDiamondCost" class="admin-form-input font-bold" value="1" min="0" required style="color: #22d3ee; font-size: 1rem;" />
+                    <div style="font-size: 0.68rem; color: #cbd5e1; margin-top: 3px;">Players spend this many 💎 Diamonds to unlock this ⭐ Star Task (0 = Free).</div>
                   </div>
 
                   <!-- Task Title (Default Webtask) -->
@@ -753,15 +793,15 @@
                     <input type="url" id="popupUltraUrl" class="admin-form-input font-mono" placeholder="https://..." required />
                   </div>
 
-                  <!-- Fixed Unlock Cost & Fixed Reward Price (Stars Only) -->
+                  <!-- Editable Unlock Cost & Reward Price (Stars) -->
                   <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; margin-bottom: 0.65rem;">
                     <div class="admin-form-group" style="margin-bottom: 0;">
-                      <label class="admin-form-label" for="popupUltraStarCost">Unlock Cost (Fixed ⭐)</label>
-                      <input type="number" id="popupUltraStarCost" class="admin-form-input font-bold" value="1000" readonly style="color: #fde047; font-size: 1rem; opacity: 0.9; background: rgba(15,23,42,0.7);" />
+                      <label class="admin-form-label" for="popupUltraStarCost">Unlock Cost (⭐ Stars) *</label>
+                      <input type="number" id="popupUltraStarCost" class="admin-form-input font-bold" value="1000" min="0" required style="color: #fde047; font-size: 1rem;" />
                     </div>
                     <div class="admin-form-group" style="margin-bottom: 0;">
-                      <label class="admin-form-label" for="popupUltraRewardStars">Reward Price (Fixed ⭐)</label>
-                      <input type="number" id="popupUltraRewardStars" class="admin-form-input font-bold" value="2000" readonly style="color: #34d399; font-size: 1rem; opacity: 0.9; background: rgba(15,23,42,0.7);" />
+                      <label class="admin-form-label" for="popupUltraRewardStars">Reward (⭐ Stars) *</label>
+                      <input type="number" id="popupUltraRewardStars" class="admin-form-input font-bold" value="2000" min="0" required style="color: #34d399; font-size: 1rem;" />
                     </div>
                   </div>
 
@@ -827,18 +867,26 @@
                     </div>
                   </div>
 
-                  <!-- 5. Step 1 Unlock (Target Common Tasks) & Step 2 Unlock (Diamond Cost) — No Reward -->
+                  <!-- Unlock Cost in Bronze Coins (or Diamonds) & Optional Common Target -->
                   <div style="background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(52, 211, 153, 0.35); border-radius: 10px; padding: 0.5rem 0.75rem; font-size: 0.74rem; color: #6ee7b7; font-weight: 800; margin-bottom: 0.65rem;">
-                    🧠 No Coin Reward • Step 1: Common Task Target &rarr; Step 2: 💎 Diamond Cost
+                    🧠 Unlocks with 🥉 Bronze Coins (shown only on Quiz Task page) &bull; +1 Pass Level on completion
                   </div>
-                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem;">
+                  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.55rem;">
                     <div class="admin-form-group">
-                      <label class="admin-form-label" for="popupQuizTargetCommon">Step 1: Target Common Tasks *</label>
-                      <input type="number" id="popupQuizTargetCommon" class="admin-form-input font-bold" value="5" min="0" required style="color: #34d399; font-size: 1.02rem;" />
+                      <label class="admin-form-label" for="popupQuizUnlockCurrency">Unlock Currency *</label>
+                      <select id="popupQuizUnlockCurrency" class="admin-form-input font-bold" style="font-size: 0.78rem;">
+                        <option value="bronze_coins">🥉 Bronze Coins</option>
+                        <option value="diamonds">💎 Diamonds</option>
+                        <option value="coins">🪙 Coins</option>
+                      </select>
                     </div>
                     <div class="admin-form-group">
-                      <label class="admin-form-label" for="popupQuizDiamondCost">Step 2: Cost (💎 Diamonds) *</label>
-                      <input type="number" id="popupQuizDiamondCost" class="admin-form-input font-bold" value="1" min="0" required style="color: #22d3ee; font-size: 1.02rem;" />
+                      <label class="admin-form-label" for="popupQuizDiamondCost">Unlock Cost *</label>
+                      <input type="number" id="popupQuizDiamondCost" class="admin-form-input font-bold" value="1" min="0" required style="color: #fb923c; font-size: 1.02rem;" />
+                    </div>
+                    <div class="admin-form-group">
+                      <label class="admin-form-label" for="popupQuizTargetCommon">Common Req (0=Off)</label>
+                      <input type="number" id="popupQuizTargetCommon" class="admin-form-input font-bold" value="0" min="0" style="color: #34d399; font-size: 1.02rem;" />
                     </div>
                   </div>
 
@@ -868,14 +916,18 @@
                     <input type="url" id="popupDiamondUrl" class="admin-form-input font-mono" placeholder="https://..." required />
                   </div>
 
-                  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.55rem; margin-bottom: 0.65rem;">
+                  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 0.5rem; margin-bottom: 0.65rem;">
                     <div class="admin-form-group" style="margin-bottom: 0;">
-                      <label class="admin-form-label" for="popupDiamondReward">Win 💎 *</label>
-                      <input type="number" id="popupDiamondReward" class="admin-form-input font-bold" value="1" min="1" required style="color: #22d3ee;" />
+                      <label class="admin-form-label" for="popupDiamondRewardBronze">Win 🥉 Bronze *</label>
+                      <input type="number" id="popupDiamondRewardBronze" class="admin-form-input font-bold" value="1" min="0" required style="color: #fb923c;" />
+                    </div>
+                    <div class="admin-form-group" style="margin-bottom: 0;">
+                      <label class="admin-form-label" for="popupDiamondReward">Win 💎</label>
+                      <input type="number" id="popupDiamondReward" class="admin-form-input font-bold" value="1" min="0" style="color: #22d3ee;" />
                     </div>
                     <div class="admin-form-group" style="margin-bottom: 0;">
                       <label class="admin-form-label" for="popupDiamondUnlockCurrency">Unlock Curr</label>
-                      <select id="popupDiamondUnlockCurrency" class="admin-form-input font-bold" style="font-size: 0.78rem;">
+                      <select id="popupDiamondUnlockCurrency" class="admin-form-input font-bold" style="font-size: 0.74rem;">
                         <option value="coins">🪙 Coins</option>
                         <option value="tickets">🎟️ Tickets</option>
                         <option value="stars">⭐ Stars</option>
@@ -908,32 +960,28 @@
                   </div>
                 </form>
 
-                <!-- 8. GOOGLE FORM TASK POPUP FORM (FORM URL • END SECRET CODE • DIAMOND REWARD • NO WAITING TIMER) -->
-                <form id="popupFormGoogle" style="display: none;" onsubmit="handleSavePopupGoogleTask(event)">
-                  <input type="hidden" id="popupGoogleEditId" value="" />
-
+                <!-- 8. STORY TASK (AUDIO) POPUP FORM -->
+                <form id="popupFormStory" style="display: none;" onsubmit="handleSavePopupStoryTask(event)">
+                  <input type="hidden" id="popupStoryEditId" value="" />
                   <div style="background: rgba(129, 140, 248, 0.14); border: 1px solid rgba(129, 140, 248, 0.45); border-radius: 10px; padding: 0.45rem 0.7rem; font-size: 0.72rem; color: #c7d2fe; font-weight: 800; margin-bottom: 0.65rem;">
-                    📝 Opens external Google Form • Verify using 6-digit code shown at form submission
+                    🎧 Story (Audio) Task &bull; Complete 3 Story + 3 Video Tasks = +5 🥈 Silver Coins!
                   </div>
-
                   <div class="admin-form-group">
-                    <label class="admin-form-label" for="popupGoogleTitle">Form Task Title *</label>
-                    <input type="text" id="popupGoogleTitle" class="admin-form-input font-bold" value="Google Form Survey" required />
+                    <label class="admin-form-label" for="popupStoryTitle">Story Task Title *</label>
+                    <input type="text" id="popupStoryTitle" class="admin-form-input font-bold" value="Audio Story Mission" required />
                   </div>
-
                   <div class="admin-form-group">
-                    <label class="admin-form-label" for="popupGoogleUrl">Google Form URL *</label>
-                    <input type="url" id="popupGoogleUrl" class="admin-form-input font-mono" placeholder="https://docs.google.com/forms/..." required />
+                    <label class="admin-form-label" for="popupStoryUrl">Story Audio URL / Link *</label>
+                    <input type="url" id="popupStoryUrl" class="admin-form-input font-mono" placeholder="https://..." required />
                   </div>
-
-                  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.55rem; margin-bottom: 0.65rem;">
+                  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 0.5rem; margin-bottom: 0.65rem;">
                     <div class="admin-form-group" style="margin-bottom: 0;">
-                      <label class="admin-form-label" for="popupGoogleReward">Win 💎 *</label>
-                      <input type="number" id="popupGoogleReward" class="admin-form-input font-bold" value="1" min="1" required style="color: #818cf8;" />
+                      <label class="admin-form-label" for="popupStoryRewardCoins">Win 🪙</label>
+                      <input type="number" id="popupStoryRewardCoins" class="admin-form-input font-bold" value="50" min="0" style="color: #fbbf24;" />
                     </div>
                     <div class="admin-form-group" style="margin-bottom: 0;">
-                      <label class="admin-form-label" for="popupGoogleUnlockCurrency">Unlock Curr</label>
-                      <select id="popupGoogleUnlockCurrency" class="admin-form-input font-bold" style="font-size: 0.78rem;">
+                      <label class="admin-form-label" for="popupStoryUnlockCurrency">Unlock Curr</label>
+                      <select id="popupStoryUnlockCurrency" class="admin-form-input font-bold" style="font-size: 0.74rem;">
                         <option value="coins">🪙 Coins</option>
                         <option value="tickets">🎟️ Tickets</option>
                         <option value="stars">⭐ Stars</option>
@@ -941,27 +989,147 @@
                       </select>
                     </div>
                     <div class="admin-form-group" style="margin-bottom: 0;">
-                      <label class="admin-form-label" for="popupGoogleUnlockCost">Cost (0=Free)</label>
-                      <input type="number" id="popupGoogleUnlockCost" class="admin-form-input font-bold" value="0" min="0" style="color: #34d399;" />
+                      <label class="admin-form-label" for="popupStoryUnlockCost">Cost (0=Free)</label>
+                      <input type="number" id="popupStoryUnlockCost" class="admin-form-input font-bold" value="0" min="0" style="color: #34d399;" />
+                    </div>
+                    <div class="admin-form-group" style="margin-bottom: 0;">
+                      <label class="admin-form-label" for="popupStoryTimer">Wait (Sec)</label>
+                      <input type="number" id="popupStoryTimer" class="admin-form-input font-bold" value="0" min="0" />
                     </div>
                   </div>
-
                   <div class="admin-form-group">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                      <label class="admin-form-label" for="popupGoogleCode" style="margin-bottom: 0;">6-Digit End Secret Code *</label>
-                      <button type="button" onclick="generatePopupSingleCode('popupGoogleCode')" class="btn-ctrl-code">🎲 Auto-Generate</button>
+                      <label class="admin-form-label" for="popupStoryCode" style="margin-bottom: 0;">6-Digit Verification Code *</label>
+                      <button type="button" onclick="generatePopupSingleCode('popupStoryCode')" class="btn-ctrl-code">🎲 Auto-Generate</button>
                     </div>
-                    <input type="text" id="popupGoogleCode" class="admin-form-input font-mono font-bold" maxlength="6" pattern="[0-9]{6}" value="648291" required />
+                    <input type="text" id="popupStoryCode" class="admin-form-input font-mono font-bold" maxlength="6" pattern="[0-9]{6}" value="648291" required />
                   </div>
-
                   <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.65rem;">
                     <label style="font-size: 0.78rem; font-weight: 800; color: #ffffff; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-                      <input type="checkbox" id="popupGoogleActive" checked style="accent-color: #818cf8; width: 16px; height: 16px;">
+                      <input type="checkbox" id="popupStoryActive" checked style="accent-color: #818cf8; width: 16px; height: 16px;">
                       <span>Active 🟢</span>
                     </label>
                     <div style="display: flex; gap: 0.5rem;">
                       <button type="button" class="btn-admin-modal-cancel" onclick="closeCategoryTaskPopup()">Cancel</button>
-                      <button type="submit" class="btn-admin-modal-submit" id="btnSavePopupGoogle" style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);">Save Google Task ✓</button>
+                      <button type="submit" class="btn-admin-modal-submit" id="btnSavePopupStory" style="background: #4f46e5;">Save Story Task ✓</button>
+                    </div>
+                  </div>
+                </form>
+
+                <!-- 9. VIDEO TASK POPUP FORM -->
+                <form id="popupFormVideo" style="display: none;" onsubmit="handleSavePopupVideoTask(event)">
+                  <input type="hidden" id="popupVideoEditId" value="" />
+                  <div style="background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(251, 113, 133, 0.45); border-radius: 10px; padding: 0.45rem 0.7rem; font-size: 0.72rem; color: #fecdd3; font-weight: 800; margin-bottom: 0.65rem;">
+                    🎬 Video Task &bull; Complete 3 Story + 3 Video Tasks = +5 🥈 Silver Coins!
+                  </div>
+                  <div class="admin-form-group">
+                    <label class="admin-form-label" for="popupVideoTitle">Video Task Title *</label>
+                    <input type="text" id="popupVideoTitle" class="admin-form-input font-bold" value="Video Watch Mission" required />
+                  </div>
+                  <div class="admin-form-group">
+                    <label class="admin-form-label" for="popupVideoUrl">Video URL / Link *</label>
+                    <input type="url" id="popupVideoUrl" class="admin-form-input font-mono" placeholder="https://..." required />
+                  </div>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 0.5rem; margin-bottom: 0.65rem;">
+                    <div class="admin-form-group" style="margin-bottom: 0;">
+                      <label class="admin-form-label" for="popupVideoRewardCoins">Win 🪙</label>
+                      <input type="number" id="popupVideoRewardCoins" class="admin-form-input font-bold" value="50" min="0" style="color: #fbbf24;" />
+                    </div>
+                    <div class="admin-form-group" style="margin-bottom: 0;">
+                      <label class="admin-form-label" for="popupVideoUnlockCurrency">Unlock Curr</label>
+                      <select id="popupVideoUnlockCurrency" class="admin-form-input font-bold" style="font-size: 0.74rem;">
+                        <option value="coins">🪙 Coins</option>
+                        <option value="tickets">🎟️ Tickets</option>
+                        <option value="stars">⭐ Stars</option>
+                        <option value="diamonds">💎 Diamonds</option>
+                      </select>
+                    </div>
+                    <div class="admin-form-group" style="margin-bottom: 0;">
+                      <label class="admin-form-label" for="popupVideoUnlockCost">Cost (0=Free)</label>
+                      <input type="number" id="popupVideoUnlockCost" class="admin-form-input font-bold" value="0" min="0" style="color: #34d399;" />
+                    </div>
+                    <div class="admin-form-group" style="margin-bottom: 0;">
+                      <label class="admin-form-label" for="popupVideoTimer">Wait (Sec)</label>
+                      <input type="number" id="popupVideoTimer" class="admin-form-input font-bold" value="0" min="0" />
+                    </div>
+                  </div>
+                  <div class="admin-form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                      <label class="admin-form-label" for="popupVideoCode" style="margin-bottom: 0;">6-Digit Verification Code *</label>
+                      <button type="button" onclick="generatePopupSingleCode('popupVideoCode')" class="btn-ctrl-code">🎲 Auto-Generate</button>
+                    </div>
+                    <input type="text" id="popupVideoCode" class="admin-form-input font-mono font-bold" maxlength="6" pattern="[0-9]{6}" value="372914" required />
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.65rem;">
+                    <label style="font-size: 0.78rem; font-weight: 800; color: #ffffff; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                      <input type="checkbox" id="popupVideoActive" checked style="accent-color: #f43f5e; width: 16px; height: 16px;">
+                      <span>Active 🟢</span>
+                    </label>
+                    <div style="display: flex; gap: 0.5rem;">
+                      <button type="button" class="btn-admin-modal-cancel" onclick="closeCategoryTaskPopup()">Cancel</button>
+                      <button type="submit" class="btn-admin-modal-submit" id="btnSavePopupVideo" style="background: #e11d48;">Save Video Task ✓</button>
+                    </div>
+                  </div>
+                </form>
+
+                <!-- 10. ULTRA PRO TASK POPUP FORM -->
+                <form id="popupFormUltraPro" style="display: none;" onsubmit="handleSavePopupUltraProTask(event)">
+                  <input type="hidden" id="popupUltraProEditId" value="" />
+                  <div style="background: rgba(168, 85, 247, 0.16); border: 1px solid rgba(216, 180, 254, 0.45); border-radius: 10px; padding: 0.45rem 0.7rem; font-size: 0.72rem; color: #f3e8ff; font-weight: 800; margin-bottom: 0.65rem;">
+                    👑 Ultra Pro Task &bull; Unlocks with 🥈 Silver Coins &bull; Adds +1 Wallet Credit per completion!
+                  </div>
+                  <div class="admin-form-group">
+                    <label class="admin-form-label" for="popupUltraProTitle">Ultra Pro Title *</label>
+                    <input type="text" id="popupUltraProTitle" class="admin-form-input font-bold" value="Ultra Pro Mission" required />
+                  </div>
+                  <div class="admin-form-group">
+                    <label class="admin-form-label" for="popupUltraProUrl">Target URL / Link *</label>
+                    <input type="url" id="popupUltraProUrl" class="admin-form-input font-mono" placeholder="https://..." required />
+                  </div>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; margin-bottom: 0.65rem;">
+                    <div class="admin-form-group" style="margin-bottom: 0;">
+                      <label class="admin-form-label" for="popupUltraProUnlockCurrency">Unlock Curr *</label>
+                      <select id="popupUltraProUnlockCurrency" class="admin-form-input font-bold" style="font-size: 0.76rem;">
+                        <option value="silver_coins">🥈 Silver Coins</option>
+                        <option value="stars">⭐ Stars</option>
+                        <option value="diamonds">💎 Diamonds</option>
+                        <option value="coins">🪙 Coins</option>
+                      </select>
+                    </div>
+                    <div class="admin-form-group" style="margin-bottom: 0;">
+                      <label class="admin-form-label" for="popupUltraProSilverCost">Unlock Cost *</label>
+                      <input type="number" id="popupUltraProSilverCost" class="admin-form-input font-bold" value="5" min="0" required style="color: #e2e8f0;" />
+                    </div>
+                    <div class="admin-form-group" style="margin-bottom: 0;">
+                      <label class="admin-form-label" for="popupUltraProWalletCredit">Wallet Credits *</label>
+                      <input type="number" id="popupUltraProWalletCredit" class="admin-form-input font-bold" value="1" min="1" required style="color: #fde047;" />
+                    </div>
+                  </div>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.65rem;">
+                    <div class="admin-form-group" style="margin-bottom: 0;">
+                      <label class="admin-form-label" for="popupUltraProRewardCoins">Bonus 🪙 Coins</label>
+                      <input type="number" id="popupUltraProRewardCoins" class="admin-form-input font-bold" value="0" min="0" style="color: #fbbf24;" />
+                    </div>
+                    <div class="admin-form-group" style="margin-bottom: 0;">
+                      <label class="admin-form-label" for="popupUltraProRewardStars">Bonus ⭐ Stars</label>
+                      <input type="number" id="popupUltraProRewardStars" class="admin-form-input font-bold" value="0" min="0" style="color: #fde047;" />
+                    </div>
+                  </div>
+                  <div class="admin-form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                      <label class="admin-form-label" for="popupUltraProCode" style="margin-bottom: 0;">6-Digit Verification Code *</label>
+                      <button type="button" onclick="generatePopupSingleCode('popupUltraProCode')" class="btn-ctrl-code">🎲 Auto-Generate</button>
+                    </div>
+                    <input type="text" id="popupUltraProCode" class="admin-form-input font-mono font-bold" maxlength="6" pattern="[0-9]{6}" value="882914" required />
+                  </div>
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.65rem;">
+                    <label style="font-size: 0.78rem; font-weight: 800; color: #ffffff; cursor: pointer; display: flex; align-items: center; gap: 6px;">
+                      <input type="checkbox" id="popupUltraProActive" checked style="accent-color: #c084fc; width: 16px; height: 16px;">
+                      <span>Active 🟢</span>
+                    </label>
+                    <div style="display: flex; gap: 0.5rem;">
+                      <button type="button" class="btn-admin-modal-cancel" onclick="closeCategoryTaskPopup()">Cancel</button>
+                      <button type="submit" class="btn-admin-modal-submit" id="btnSavePopupUltraPro" style="background: #9333ea;">Save Ultra Pro Task ✓</button>
                     </div>
                   </div>
                 </form>
@@ -1213,12 +1381,15 @@
                   <div style="font-size: 0.72rem; font-weight: 900; color: #7dd3fc; margin-bottom: 4px;">❄️ Circle 1 (Snow)</div>
                   <label class="admin-form-label" for="cfgEvtSnowName" style="font-size: 0.6rem;">Label</label>
                   <input type="text" id="cfgEvtSnowName" class="admin-form-input" value="Snow" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
-                  <label class="admin-form-label" for="cfgEvtSnowCost" style="font-size: 0.6rem;">Credit Cost</label>
-                  <input type="number" id="cfgEvtSnowCost" class="admin-form-input" min="1" value="1" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
-                  <label class="admin-form-label" for="cfgEvtSnowTimerMin" style="font-size: 0.6rem;">Timer (Min)</label>
+                  <label class="admin-form-label" for="cfgEvtSnowCost" style="font-size: 0.6rem;">Credits = 1 Snow</label>
+                  <input type="number" id="cfgEvtSnowCost" class="admin-form-input" min="1" value="5" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtSnowTimerMin" style="font-size: 0.6rem;">Gift Timer (Min)</label>
                   <input type="number" id="cfgEvtSnowTimerMin" class="admin-form-input" min="1" value="60" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
-                  <label class="admin-form-label" for="cfgEvtSnowRewardCoins" style="font-size: 0.6rem;">Win Coins (🪙)</label>
-                  <input type="number" id="cfgEvtSnowRewardCoins" class="admin-form-input" min="0" value="250" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:3px; margin-bottom:4px;">
+                    <div><label class="admin-form-label" for="cfgEvtSnowRewardCoins" style="font-size: 0.56rem;">🪙 Coins</label><input type="number" id="cfgEvtSnowRewardCoins" class="admin-form-input" min="0" value="250" style="font-size: 0.68rem; padding: 3px 4px;"></div>
+                    <div><label class="admin-form-label" for="cfgEvtSnowRewardTickets" style="font-size: 0.56rem;">🎟️ Tick</label><input type="number" id="cfgEvtSnowRewardTickets" class="admin-form-input" min="0" value="2" style="font-size: 0.68rem; padding: 3px 4px;"></div>
+                    <div><label class="admin-form-label" for="cfgEvtSnowRewardDiamonds" style="font-size: 0.56rem;">💎 Diam</label><input type="number" id="cfgEvtSnowRewardDiamonds" class="admin-form-input" min="0" value="1" style="font-size: 0.68rem; padding: 3px 4px;"></div>
+                  </div>
                   <label class="admin-form-label" for="cfgEvtSnowLink" style="font-size: 0.6rem;">Task Link</label>
                   <input type="url" id="cfgEvtSnowLink" class="admin-form-input" value="https://t.me/TaskEarnChannel" placeholder="https://..." style="font-size: 0.7rem; padding: 4px 6px; margin-bottom: 4px;">
                   <label class="admin-form-label" for="cfgEvtSnowCode" style="font-size: 0.6rem;">Win Code</label>
@@ -1232,12 +1403,15 @@
                   <div style="font-size: 0.72rem; font-weight: 900; color: #fda4af; margin-bottom: 4px;">🎈 Circle 2 (Balloon)</div>
                   <label class="admin-form-label" for="cfgEvtBalloonName" style="font-size: 0.6rem;">Label</label>
                   <input type="text" id="cfgEvtBalloonName" class="admin-form-input" value="Balloon" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
-                  <label class="admin-form-label" for="cfgEvtBalloonCost" style="font-size: 0.6rem;">Credit Cost</label>
-                  <input type="number" id="cfgEvtBalloonCost" class="admin-form-input" min="1" value="1" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
-                  <label class="admin-form-label" for="cfgEvtBalloonTimerMin" style="font-size: 0.6rem;">Timer (Min)</label>
+                  <label class="admin-form-label" for="cfgEvtBalloonCost" style="font-size: 0.6rem;">Credits = 1 Coin</label>
+                  <input type="number" id="cfgEvtBalloonCost" class="admin-form-input" min="1" value="5" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtBalloonTimerMin" style="font-size: 0.6rem;">Gift Timer (Min)</label>
                   <input type="number" id="cfgEvtBalloonTimerMin" class="admin-form-input" min="1" value="60" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
-                  <label class="admin-form-label" for="cfgEvtBalloonRewardCoins" style="font-size: 0.6rem;">Win Coins (🪙)</label>
-                  <input type="number" id="cfgEvtBalloonRewardCoins" class="admin-form-input" min="0" value="400" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:3px; margin-bottom:4px;">
+                    <div><label class="admin-form-label" for="cfgEvtBalloonRewardCoins" style="font-size: 0.56rem;">🪙 Coins</label><input type="number" id="cfgEvtBalloonRewardCoins" class="admin-form-input" min="0" value="400" style="font-size: 0.68rem; padding: 3px 4px;"></div>
+                    <div><label class="admin-form-label" for="cfgEvtBalloonRewardTickets" style="font-size: 0.56rem;">🎟️ Tick</label><input type="number" id="cfgEvtBalloonRewardTickets" class="admin-form-input" min="0" value="3" style="font-size: 0.68rem; padding: 3px 4px;"></div>
+                    <div><label class="admin-form-label" for="cfgEvtBalloonRewardDiamonds" style="font-size: 0.56rem;">💎 Diam</label><input type="number" id="cfgEvtBalloonRewardDiamonds" class="admin-form-input" min="0" value="2" style="font-size: 0.68rem; padding: 3px 4px;"></div>
+                  </div>
                   <label class="admin-form-label" for="cfgEvtBalloonLink" style="font-size: 0.6rem;">Task Link</label>
                   <input type="url" id="cfgEvtBalloonLink" class="admin-form-input" value="https://t.me/TaskEarnChannel" placeholder="https://..." style="font-size: 0.7rem; padding: 4px 6px; margin-bottom: 4px;">
                   <label class="admin-form-label" for="cfgEvtBalloonCode" style="font-size: 0.6rem;">Win Code</label>
@@ -1251,12 +1425,15 @@
                   <div style="font-size: 0.72rem; font-weight: 900; color: #fde047; margin-bottom: 4px;">🪁 Circle 3 (Kite)</div>
                   <label class="admin-form-label" for="cfgEvtKiteName" style="font-size: 0.6rem;">Label</label>
                   <input type="text" id="cfgEvtKiteName" class="admin-form-input" value="Kite" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
-                  <label class="admin-form-label" for="cfgEvtKiteCost" style="font-size: 0.6rem;">Credit Cost</label>
-                  <input type="number" id="cfgEvtKiteCost" class="admin-form-input" min="1" value="1" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
-                  <label class="admin-form-label" for="cfgEvtKiteTimerMin" style="font-size: 0.6rem;">Timer (Min)</label>
+                  <label class="admin-form-label" for="cfgEvtKiteCost" style="font-size: 0.6rem;">Credits = 1 Scis</label>
+                  <input type="number" id="cfgEvtKiteCost" class="admin-form-input" min="1" value="5" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <label class="admin-form-label" for="cfgEvtKiteTimerMin" style="font-size: 0.6rem;">Gift Timer (Min)</label>
                   <input type="number" id="cfgEvtKiteTimerMin" class="admin-form-input" min="1" value="60" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
-                  <label class="admin-form-label" for="cfgEvtKiteRewardCoins" style="font-size: 0.6rem;">Win Coins (🪙)</label>
-                  <input type="number" id="cfgEvtKiteRewardCoins" class="admin-form-input" min="0" value="600" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
+                  <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:3px; margin-bottom:4px;">
+                    <div><label class="admin-form-label" for="cfgEvtKiteRewardCoins" style="font-size: 0.56rem;">🪙 Coins</label><input type="number" id="cfgEvtKiteRewardCoins" class="admin-form-input" min="0" value="600" style="font-size: 0.68rem; padding: 3px 4px;"></div>
+                    <div><label class="admin-form-label" for="cfgEvtKiteRewardTickets" style="font-size: 0.56rem;">🎟️ Tick</label><input type="number" id="cfgEvtKiteRewardTickets" class="admin-form-input" min="0" value="5" style="font-size: 0.68rem; padding: 3px 4px;"></div>
+                    <div><label class="admin-form-label" for="cfgEvtKiteRewardDiamonds" style="font-size: 0.56rem;">💎 Diam</label><input type="number" id="cfgEvtKiteRewardDiamonds" class="admin-form-input" min="0" value="3" style="font-size: 0.68rem; padding: 3px 4px;"></div>
+                  </div>
                   <label class="admin-form-label" for="cfgEvtKiteLink" style="font-size: 0.6rem;">Task Link</label>
                   <input type="url" id="cfgEvtKiteLink" class="admin-form-input" value="https://t.me/TaskEarnChannel" placeholder="https://..." style="font-size: 0.7rem; padding: 4px 6px; margin-bottom: 4px;">
                   <label class="admin-form-label" for="cfgEvtKiteCode" style="font-size: 0.6rem;">Win Code</label>
@@ -1308,16 +1485,31 @@
                     <div><label class="admin-form-label" style="font-size:0.66rem;">Ultra</label><input type="number" id="cfgLimitUltra" class="admin-form-input" min="1" value="5"></div>
                     <div><label class="admin-form-label" style="font-size:0.66rem;">Quiz (Def 30)</label><input type="number" id="cfgLimitQuiz" class="admin-form-input" min="1" value="30"></div>
                     <div><label class="admin-form-label" style="font-size:0.66rem;">Diamond</label><input type="number" id="cfgLimitDiamond" class="admin-form-input" min="1" value="10"></div>
-                    <div><label class="admin-form-label" style="font-size:0.66rem;">Google Form</label><input type="number" id="cfgLimitGoogle" class="admin-form-input" min="1" value="10"></div>
+                    <div><label class="admin-form-label" style="font-size:0.66rem;">Story (Audio)</label><input type="number" id="cfgLimitStory" class="admin-form-input" min="1" value="10"></div>
+                    <div><label class="admin-form-label" style="font-size:0.66rem;">Video</label><input type="number" id="cfgLimitVideo" class="admin-form-input" min="1" value="10"></div>
+                    <div><label class="admin-form-label" style="font-size:0.66rem;">Ultra Pro</label><input type="number" id="cfgLimitUltraPro" class="admin-form-input" min="1" value="5"></div>
                   </div>
                 </div>
 
                 <div class="admin-settings-sec" data-sec="star" style="margin-bottom:0.85rem;">
-                  <div style="font-size:0.78rem;font-weight:900;color:#fde047;margin-bottom:6px;">⭐ Star Task Unlock Rule (Google Form → Star)</div>
-                  <div style="background:rgba(88,28,135,0.28);border:1.5px solid rgba(192,132,252,0.45);border-radius:12px;padding:0.7rem;">
-                    <label class="admin-form-label" for="cfgStarGoogleReq" style="font-size:0.7rem;color:#e9d5ff;">📝 Google Form Tasks Needed per 1 ⭐ Star Task Unlock (Editable)</label>
-                    <input type="number" id="cfgStarGoogleReq" class="admin-form-input font-bold" min="1" value="2" style="color:#fde047;font-size:1rem;">
-                    <div style="font-size:0.68rem;color:#cbd5e1;margin-top:4px;">VIP Plan removed. Every N Google Form Tasks completed grants 1 Star Task unlock credit.</div>
+                  <div style="font-size:0.78rem;font-weight:900;color:#fde047;margin-bottom:6px;">⚙️ Star, Shop, Story/Video → Silver &amp; Quiz Bronze Rules (Editable)</div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
+                    <div><label class="admin-form-label" style="font-size:0.64rem;">Star Unlock (💎)</label><input type="number" id="cfgStarDiamondCost" class="admin-form-input font-bold" min="0" value="1" style="color:#22d3ee;"></div>
+                    <div><label class="admin-form-label" style="font-size:0.64rem;">Shop Free Ad (🪙)</label><input type="number" id="cfgShopFreeCoins" class="admin-form-input font-bold" min="1" value="10" style="color:#fde047;"></div>
+                    <div><label class="admin-form-label" style="font-size:0.64rem;">Shop Free Ad (🎟️)</label><input type="number" id="cfgShopFreeTickets" class="admin-form-input font-bold" min="1" value="1" style="color:#c084fc;"></div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
+                    <div><label class="admin-form-label" style="font-size:0.62rem;">Story Req</label><input type="number" id="cfgStoryCountReq" class="admin-form-input font-bold" min="1" value="3"></div>
+                    <div><label class="admin-form-label" style="font-size:0.62rem;">Video Req</label><input type="number" id="cfgVideoCountReq" class="admin-form-input font-bold" min="1" value="3"></div>
+                    <div><label class="admin-form-label" style="font-size:0.62rem;">Win 🥈 Silver</label><input type="number" id="cfgSilverReward" class="admin-form-input font-bold" min="1" value="5" style="color:#e2e8f0;"></div>
+                    <div><label class="admin-form-label" style="font-size:0.62rem;">UltraPro 🥈</label><input type="number" id="cfgUltraProSilverCost" class="admin-form-input font-bold" min="0" value="5" style="color:#e879f9;"></div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:center;">
+                    <div><label class="admin-form-label" style="font-size:0.62rem;">Quiz Exch 💎 Cost</label><input type="number" id="cfgQuizDiaCost" class="admin-form-input font-bold" min="1" value="1" style="color:#22d3ee;"></div>
+                    <div><label class="admin-form-label" style="font-size:0.62rem;">Quiz Exch Win 🥉</label><input type="number" id="cfgQuizBronzeGain" class="admin-form-input font-bold" min="1" value="1" style="color:#fb923c;"></div>
+                    <label style="font-size:0.7rem;font-weight:800;color:#cbd5e1;display:flex;align-items:center;gap:4px;margin-top:12px;">
+                      <input type="checkbox" id="cfgQuizDiaEnabled" checked> Quiz Exch On
+                    </label>
                   </div>
                   <div id="adminVipPlansList" style="display:none;"></div>
                 </div>
@@ -1361,11 +1553,11 @@
                   <div style="display:grid;grid-template-columns:1.4fr 0.8fr 0.8fr;gap:6px;margin-bottom:0.45rem;">
                     <div><label class="admin-form-label" style="font-size:0.64rem;">Offer Title</label><input type="text" id="cfgOtoTitle" class="admin-form-input" value="₹50 Amazon Shopping Voucher"></div>
                     <div><label class="admin-form-label" style="font-size:0.64rem;">Gift ₹ Value</label><input type="number" id="cfgOtoInr" class="admin-form-input" min="1" value="50"></div>
-                    <div><label class="admin-form-label" style="font-size:0.64rem;">Star Cost ⭐</label><input type="number" id="cfgOtoStars" class="admin-form-input" min="0" value="1500"></div>
+                    <div><label class="admin-form-label" style="font-size:0.64rem;">Star Cost ⭐</label><input type="number" id="cfgOtoStars" class="admin-form-input" min="0" value="0"></div>
                   </div>
                   <div style="display:grid;grid-template-columns:1fr 1fr 0.9fr;gap:6px;margin-bottom:0.45rem;">
-                    <div><label class="admin-form-label" style="font-size:0.64rem;">Min Ultra Tasks</label><input type="number" id="cfgOtoReqUltra" class="admin-form-input" min="0" value="3"></div>
-                    <div><label class="admin-form-label" style="font-size:0.64rem;">Deduct Ultra Credits</label><input type="number" id="cfgOtoDeductUltra" class="admin-form-input" min="0" value="3"></div>
+                    <div><label class="admin-form-label" style="font-size:0.64rem;">Min Ultra Pro Credits</label><input type="number" id="cfgOtoReqUltra" class="admin-form-input" min="0" value="1"></div>
+                    <div><label class="admin-form-label" style="font-size:0.64rem;">Deduct Credits</label><input type="number" id="cfgOtoDeductUltra" class="admin-form-input" min="0" value="1"></div>
                     <div><label class="admin-form-label" style="font-size:0.64rem;">Timer (Hours)</label><input type="number" id="cfgOtoHours" class="admin-form-input" min="1" value="48"></div>
                   </div>
                   <div style="display:flex;gap:8px;align-items:center;margin-bottom:0.75rem;flex-wrap:wrap;">
@@ -1569,14 +1761,16 @@
         <div class="admin-form-group">
           <label class="admin-form-label" for="taskInputCategory">Task Category / Type *</label>
           <select id="taskInputCategory" class="admin-form-input" onchange="handleAdminTaskCategoryChange(this.value)" style="font-weight: 800;">
-            <option value="simple">🪙 Coin Task (Simple)</option>
+            <option value="simple">🪙 Coin Task (Tickets)</option>
             <option value="common">📋 Common Task (Free Entry)</option>
-            <option value="premium">⭐ Star Task</option>
-            <option value="pro">💎 Pro Task (3-Pack Package)</option>
-            <option value="ultra">⚡ Ultra Task (Fixed 1k→2k ⭐)</option>
-            <option value="quiz">🧠 Quiz Task (2-Step)</option>
-            <option value="diamond">💎 Diamond Task (💎 Reward &amp; Cost)</option>
-            <option value="google">📝 Google Form Task (💎 Reward)</option>
+            <option value="premium">⭐ Star Task (Diamonds)</option>
+            <option value="pro">💎 Pro Task (3-Pack Coins)</option>
+            <option value="ultra">⚡ Ultra Task (Stars)</option>
+            <option value="quiz">🧠 Quiz Task (Bronze Coins)</option>
+            <option value="diamond">💎 Diamond Task (Bronze / Diamonds)</option>
+            <option value="story">🎧 Story Task (Audio → Silver)</option>
+            <option value="video">🎬 Video Task (→ Silver)</option>
+            <option value="ultra_pro">👑 Ultra Pro Task (+1 Credit)</option>
           </select>
         </div>
 

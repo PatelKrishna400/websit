@@ -616,6 +616,8 @@ function triggerInsufficientFundsNotice(type, required, available) {
     const isCoins = type === 'coins' || type === 'coin';
     const isTickets = type === 'tickets' || type === 'ticket';
     const isDiamonds = type === 'diamonds' || type === 'diamond';
+    const isBronze = type === 'bronze' || type === 'bronze_coins';
+    const isSilver = type === 'silver' || type === 'silver_coins';
     const pill = findPlayerHeaderPill(type);
     
     if (pill) {
@@ -629,7 +631,7 @@ function triggerInsufficientFundsNotice(type, required, available) {
 
     const toast = document.createElement('div');
     toast.className = 'insufficient-funds-toast';
-    const label = isCoins ? '🪙 Coins' : isTickets ? '🎟️ Tickets' : isDiamonds ? '💎 Diamonds' : '⭐ Stars';
+    const label = isCoins ? '🪙 Coins' : isTickets ? '🎟️ Tickets' : isDiamonds ? '💎 Diamonds' : isBronze ? '🥉 Bronze Coins' : isSilver ? '🥈 Silver Coins' : '⭐ Stars';
     toast.innerHTML = `<span>❌ Need <b>${Number(required || 0).toLocaleString()}</b> ${label}! (You have <b>${Number(available || 0).toLocaleString()}</b>)</span>`;
     toast.style.position = 'fixed';
     toast.style.top = '65px';
@@ -665,15 +667,19 @@ function triggerInsufficientFundsNotice(type, required, available) {
 /**
  * Update all DOM balance indicators across any active page and tab in real time
  */
-function updateAllDomBalances(coins, stars, tickets, diamonds) {
+function updateAllDomBalances(coins, stars, tickets, diamonds, bronzeCoins, silverCoins) {
   const c = typeof coins === 'number' ? coins : parseInt(localStorage.getItem('task_game_coins') || localStorage.getItem('user_coins') || '0', 10);
   const s = typeof stars === 'number' ? stars : parseInt(localStorage.getItem('task_game_stars') || localStorage.getItem('user_stars') || '0', 10);
   const t = typeof tickets === 'number' ? tickets : parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || localStorage.getItem('task_game_tickets') || '0', 10);
   const d = typeof diamonds === 'number' ? diamonds : parseInt(localStorage.getItem('task_user_diamonds') || localStorage.getItem('user_diamonds') || '0', 10);
+  const bc = typeof bronzeCoins === 'number' ? bronzeCoins : parseInt(localStorage.getItem('task_user_bronze_coins') || localStorage.getItem('user_bronze_coins') || '0', 10);
+  const sc = typeof silverCoins === 'number' ? silverCoins : parseInt(localStorage.getItem('task_user_silver_coins') || localStorage.getItem('user_silver_coins') || '0', 10);
   const coinsFmt = Number(c || 0).toLocaleString();
   const starsFmt = Number(s || 0).toLocaleString();
   const ticketsFmt = Number(t || 0).toLocaleString();
   const diamondsFmt = Number(d || 0).toLocaleString();
+  const bronzeFmt = Number(bc || 0).toLocaleString();
+  const silverFmt = Number(sc || 0).toLocaleString();
 
   if (_prevDomCoins !== null) {
     if (c < _prevDomCoins) triggerPillDeductionEffect('coins', _prevDomCoins - c);
@@ -784,6 +790,35 @@ function updateAllDomBalances(coins, stars, tickets, diamonds) {
     document.querySelectorAll('.header-diamond-val, .diamond-value, [data-balance="diamonds"]').forEach(el => {
       if (el.tagName === 'INPUT') el.value = d;
       else el.textContent = diamondsFmt;
+    });
+  } catch (e) {}
+
+  // Task-page-only Bronze & Silver Coin balance elements (never rendered in global header pills)
+  ['quizBannerBronzeVal', 'userBronzeCoinsDisplay', 'manageModalBronzeCoinsDisplay'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      if (el.tagName === 'INPUT') el.value = bc;
+      else el.textContent = bronzeFmt;
+    }
+  });
+  try {
+    document.querySelectorAll('.bronze-coin-value, [data-balance="bronze_coins"]').forEach(el => {
+      if (el.tagName === 'INPUT') el.value = bc;
+      else el.textContent = bronzeFmt;
+    });
+  } catch (e) {}
+
+  ['storyBannerSilverVal', 'ultraProBannerSilverVal', 'userSilverCoinsDisplay', 'manageModalSilverCoinsDisplay'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      if (el.tagName === 'INPUT') el.value = sc;
+      else el.textContent = silverFmt;
+    }
+  });
+  try {
+    document.querySelectorAll('.silver-coin-value, [data-balance="silver_coins"]').forEach(el => {
+      if (el.tagName === 'INPUT') el.value = sc;
+      else el.textContent = silverFmt;
     });
   } catch (e) {}
 
@@ -1198,12 +1233,19 @@ const CLOUD_STATE_SYNC_KEYS = new Set([
   'tap_empire_daily_progression',
   'tap_empire_category_daily_counts',
   'tap_empire_common_completed_ids',
-  'tap_empire_google_completed_ids',
+  'tap_empire_story_completed_ids',
+  'tap_empire_video_completed_ids',
+  'tap_empire_silver_bundles_awarded',
   'tap_empire_star_unlocked_costs',
   'tap_empire_pro_group_state',
   'tap_empire_pending_prizes',
   'task_completed_tasks',
   'task_unlocked_tasks',
+  'task_user_bronze_coins',
+  'user_bronze_coins',
+  'task_user_silver_coins',
+  'user_silver_coins',
+  'sky_vibe_pass_state',
   'wallet_claimed_offers',
   'wallet_ultra_task_credits',
   'wallet_ultra_total_completed'
@@ -1214,7 +1256,7 @@ localStorage.setItem = function(key, val) {
   rawSetItem(key, val);
   if (isInternalSync) return;
 
-  if (key === 'task_game_coins' || key === 'user_coins' || key === 'task_game_stars' || key === 'user_stars' || key === 'task_user_tickets' || key === 'user_tickets' || key === 'task_game_tickets' || key === 'task_user_diamonds' || key === 'user_diamonds') {
+  if (key === 'task_game_coins' || key === 'user_coins' || key === 'task_game_stars' || key === 'user_stars' || key === 'task_user_tickets' || key === 'user_tickets' || key === 'task_game_tickets' || key === 'task_user_diamonds' || key === 'user_diamonds' || key === 'task_user_bronze_coins' || key === 'user_bronze_coins' || key === 'task_user_silver_coins' || key === 'user_silver_coins') {
     isInternalSync = true;
     try {
       rawSetItem('tap_empire_local_mutation_at', String(Date.now()));
@@ -1239,6 +1281,14 @@ localStorage.setItem = function(key, val) {
         rawSetItem('user_diamonds', val);
       } else if (key === 'user_diamonds') {
         rawSetItem('task_user_diamonds', val);
+      } else if (key === 'task_user_bronze_coins') {
+        rawSetItem('user_bronze_coins', val);
+      } else if (key === 'user_bronze_coins') {
+        rawSetItem('task_user_bronze_coins', val);
+      } else if (key === 'task_user_silver_coins') {
+        rawSetItem('user_silver_coins', val);
+      } else if (key === 'user_silver_coins') {
+        rawSetItem('task_user_silver_coins', val);
       }
     } catch (e) {}
     isInternalSync = false;
@@ -1288,6 +1338,8 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
     const starsRaw = localStorage.getItem('task_game_stars') || localStorage.getItem('user_stars') || '0';
     const ticketsRaw = localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || localStorage.getItem('task_game_tickets') || '0';
     const diamondsRaw = localStorage.getItem('task_user_diamonds') || localStorage.getItem('user_diamonds') || '0';
+    const bronzeRaw = localStorage.getItem('task_user_bronze_coins') || localStorage.getItem('user_bronze_coins') || '0';
+    const silverRaw = localStorage.getItem('task_user_silver_coins') || localStorage.getItem('user_silver_coins') || '0';
     const tasksRaw = localStorage.getItem('completed_tasks_count') || localStorage.getItem('task_game_total_tasks_completed') || '0';
     const eventTasksRaw = localStorage.getItem('task_game_event_tasks_count') || localStorage.getItem('task_game_event_tasks') || '0';
     const adsRaw = localStorage.getItem('ads_watched_count') || localStorage.getItem('task_game_ads_watched_count') || '0';
@@ -1298,6 +1350,8 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
     const stars = parseInt(starsRaw, 10);
     const tickets = parseInt(ticketsRaw, 10);
     const diamonds = parseInt(diamondsRaw, 10);
+    const bronzeCoins = parseInt(bronzeRaw, 10);
+    const silverCoins = parseInt(silverRaw, 10);
     const tasksCompleted = parseInt(tasksRaw, 10);
     const eventTasks = parseInt(eventTasksRaw, 10);
     const adsWatched = parseInt(adsRaw, 10);
@@ -1329,6 +1383,9 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
       stars: isNaN(stars) ? 0 : Math.max(0, stars),
       tickets: isNaN(tickets) ? 0 : Math.max(0, tickets),
       diamonds: isNaN(diamonds) ? 0 : Math.max(0, diamonds),
+      bronzeCoins: isNaN(bronzeCoins) ? 0 : Math.max(0, bronzeCoins),
+      silverCoins: isNaN(silverCoins) ? 0 : Math.max(0, silverCoins),
+      silverBundlesAwarded: Math.max(0, parseInt(localStorage.getItem('tap_empire_silver_bundles_awarded') || '0', 10) || 0),
       ultraCredits: Math.max(0, parseInt(localStorage.getItem('wallet_ultra_task_credits') || '0', 10) || 0),
       ultraTotalCompleted: Math.max(0, parseInt(localStorage.getItem('wallet_ultra_total_completed') || '0', 10) || 0),
       claimedWalletOffers: safeJson('wallet_claimed_offers') || {},
@@ -1341,9 +1398,11 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
       completedTasks: safeJson('task_completed_tasks') || {},
       unlockedTasks: safeJson('task_unlocked_tasks') || {},
       commonCompletedIds: safeJson('tap_empire_common_completed_ids') || {},
-      googleCompletedIds: safeJson('tap_empire_google_completed_ids') || [],
+      storyCompletedIds: safeJson('tap_empire_story_completed_ids') || [],
+      videoCompletedIds: safeJson('tap_empire_video_completed_ids') || [],
       starUnlockedCosts: safeJson('tap_empire_star_unlocked_costs') || {},
       proGroupState: safeJson('tap_empire_pro_group_state') || {},
+      skyVibeState: safeJson('sky_vibe_pass_state') || null,
       pendingPrizes: safeJson('tap_empire_pending_prizes') || {},
       dailyStreak: safeJson('task_game_daily_streak_v2') || {},
       dailyStreakCount: Math.max(0, parseInt(localStorage.getItem('task_daily_streak_count') || '0', 10) || 0),
@@ -1440,6 +1499,8 @@ function applyIncomingUserCloudData(data, { forceBalanceEvents = false } = {}) {
   const currentStars = parseInt(localStorage.getItem('task_game_stars') || '0', 10) || 0;
   const currentTickets = parseInt(localStorage.getItem('task_user_tickets') || '0', 10) || 0;
   const currentDiamonds = parseInt(localStorage.getItem('task_user_diamonds') || '0', 10) || 0;
+  const currentBronze = parseInt(localStorage.getItem('task_user_bronze_coins') || '0', 10) || 0;
+  const currentSilver = parseInt(localStorage.getItem('task_user_silver_coins') || '0', 10) || 0;
 
   const parseLocalObj = (k) => {
     try { const r = JSON.parse(localStorage.getItem(k) || '{}'); return (r && typeof r === 'object') ? r : {}; } catch (e) { return {}; }
@@ -1473,6 +1534,21 @@ function applyIncomingUserCloudData(data, { forceBalanceEvents = false } = {}) {
       rawSetItem('task_user_diamonds', data.diamonds.toString());
       rawSetItem('user_diamonds', data.diamonds.toString());
     }
+    if (canApplyCurrency && typeof data.bronzeCoins === 'number') {
+      if (data.bronzeCoins !== currentBronze) changed = true;
+      rawSetItem('task_user_bronze_coins', data.bronzeCoins.toString());
+      rawSetItem('user_bronze_coins', data.bronzeCoins.toString());
+    }
+    if (canApplyCurrency && typeof data.silverCoins === 'number') {
+      if (data.silverCoins !== currentSilver) changed = true;
+      rawSetItem('task_user_silver_coins', data.silverCoins.toString());
+      rawSetItem('user_silver_coins', data.silverCoins.toString());
+    }
+    if (typeof data.silverBundlesAwarded === 'number') {
+      const localBundles = parseInt(localStorage.getItem('tap_empire_silver_bundles_awarded') || '0', 10) || 0;
+      const mergedBundles = isResetNewer ? data.silverBundlesAwarded : Math.max(localBundles, data.silverBundlesAwarded);
+      rawSetItem('tap_empire_silver_bundles_awarded', String(Math.max(0, mergedBundles)));
+    }
     if (data.completedTasks && typeof data.completedTasks === 'object') {
       const mergedDone = isResetNewer ? data.completedTasks : { ...parseLocalObj('task_completed_tasks'), ...data.completedTasks };
       rawSetItem('task_completed_tasks', JSON.stringify(mergedDone));
@@ -1486,11 +1562,20 @@ function applyIncomingUserCloudData(data, { forceBalanceEvents = false } = {}) {
       const mergedCommon = isResetNewer ? data.commonCompletedIds : { ...parseLocalObj('tap_empire_common_completed_ids'), ...data.commonCompletedIds };
       rawSetItem('tap_empire_common_completed_ids', JSON.stringify(mergedCommon));
     }
-    if (Array.isArray(data.googleCompletedIds)) {
-      let localGoogle = [];
-      try { const p = JSON.parse(localStorage.getItem('tap_empire_google_completed_ids') || '[]'); if (Array.isArray(p)) localGoogle = p; } catch (e) {}
-      const mergedGoogle = isResetNewer ? data.googleCompletedIds : [...new Set([...localGoogle, ...data.googleCompletedIds])];
-      rawSetItem('tap_empire_google_completed_ids', JSON.stringify(mergedGoogle));
+    if (Array.isArray(data.storyCompletedIds)) {
+      let localStory = [];
+      try { const p = JSON.parse(localStorage.getItem('tap_empire_story_completed_ids') || '[]'); if (Array.isArray(p)) localStory = p; } catch (e) {}
+      const mergedStory = isResetNewer ? data.storyCompletedIds : [...new Set([...localStory, ...data.storyCompletedIds])];
+      rawSetItem('tap_empire_story_completed_ids', JSON.stringify(mergedStory));
+    }
+    if (Array.isArray(data.videoCompletedIds)) {
+      let localVideo = [];
+      try { const p = JSON.parse(localStorage.getItem('tap_empire_video_completed_ids') || '[]'); if (Array.isArray(p)) localVideo = p; } catch (e) {}
+      const mergedVideo = isResetNewer ? data.videoCompletedIds : [...new Set([...localVideo, ...data.videoCompletedIds])];
+      rawSetItem('tap_empire_video_completed_ids', JSON.stringify(mergedVideo));
+    }
+    if (data.skyVibeState && typeof data.skyVibeState === 'object') {
+      rawSetItem('sky_vibe_pass_state', JSON.stringify(data.skyVibeState));
     }
     if (data.starUnlockedCosts && typeof data.starUnlockedCosts === 'object') {
       rawSetItem('tap_empire_star_unlocked_costs', JSON.stringify(data.starUnlockedCosts));
@@ -1986,11 +2071,73 @@ const firebaseSync = {
     this.setDiamonds(next);
     return next;
   },
+  getBronzeCoins() {
+    return parseInt(localStorage.getItem('task_user_bronze_coins') || localStorage.getItem('user_bronze_coins') || '0', 10) || 0;
+  },
+  setBronzeCoins(val) {
+    const num = Math.max(0, parseInt(val, 10) || 0);
+    localStorage.setItem('task_user_bronze_coins', num.toString());
+    localStorage.setItem('user_bronze_coins', num.toString());
+    updateAllDomBalances();
+    saveCurrentProfileToFirestore();
+    return num;
+  },
+  addBronzeCoins(amount, reason = 'win') {
+    const amt = Math.max(0, parseInt(amount, 10) || 0);
+    const next = this.getBronzeCoins() + amt;
+    this.setBronzeCoins(next);
+    return next;
+  },
+  subtractBronzeCoins(amount, reason = 'spend') {
+    const amt = Math.max(0, parseInt(amount, 10) || 0);
+    const current = this.getBronzeCoins();
+    if (current < amt) {
+      if (typeof triggerInsufficientFundsNotice === 'function') {
+        triggerInsufficientFundsNotice('bronze_coins', amt, current);
+      }
+      return false;
+    }
+    const next = Math.max(0, current - amt);
+    this.setBronzeCoins(next);
+    return next;
+  },
+  getSilverCoins() {
+    return parseInt(localStorage.getItem('task_user_silver_coins') || localStorage.getItem('user_silver_coins') || '0', 10) || 0;
+  },
+  setSilverCoins(val) {
+    const num = Math.max(0, parseInt(val, 10) || 0);
+    localStorage.setItem('task_user_silver_coins', num.toString());
+    localStorage.setItem('user_silver_coins', num.toString());
+    updateAllDomBalances();
+    saveCurrentProfileToFirestore();
+    return num;
+  },
+  addSilverCoins(amount, reason = 'win') {
+    const amt = Math.max(0, parseInt(amount, 10) || 0);
+    const next = this.getSilverCoins() + amt;
+    this.setSilverCoins(next);
+    return next;
+  },
+  subtractSilverCoins(amount, reason = 'spend') {
+    const amt = Math.max(0, parseInt(amount, 10) || 0);
+    const current = this.getSilverCoins();
+    if (current < amt) {
+      if (typeof triggerInsufficientFundsNotice === 'function') {
+        triggerInsufficientFundsNotice('silver_coins', amt, current);
+      }
+      return false;
+    }
+    const next = Math.max(0, current - amt);
+    this.setSilverCoins(next);
+    return next;
+  },
   getCurrencyBalance(currency = 'coins') {
     const c = String(currency || 'coins').toLowerCase();
     if (c === 'tickets' || c === 'ticket') return this.getTickets();
     if (c === 'stars' || c === 'star') return this.getStars();
     if (c === 'diamonds' || c === 'diamond') return this.getDiamonds();
+    if (c === 'bronze' || c === 'bronze_coin' || c === 'bronze_coins') return this.getBronzeCoins();
+    if (c === 'silver' || c === 'silver_coin' || c === 'silver_coins') return this.getSilverCoins();
     return this.getCoins();
   },
   spendCurrency(currency = 'coins', amount = 0, reason = 'spend') {
@@ -1998,6 +2145,8 @@ const firebaseSync = {
     if (c === 'tickets' || c === 'ticket') return this.subtractTickets(amount, reason);
     if (c === 'stars' || c === 'star') return this.subtractStars(amount, reason);
     if (c === 'diamonds' || c === 'diamond') return this.subtractDiamonds(amount, reason);
+    if (c === 'bronze' || c === 'bronze_coin' || c === 'bronze_coins') return this.subtractBronzeCoins(amount, reason);
+    if (c === 'silver' || c === 'silver_coin' || c === 'silver_coins') return this.subtractSilverCoins(amount, reason);
     return this.subtractCoins(amount, reason);
   },
   creditCurrency(currency = 'coins', amount = 0, reason = 'win') {
@@ -2005,6 +2154,8 @@ const firebaseSync = {
     if (c === 'tickets' || c === 'ticket') return this.addTickets(amount, reason);
     if (c === 'stars' || c === 'star') return this.addStars(amount, reason);
     if (c === 'diamonds' || c === 'diamond') return this.addDiamonds(amount, reason);
+    if (c === 'bronze' || c === 'bronze_coin' || c === 'bronze_coins') return this.addBronzeCoins(amount, reason);
+    if (c === 'silver' || c === 'silver_coin' || c === 'silver_coins') return this.addSilverCoins(amount, reason);
     return this.addCoins(amount, reason);
   },
   getUltraCredits() {
@@ -3659,6 +3810,9 @@ async function resetUserAccountInCloud(userId, userObj = null, options = {}) {
     stars: 0,
     tickets: 0,
     diamonds: 0,
+    bronzeCoins: 0,
+    silverCoins: 0,
+    silverBundlesAwarded: 0,
     ultraCredits: 0,
     ultraTotalCompleted: 0,
     claimedWalletOffers: {},
@@ -3690,9 +3844,11 @@ async function resetUserAccountInCloud(userId, userObj = null, options = {}) {
     completedTasks: {},
     unlockedTasks: {},
     commonCompletedIds: {},
-    googleCompletedIds: [],
+    storyCompletedIds: [],
+    videoCompletedIds: [],
     starUnlockedCosts: {},
     proGroupState: {},
+    skyVibeState: null,
     claims: {},
     claimedMilestones: {},
     sunflowerState: null,
@@ -4700,10 +4856,27 @@ const DEFAULT_APP_SETTINGS = {
     ultra: 5,
     quiz: 30,
     diamond: 10,
-    google: 10
+    story: 10,
+    video: 10,
+    ultra_pro: 5
+  },
+  shopConfig: {
+    freeCoinsAdReward: 10,
+    freeTicketsAdReward: 1
   },
   starUnlock: {
-    googleTasksPerUnlock: 2
+    diamondCostPerTask: 1
+  },
+  storyVideoSilverRule: {
+    storyCountRequired: 3,
+    videoCountRequired: 3,
+    silverCoinsReward: 5,
+    ultraProDefaultSilverCost: 5
+  },
+  quizDiamondExchange: {
+    diamondsCost: 1,
+    bronzeCoinsGain: 1,
+    enabled: true
   },
   vipPlan: {
     costStars: 1000,
@@ -4758,20 +4931,21 @@ const DEFAULT_APP_SETTINGS = {
     adExtraTaskCount: 20
   },
   walletOffers: {
+    walletSchemaVersion: 2,
     oneTimeOffer: {
       enabled: true,
       title: '₹50 Amazon Shopping Voucher',
       giftAmountInr: 50,
-      starCost: 1500,
-      requiredUltraTasks: 3,
-      deductUltraTasks: 3,
+      starCost: 0,
+      requiredUltraTasks: 1,
+      deductUltraTasks: 1,
       timerHours: 48,
       countdownEndMs: 0
     },
     ultraMilestones: [
-      { id: 'ultra_ms_100', title: '₹1,000 Amazon Shopping Voucher', requiredUltraTasks: 20, deductUltraTasks: 20, giftAmountInr: 1000, starCost: 10000, enabled: true },
-      { id: 'ultra_ms_500', title: '₹5,000 Amazon Shopping Voucher', requiredUltraTasks: 80, deductUltraTasks: 80, giftAmountInr: 5000, starCost: 50000, enabled: true },
-      { id: 'ultra_ms_1000', title: '₹10,000 Amazon Shopping Voucher', requiredUltraTasks: 140, deductUltraTasks: 140, giftAmountInr: 10000, starCost: 100000, enabled: true }
+      { id: 'ultra_ms_100', title: '₹1,000 Amazon Shopping Voucher', requiredUltraTasks: 3, deductUltraTasks: 3, giftAmountInr: 1000, starCost: 0, enabled: true },
+      { id: 'ultra_ms_500', title: '₹5,000 Amazon Shopping Voucher', requiredUltraTasks: 8, deductUltraTasks: 8, giftAmountInr: 5000, starCost: 0, enabled: true },
+      { id: 'ultra_ms_1000', title: '₹10,000 Amazon Shopping Voucher', requiredUltraTasks: 10, deductUltraTasks: 10, giftAmountInr: 10000, starCost: 0, enabled: true }
     ]
   },
   eventLevels: [
@@ -4799,9 +4973,9 @@ const DEFAULT_APP_SETTINGS = {
     creditsPerPassLevel: 1,
     coinsPerCredit: 100,
     events: [
-      { id: 'snow', name: 'Snow Event', shortLabel: 'Snow', icon: 'sticker-snow.png', targetLevel: 10, creditReward: 25, creditCost: 1, durationMinutes: 60, taskLink: 'https://t.me/TaskEarnChannel', verifyCode: 'SNOW250', rewardCoins: 250, rewardStars: 2, rewardTickets: 0, enabled: true },
-      { id: 'balloon', name: 'Balloon Event', shortLabel: 'Balloon', icon: 'sticker-balloon.png', targetLevel: 50, creditReward: 75, creditCost: 1, durationMinutes: 60, taskLink: 'https://t.me/TaskEarnChannel', verifyCode: 'BALLOON400', rewardCoins: 400, rewardStars: 0, rewardTickets: 2, enabled: true },
-      { id: 'kite', name: 'Kite Event', shortLabel: 'Kite', icon: 'sticker-kite.png', targetLevel: 100, creditReward: 150, creditCost: 1, durationMinutes: 60, taskLink: 'https://t.me/TaskEarnChannel', verifyCode: 'KITE600', rewardCoins: 600, rewardStars: 5, rewardTickets: 0, enabled: true }
+      { id: 'snow', name: 'Snow Event', shortLabel: 'Snow', icon: 'sticker-snow.png', targetLevel: 10, creditReward: 25, creditCost: 5, durationMinutes: 60, taskLink: 'https://t.me/TaskEarnChannel', verifyCode: 'SNOW250', rewardCoins: 250, rewardStars: 2, rewardTickets: 2, rewardDiamonds: 1, enabled: true },
+      { id: 'balloon', name: 'Balloon Event', shortLabel: 'Balloon', icon: 'sticker-balloon.png', targetLevel: 50, creditReward: 75, creditCost: 5, durationMinutes: 60, taskLink: 'https://t.me/TaskEarnChannel', verifyCode: 'BALLOON400', rewardCoins: 400, rewardStars: 0, rewardTickets: 3, rewardDiamonds: 2, enabled: true },
+      { id: 'kite', name: 'Kite Event', shortLabel: 'Kite', icon: 'sticker-kite.png', targetLevel: 100, creditReward: 150, creditCost: 5, durationMinutes: 60, taskLink: 'https://t.me/TaskEarnChannel', verifyCode: 'KITE600', rewardCoins: 600, rewardStars: 5, rewardTickets: 5, rewardDiamonds: 3, enabled: true }
     ]
   },
   updatedAt: 0
@@ -4830,24 +5004,39 @@ function mergeWalletOffers(baseOffers, incomingOffers) {
   const def = DEFAULT_APP_SETTINGS.walletOffers;
   const inc = incomingOffers && typeof incomingOffers === 'object' ? incomingOffers : {};
   const base = baseOffers && typeof baseOffers === 'object' ? baseOffers : def;
+  const hasV2 = Number(inc.walletSchemaVersion || 0) >= 2;
+  const mergedOto = { ...def.oneTimeOffer, ...(base.oneTimeOffer || {}), ...(inc.oneTimeOffer || {}) };
+  if (!hasV2 && Number(mergedOto.requiredUltraTasks) === 3 && Number(mergedOto.starCost) === 1500) {
+    mergedOto.requiredUltraTasks = 1;
+    mergedOto.deductUltraTasks = 1;
+    mergedOto.starCost = 0;
+  }
   const milestones = Array.isArray(inc.ultraMilestones)
     ? inc.ultraMilestones.map((m, idx) => {
         const defMs = def.ultraMilestones[idx] || def.ultraMilestones[0];
-        const reqVal = Math.max(1, parseInt(m.requiredUltraTasks !== undefined ? m.requiredUltraTasks : defMs.requiredUltraTasks, 10) || defMs.requiredUltraTasks);
-        const rawStar = m.starCost !== undefined ? parseInt(m.starCost, 10) : defMs.starCost;
+        let reqVal = Math.max(1, parseInt(m.requiredUltraTasks !== undefined ? m.requiredUltraTasks : defMs.requiredUltraTasks, 10) || defMs.requiredUltraTasks);
+        let dedVal = Math.max(0, parseInt(m.deductUltraTasks !== undefined ? m.deductUltraTasks : reqVal, 10) || 0);
+        let rawStar = m.starCost !== undefined ? parseInt(m.starCost, 10) : defMs.starCost;
+        const inrVal = Math.max(1, parseInt(m.giftAmountInr || defMs.giftAmountInr, 10) || defMs.giftAmountInr);
+        if (!hasV2 && ((reqVal === 20 && inrVal === 1000) || (reqVal === 80 && inrVal === 5000) || (reqVal === 140 && inrVal === 10000))) {
+          reqVal = defMs.requiredUltraTasks;
+          dedVal = defMs.deductUltraTasks;
+          rawStar = 0;
+        }
         return {
           id: m.id || defMs.id || `ultra_ms_${idx + 1}`,
-          title: m.title || `₹${Number(m.giftAmountInr || defMs.giftAmountInr).toLocaleString()} Amazon Shopping Voucher`,
+          title: m.title || `₹${Number(inrVal).toLocaleString()} Amazon Shopping Voucher`,
           requiredUltraTasks: reqVal,
-          deductUltraTasks: Math.max(0, parseInt(m.deductUltraTasks !== undefined ? m.deductUltraTasks : reqVal, 10) || 0),
-          giftAmountInr: Math.max(1, parseInt(m.giftAmountInr || defMs.giftAmountInr, 10) || defMs.giftAmountInr),
+          deductUltraTasks: dedVal,
+          giftAmountInr: inrVal,
           starCost: Math.max(0, Number.isFinite(rawStar) ? rawStar : defMs.starCost),
           enabled: m.enabled !== false
         };
       })
     : (Array.isArray(base.ultraMilestones) ? base.ultraMilestones : def.ultraMilestones).map(m => ({ ...m }));
   return {
-    oneTimeOffer: { ...def.oneTimeOffer, ...(base.oneTimeOffer || {}), ...(inc.oneTimeOffer || {}) },
+    walletSchemaVersion: 2,
+    oneTimeOffer: mergedOto,
     ultraMilestones: milestones
   };
 }
@@ -4878,6 +5067,7 @@ function mergePassMegaEvents(baseCfg, incomingCfg) {
       rewardCoins: Math.max(0, parseInt(match.rewardCoins !== undefined ? match.rewardCoins : defEv.rewardCoins, 10) || 0),
       rewardStars: Math.max(0, parseInt(match.rewardStars !== undefined ? match.rewardStars : defEv.rewardStars, 10) || 0),
       rewardTickets: Math.max(0, parseInt(match.rewardTickets !== undefined ? match.rewardTickets : defEv.rewardTickets, 10) || 0),
+      rewardDiamonds: Math.max(0, parseInt(match.rewardDiamonds !== undefined ? match.rewardDiamonds : (defEv.rewardDiamonds || 1), 10) || 0),
       enabled: match.enabled !== false
     };
   });
@@ -4902,10 +5092,22 @@ function mergeAppSettings(incoming) {
   const primaryVip = mergedVipPlans.find((p) => p.id === 'vip_1000') || mergedVipPlans[1] || mergedVipPlans[0];
   return {
     categoryLimits: { ...DEFAULT_APP_SETTINGS.categoryLimits, ...(src.categoryLimits || {}) },
+    shopConfig: {
+      ...DEFAULT_APP_SETTINGS.shopConfig,
+      ...(src.shopConfig || {})
+    },
     starUnlock: {
-      googleTasksPerUnlock: 2,
+      diamondCostPerTask: 1,
       ...(DEFAULT_APP_SETTINGS.starUnlock || {}),
       ...(src.starUnlock || {})
+    },
+    storyVideoSilverRule: {
+      ...DEFAULT_APP_SETTINGS.storyVideoSilverRule,
+      ...(src.storyVideoSilverRule || {})
+    },
+    quizDiamondExchange: {
+      ...DEFAULT_APP_SETTINGS.quizDiamondExchange,
+      ...(src.quizDiamondExchange || {})
     },
     vipPlan: { ...DEFAULT_APP_SETTINGS.vipPlan, ...(primaryVip ? { costStars: primaryVip.costStars, dailyTasksLimit: primaryVip.dailyTasksLimit, durationDays: primaryVip.durationDays, enabled: primaryVip.enabled, restrictions: primaryVip.restrictions } : {}), ...(src.vipPlan || {}) },
     vipPlans: mergedVipPlans,
@@ -4982,7 +5184,10 @@ async function saveAppSettingsToCloud(partialSettings) {
     ...current,
     ...(partialSettings || {}),
     categoryLimits: { ...current.categoryLimits, ...((partialSettings && partialSettings.categoryLimits) || {}) },
-    starUnlock: { ...(current.starUnlock || { googleTasksPerUnlock: 2 }), ...((partialSettings && partialSettings.starUnlock) || {}) },
+    shopConfig: { ...(current.shopConfig || DEFAULT_APP_SETTINGS.shopConfig), ...((partialSettings && partialSettings.shopConfig) || {}) },
+    starUnlock: { ...(current.starUnlock || DEFAULT_APP_SETTINGS.starUnlock), ...((partialSettings && partialSettings.starUnlock) || {}) },
+    storyVideoSilverRule: { ...(current.storyVideoSilverRule || DEFAULT_APP_SETTINGS.storyVideoSilverRule), ...((partialSettings && partialSettings.storyVideoSilverRule) || {}) },
+    quizDiamondExchange: { ...(current.quizDiamondExchange || DEFAULT_APP_SETTINGS.quizDiamondExchange), ...((partialSettings && partialSettings.quizDiamondExchange) || {}) },
     vipPlan: { ...current.vipPlan, ...((partialSettings && partialSettings.vipPlan) || {}) },
     vipPlans: mergeVipPlans(current.vipPlans, partialSettings && partialSettings.vipPlans),
     proGroup: { ...current.proGroup, ...((partialSettings && partialSettings.proGroup) || {}) },
@@ -5064,7 +5269,7 @@ function listenToAppSettings(callback) {
     if (typeof rawObj.settingsJson === 'string' && rawObj.settingsJson.trim()) {
       try { parsedFromJson = JSON.parse(rawObj.settingsJson) || {}; } catch (e) {}
     }
-    const structuredKeys = ['categoryLimits', 'starUnlock', 'vipPlan', 'vipPlans', 'proGroup', 'dailyProgression', 'walletOffers', 'eventLevels', 'seasonPass', 'passMegaEvents'];
+    const structuredKeys = ['categoryLimits', 'shopConfig', 'starUnlock', 'storyVideoSilverRule', 'quizDiamondExchange', 'vipPlan', 'vipPlans', 'proGroup', 'dailyProgression', 'walletOffers', 'eventLevels', 'seasonPass', 'passMegaEvents'];
     const structuredOverrides = {};
     structuredKeys.forEach((k) => {
       if (rawObj[k] !== undefined) structuredOverrides[k] = rawObj[k];
@@ -5603,7 +5808,7 @@ function getTodayLocalDateKey(offsetDays = 0) {
   return `${y}-${m}-${day}`;
 }
 
-async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTickets = 0, deltaDiamonds = 0, deltaUltraCredits = 0, deltaUltraTotal = 0, claimOfferKey = null, extraFields = null, reason = 'Transaction', txId = null, meta = {} } = {}) {
+async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTickets = 0, deltaDiamonds = 0, deltaBronzeCoins = 0, deltaSilverCoins = 0, deltaUltraCredits = 0, deltaUltraTotal = 0, claimOfferKey = null, extraFields = null, reason = 'Transaction', txId = null, meta = {} } = {}) {
   const id = txId || (`tx_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`);
   if (_pendingTxLocks.has(id)) {
     return { ok: false, duplicate: true, error: 'Transaction already in progress' };
@@ -5631,6 +5836,8 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
   const curS = firebaseSync.getStars();
   const curT = firebaseSync.getTickets();
   const curD = firebaseSync.getDiamonds();
+  const curB = firebaseSync.getBronzeCoins();
+  const curSv = firebaseSync.getSilverCoins();
   const curU = firebaseSync.getUltraCredits();
   const curUT = firebaseSync.getUltraTotalCompleted();
 
@@ -5638,6 +5845,8 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
   const dS = parseInt(deltaStars, 10) || 0;
   const dT = parseInt(deltaTickets, 10) || 0;
   const dD = parseInt(deltaDiamonds, 10) || 0;
+  const dB = parseInt(deltaBronzeCoins, 10) || 0;
+  const dSv = parseInt(deltaSilverCoins, 10) || 0;
   const dU = parseInt(deltaUltraCredits, 10) || 0;
   const dUT = parseInt(deltaUltraTotal, 10) || 0;
 
@@ -5645,11 +5854,13 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
   const nextS = curS + dS;
   const nextT = curT + dT;
   const nextD = curD + dD;
+  const nextB = curB + dB;
+  const nextSv = curSv + dSv;
   const nextU = curU + dU;
   const nextUT = Math.max(0, curUT + dUT);
 
-  if (nextC < 0 || nextS < 0 || nextT < 0 || nextD < 0 || nextU < 0) {
-    return { ok: false, error: nextU < 0 ? 'Insufficient Ultra Task credits' : 'Insufficient balance' };
+  if (nextC < 0 || nextS < 0 || nextT < 0 || nextD < 0 || nextB < 0 || nextSv < 0 || nextU < 0) {
+    return { ok: false, error: nextU < 0 ? 'Insufficient Ultra Pro Credits' : (nextB < 0 ? 'Insufficient Bronze Coins' : (nextSv < 0 ? 'Insufficient Silver Coins' : 'Insufficient balance')) };
   }
 
   const sanitizedExtra = (extraFields && typeof extraFields === 'object') ? { ...extraFields } : {};
@@ -5657,6 +5868,8 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
   delete sanitizedExtra.stars;
   delete sanitizedExtra.tickets;
   delete sanitizedExtra.diamonds;
+  delete sanitizedExtra.bronzeCoins;
+  delete sanitizedExtra.silverCoins;
   delete sanitizedExtra.ultraCredits;
   delete sanitizedExtra.ultraTotalCompleted;
   delete sanitizedExtra.processedTxIds;
@@ -5676,6 +5889,8 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
     let resolvedS = nextS;
     let resolvedT = nextT;
     let resolvedD = nextD;
+    let resolvedB = nextB;
+    let resolvedSv = nextSv;
     let resolvedU = nextU;
     let resolvedUT = nextUT;
 
@@ -5694,6 +5909,10 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
       rawSetItem('task_game_tickets', String(nextT));
       rawSetItem('task_user_diamonds', String(nextD));
       rawSetItem('user_diamonds', String(nextD));
+      rawSetItem('task_user_bronze_coins', String(nextB));
+      rawSetItem('user_bronze_coins', String(nextB));
+      rawSetItem('task_user_silver_coins', String(nextSv));
+      rawSetItem('user_silver_coins', String(nextSv));
       rawSetItem('wallet_ultra_task_credits', String(nextU));
       rawSetItem('wallet_ultra_total_completed', String(nextUT));
       if (claimOfferKey) {
@@ -5709,7 +5928,9 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
     if (dS) parts.push(`${dS > 0 ? '+' : ''}${dS} ⭐`);
     if (dT) parts.push(`${dT > 0 ? '+' : ''}${dT} 🎟️`);
     if (dD) parts.push(`${dD > 0 ? '+' : ''}${dD} 💎`);
-    if (dU) parts.push(`${dU > 0 ? '+' : ''}${dU} ⚡Ultra`);
+    if (dB) parts.push(`${dB > 0 ? '+' : ''}${dB} 🥉`);
+    if (dSv) parts.push(`${dSv > 0 ? '+' : ''}${dSv} 🥈`);
+    if (dU) parts.push(`${dU > 0 ? '+' : ''}${dU} ⚡UltraPro`);
     const summary = parts.join(' ') || '0';
     try {
       const logArr = JSON.parse(localStorage.getItem(TX_LOG_STORAGE_KEY) || '[]');
@@ -5717,16 +5938,16 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
       rawSetItem(TX_LOG_STORAGE_KEY, JSON.stringify(logArr.slice(0, 100)));
     } catch (e) {}
 
-    updateAllDomBalances(nextC, nextS, nextT, nextD);
-    window.dispatchEvent(new CustomEvent('balance:changed', { detail: { coins: nextC, stars: nextS, tickets: nextT, diamonds: nextD, ultraCredits: nextU } }));
+    updateAllDomBalances(nextC, nextS, nextT, nextD, nextB, nextSv);
+    window.dispatchEvent(new CustomEvent('balance:changed', { detail: { coins: nextC, stars: nextS, tickets: nextT, diamonds: nextD, bronzeCoins: nextB, silverCoins: nextSv, ultraCredits: nextU } }));
     try {
       const ch = new BroadcastChannel(SYNC_CHANNEL_NAME);
-      ch.postMessage({ type: 'BALANCES_UPDATED', coins: nextC, stars: nextS, tickets: nextT, diamonds: nextD, timestamp: mutTs });
+      ch.postMessage({ type: 'BALANCES_UPDATED', coins: nextC, stars: nextS, tickets: nextT, diamonds: nextD, bronzeCoins: nextB, silverCoins: nextSv, timestamp: mutTs });
       ch.close();
     } catch (e) {}
     try {
       const bCh = new BroadcastChannel('balance_sync_channel');
-      bCh.postMessage({ type: 'BALANCE_UPDATED', coins: nextC, stars: nextS, tickets: nextT, diamonds: nextD, timestamp: mutTs });
+      bCh.postMessage({ type: 'BALANCE_UPDATED', coins: nextC, stars: nextS, tickets: nextT, diamonds: nextD, bronzeCoins: nextB, silverCoins: nextSv, timestamp: mutTs });
       bCh.close();
     } catch (e) {}
 
@@ -5757,21 +5978,27 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
           const s0 = pickBase(base.stars, curS);
           const t0 = pickBase(base.tickets, curT);
           const d0 = pickBase(base.diamonds, curD);
+          const b0 = pickBase(base.bronzeCoins, curB);
+          const sv0 = pickBase(base.silverCoins, curSv);
           const u0 = pickBase(base.ultraCredits, curU);
           const ut0 = pickBase(base.ultraTotalCompleted, curUT);
           const c1 = c0 + dC;
           const s1 = s0 + dS;
           const t1 = t0 + dT;
           const d1 = d0 + dD;
+          const b1 = b0 + dB;
+          const sv1 = sv0 + dSv;
           const u1 = u0 + dU;
           const ut1 = Math.max(0, ut0 + dUT);
-          if (c1 < 0 || s1 < 0 || t1 < 0 || d1 < 0 || u1 < 0) {
+          if (c1 < 0 || s1 < 0 || t1 < 0 || d1 < 0 || b1 < 0 || sv1 < 0 || u1 < 0) {
             throw new Error('INSUFFICIENT_CLOUD_BALANCE');
           }
           resolvedC = c1;
           resolvedS = s1;
           resolvedT = t1;
           resolvedD = d1;
+          resolvedB = b1;
+          resolvedSv = sv1;
           resolvedU = u1;
           resolvedUT = ut1;
           const mergedOffers = claimOfferKey ? { ...cloudOffers, [claimOfferKey]: mutTs } : cloudOffers;
@@ -5783,6 +6010,8 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
             stars: s1,
             tickets: t1,
             diamonds: d1,
+            bronzeCoins: b1,
+            silverCoins: sv1,
             ultraCredits: u1,
             ultraTotalCompleted: ut1,
             claimedWalletOffers: mergedOffers,
@@ -5795,7 +6024,7 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
           }
           tx.set(userRef, fsPatch, { merge: true });
         }, 4500);
-        if (resolvedC !== nextC || resolvedS !== nextS || resolvedT !== nextT || resolvedD !== nextD || resolvedU !== nextU || resolvedUT !== nextUT) {
+        if (resolvedC !== nextC || resolvedS !== nextS || resolvedT !== nextT || resolvedD !== nextD || resolvedB !== nextB || resolvedSv !== nextSv || resolvedU !== nextU || resolvedUT !== nextUT) {
           isInternalSync = true;
           try {
             rawSetItem('task_game_coins', String(resolvedC));
@@ -5808,12 +6037,16 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
             rawSetItem('task_game_tickets', String(resolvedT));
             rawSetItem('task_user_diamonds', String(resolvedD));
             rawSetItem('user_diamonds', String(resolvedD));
+            rawSetItem('task_user_bronze_coins', String(resolvedB));
+            rawSetItem('user_bronze_coins', String(resolvedB));
+            rawSetItem('task_user_silver_coins', String(resolvedSv));
+            rawSetItem('user_silver_coins', String(resolvedSv));
             rawSetItem('wallet_ultra_task_credits', String(resolvedU));
             rawSetItem('wallet_ultra_total_completed', String(resolvedUT));
           } finally {
             isInternalSync = false;
           }
-          updateAllDomBalances(resolvedC, resolvedS, resolvedT, resolvedD);
+          updateAllDomBalances(resolvedC, resolvedS, resolvedT, resolvedD, resolvedB, resolvedSv);
         }
       } catch (cloudErr) {
         markFirestoreQuotaBlocked(cloudErr);
@@ -5830,6 +6063,10 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
             rawSetItem('task_game_tickets', String(curT));
             rawSetItem('task_user_diamonds', String(curD));
             rawSetItem('user_diamonds', String(curD));
+            rawSetItem('task_user_bronze_coins', String(curB));
+            rawSetItem('user_bronze_coins', String(curB));
+            rawSetItem('task_user_silver_coins', String(curSv));
+            rawSetItem('user_silver_coins', String(curSv));
             rawSetItem('wallet_ultra_task_credits', String(curU));
             rawSetItem('wallet_ultra_total_completed', String(curUT));
             rawSetItem('wallet_claimed_offers', JSON.stringify(prevOffersSnapshot));
@@ -5839,7 +6076,7 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
           } finally {
             isInternalSync = false;
           }
-          updateAllDomBalances(curC, curS, curT, curD);
+          updateAllDomBalances(curC, curS, curT, curD, curB, curSv);
           return { ok: false, duplicate: cloudErr.message === 'DUPLICATE_TX', error: cloudErr.message === 'DUPLICATE_TX' ? 'Duplicate transaction or already claimed' : 'Insufficient balance verified in Firebase' };
         }
         await Promise.race([saveCurrentProfileToFirestore(), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
@@ -5858,6 +6095,8 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
           stars: resolvedS,
           tickets: resolvedT,
           diamonds: resolvedD,
+          bronzeCoins: resolvedB,
+          silverCoins: resolvedSv,
           ultraCredits: resolvedU,
           ultraTotalCompleted: resolvedUT,
           claimedWalletOffers: nextOffers,
@@ -5885,14 +6124,18 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
       rawSetItem('task_game_tickets', String(resolvedT));
       rawSetItem('task_user_diamonds', String(resolvedD));
       rawSetItem('user_diamonds', String(resolvedD));
+      rawSetItem('task_user_bronze_coins', String(resolvedB));
+      rawSetItem('user_bronze_coins', String(resolvedB));
+      rawSetItem('task_user_silver_coins', String(resolvedSv));
+      rawSetItem('user_silver_coins', String(resolvedSv));
       rawSetItem('wallet_ultra_task_credits', String(resolvedU));
       rawSetItem('wallet_ultra_total_completed', String(resolvedUT));
     } finally {
       isInternalSync = false;
     }
-    updateAllDomBalances(resolvedC, resolvedS, resolvedT, resolvedD);
+    updateAllDomBalances(resolvedC, resolvedS, resolvedT, resolvedD, resolvedB, resolvedSv);
 
-    return { ok: true, txId: id, coins: resolvedC, stars: resolvedS, tickets: resolvedT, diamonds: resolvedD, ultraCredits: resolvedU, ultraTotalCompleted: resolvedUT };
+    return { ok: true, txId: id, coins: resolvedC, stars: resolvedS, tickets: resolvedT, diamonds: resolvedD, bronzeCoins: resolvedB, silverCoins: resolvedSv, ultraCredits: resolvedU, ultraTotalCompleted: resolvedUT };
   } finally {
     _pendingTxLocks.delete(id);
   }

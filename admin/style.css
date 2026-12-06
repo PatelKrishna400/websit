@@ -6516,40 +6516,69 @@ code {
   box-shadow: 0 0 12px rgba(34, 211, 238, 0.35) !important;
 }
 
-/* 8. Google Form Tasks Hub Card (Indigo / Violet Themed matching Home) */
-.task-category-hub .task-hub-card.hub-card-google {
+.task-category-hub .task-hub-card.hub-card-story {
   background: linear-gradient(135deg, rgba(49, 46, 129, 0.95) 0%, rgba(17, 24, 62, 0.98) 100%) !important;
   border: 1.5px solid #818cf8 !important;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 16px rgba(99, 102, 241, 0.34) !important;
 }
-.task-category-hub .task-hub-card.hub-card-google:hover {
+.task-category-hub .task-hub-card.hub-card-story:hover {
   border-color: #a5b4fc !important;
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), 0 0 22px rgba(129, 140, 248, 0.48) !important;
 }
-.task-category-hub .task-hub-card.hub-card-google .google-glow {
+.task-category-hub .task-hub-card.hub-card-story .story-glow {
   background: rgba(129, 140, 248, 0.22) !important;
   border: 1.5px solid #818cf8 !important;
-  box-shadow: 0 0 12px rgba(129, 140, 248, 0.45) !important;
 }
-.task-category-hub .task-hub-card.hub-card-google .google-badge {
+.task-category-hub .task-hub-card.hub-card-story .story-badge,
+.task-category-hub .task-hub-card.hub-card-story .hub-card-story-pill {
   background: rgba(129, 140, 248, 0.22) !important;
   color: #c7d2fe !important;
-  border: 1px solid rgba(129, 140, 248, 0.52) !important;
-}
-.task-category-hub .task-hub-card.hub-card-google .hub-card-google-pill {
-  background: rgba(129, 140, 248, 0.22) !important;
   border: 1px solid rgba(165, 180, 252, 0.55) !important;
-  color: #c7d2fe !important;
-  font-size: 0.68rem !important;
-  font-weight: 800 !important;
-  padding: 2px 7px !important;
-  border-radius: 999px !important;
 }
-.task-category-hub .task-hub-card.hub-card-google .google-arrow {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.85) 0%, rgba(79, 70, 229, 0.85) 100%) !important;
+.task-category-hub .task-hub-card.hub-card-story .story-arrow {
+  background: rgba(79, 70, 229, 0.85) !important;
   color: #ffffff !important;
   border: 1.5px solid #a5b4fc !important;
-  box-shadow: 0 0 12px rgba(129, 140, 248, 0.35) !important;
+}
+.task-category-hub .task-hub-card.hub-card-video {
+  background: linear-gradient(135deg, rgba(76, 5, 25, 0.95) 0%, rgba(45, 12, 34, 0.98) 100%) !important;
+  border: 1.5px solid #fb7185 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 16px rgba(244, 63, 94, 0.34) !important;
+}
+.task-category-hub .task-hub-card.hub-card-video .video-glow {
+  background: rgba(244, 63, 94, 0.22) !important;
+  border: 1.5px solid #fb7185 !important;
+}
+.task-category-hub .task-hub-card.hub-card-video .video-badge,
+.task-category-hub .task-hub-card.hub-card-video .hub-card-video-pill {
+  background: rgba(244, 63, 94, 0.22) !important;
+  color: #fecdd3 !important;
+  border: 1px solid rgba(251, 113, 133, 0.55) !important;
+}
+.task-category-hub .task-hub-card.hub-card-video .video-arrow {
+  background: rgba(225, 29, 72, 0.85) !important;
+  color: #ffffff !important;
+  border: 1.5px solid #fda4af !important;
+}
+.task-category-hub .task-hub-card.hub-card-ultrapro {
+  background: linear-gradient(135deg, rgba(59, 7, 100, 0.95) 0%, rgba(30, 12, 58, 0.98) 100%) !important;
+  border: 1.5px solid #e879f9 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 16px rgba(192, 132, 252, 0.34) !important;
+}
+.task-category-hub .task-hub-card.hub-card-ultrapro .ultrapro-glow {
+  background: rgba(192, 132, 252, 0.22) !important;
+  border: 1.5px solid #e879f9 !important;
+}
+.task-category-hub .task-hub-card.hub-card-ultrapro .ultrapro-badge,
+.task-category-hub .task-hub-card.hub-card-ultrapro .hub-card-ultrapro-pill {
+  background: rgba(192, 132, 252, 0.22) !important;
+  color: #f3e8ff !important;
+  border: 1px solid rgba(232, 121, 249, 0.55) !important;
+}
+.task-category-hub .task-hub-card.hub-card-ultrapro .ultrapro-arrow {
+  background: rgba(147, 51, 234, 0.85) !important;
+  color: #ffffff !important;
+  border: 1.5px solid #f0abfc !important;
 }
 
 /* ============================================================
@@ -6899,9 +6928,17 @@ html, body.admin-standalone-body {
   background-image: linear-gradient(95deg, rgba(6, 24, 48, 0.90) 0%, rgba(8, 51, 68, 0.68) 48%, rgba(34, 211, 238, 0.14) 100%), url('../frontend/assets/hub/bg-diamond.png') !important;
   border: 1.8px solid #67e8f9 !important;
 }
-#adminTaskCategoryHub .task-hub-card.hub-card-google {
-  background-image: linear-gradient(95deg, rgba(24, 16, 56, 0.90) 0%, rgba(49, 46, 129, 0.68) 48%, rgba(236, 72, 153, 0.16) 100%), url('../frontend/assets/hub/bg-google.png') !important;
-  border: 1.8px solid #f472b6 !important;
+#adminTaskCategoryHub .task-hub-card.hub-card-story {
+  background-image: linear-gradient(95deg, rgba(10, 12, 38, 0.90) 0%, rgba(30, 27, 75, 0.68) 48%, rgba(56, 189, 248, 0.16) 100%), url('../frontend/assets/hub/bg-story.png') !important;
+  border: 1.8px solid #818cf8 !important;
+}
+#adminTaskCategoryHub .task-hub-card.hub-card-video {
+  background-image: linear-gradient(95deg, rgba(24, 5, 15, 0.90) 0%, rgba(136, 19, 55, 0.68) 48%, rgba(244, 63, 94, 0.16) 100%), url('../frontend/assets/hub/bg-video.png') !important;
+  border: 1.8px solid #fb7185 !important;
+}
+#adminTaskCategoryHub .task-hub-card.hub-card-ultrapro {
+  background-image: linear-gradient(95deg, rgba(4, 18, 27, 0.90) 0%, rgba(6, 78, 59, 0.68) 48%, rgba(52, 211, 153, 0.18) 100%), url('../frontend/assets/hub/bg-ultrapro.png') !important;
+  border: 1.8px solid #34d399 !important;
 }
 
 /* Category Page & All-Tasks Editor Top Bars with Home Artwork */
@@ -6939,9 +6976,17 @@ html, body.admin-standalone-body {
   background-image: linear-gradient(95deg, rgba(6, 24, 48, 0.92) 0%, rgba(8, 51, 68, 0.78) 60%, rgba(34, 211, 238, 0.34) 100%), url('../frontend/assets/hub/bg-diamond.png') !important;
   border-color: rgba(103, 232, 249, 0.72) !important;
 }
-.theme-google .cat-page-top-bar {
-  background-image: linear-gradient(95deg, rgba(24, 16, 56, 0.92) 0%, rgba(49, 46, 129, 0.78) 60%, rgba(236, 72, 153, 0.34) 100%), url('../frontend/assets/hub/bg-google.png') !important;
-  border-color: rgba(244, 114, 182, 0.7) !important;
+.theme-story .cat-page-top-bar {
+  background-image: linear-gradient(95deg, rgba(10, 12, 38, 0.92) 0%, rgba(30, 27, 75, 0.78) 60%, rgba(56, 189, 248, 0.34) 100%), url('../frontend/assets/hub/bg-story.png') !important;
+  border-color: rgba(129, 140, 248, 0.7) !important;
+}
+.theme-video .cat-page-top-bar {
+  background-image: linear-gradient(95deg, rgba(24, 5, 15, 0.92) 0%, rgba(136, 19, 55, 0.78) 60%, rgba(244, 63, 94, 0.34) 100%), url('../frontend/assets/hub/bg-video.png') !important;
+  border-color: rgba(251, 113, 133, 0.7) !important;
+}
+.theme-ultrapro .cat-page-top-bar {
+  background-image: linear-gradient(95deg, rgba(4, 18, 27, 0.92) 0%, rgba(6, 78, 59, 0.78) 60%, rgba(52, 211, 153, 0.34) 100%), url('../frontend/assets/hub/bg-ultrapro.png') !important;
+  border-color: rgba(52, 211, 153, 0.74) !important;
 }
 
 /* Admin Users, Withdrawals & Event Subpages Hero Visual Banners */
@@ -7014,9 +7059,17 @@ html, body.admin-standalone-body {
   background-image: linear-gradient(95deg, rgba(6, 24, 48, 0.92) 0%, rgba(8, 51, 68, 0.72) 60%, rgba(34, 211, 238, 0.28) 100%), url('../frontend/assets/hub/bg-diamond.png') !important;
   border-color: rgba(103, 232, 249, 0.68) !important;
 }
-#adminCategoryTaskModalOverlay.theme-google .slideup-modal-header {
-  background-image: linear-gradient(95deg, rgba(24, 16, 56, 0.92) 0%, rgba(49, 46, 129, 0.72) 60%, rgba(236, 72, 153, 0.28) 100%), url('../frontend/assets/hub/bg-google.png') !important;
-  border-color: rgba(244, 114, 182, 0.65) !important;
+#adminCategoryTaskModalOverlay.theme-story .slideup-modal-header {
+  background-image: linear-gradient(95deg, rgba(10, 12, 38, 0.92) 0%, rgba(30, 27, 75, 0.72) 60%, rgba(56, 189, 248, 0.28) 100%), url('../frontend/assets/hub/bg-story.png') !important;
+  border-color: rgba(129, 140, 248, 0.65) !important;
+}
+#adminCategoryTaskModalOverlay.theme-video .slideup-modal-header {
+  background-image: linear-gradient(95deg, rgba(24, 5, 15, 0.92) 0%, rgba(136, 19, 55, 0.72) 60%, rgba(244, 63, 94, 0.28) 100%), url('../frontend/assets/hub/bg-video.png') !important;
+  border-color: rgba(251, 113, 133, 0.65) !important;
+}
+#adminCategoryTaskModalOverlay.theme-ultrapro .slideup-modal-header {
+  background-image: linear-gradient(95deg, rgba(4, 18, 27, 0.92) 0%, rgba(6, 78, 59, 0.72) 60%, rgba(52, 211, 153, 0.28) 100%), url('../frontend/assets/hub/bg-ultrapro.png') !important;
+  border-color: rgba(52, 211, 153, 0.68) !important;
 }
 
 /* Progress banner removed from Admin task category & editor pages */

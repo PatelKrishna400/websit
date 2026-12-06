@@ -78,14 +78,16 @@ let _lastAdminUsersSig = '';
 let _lastAdminWdsSig = '';
 
 /**
- * Normalize any legacy or alias category string into one of Admin's 8 tabs:
- * 'common' | 'simple' | 'premium' | 'pro' | 'ultra' | 'quiz' | 'diamond' | 'google'
+ * Normalize any legacy or alias category string into one of Admin's 10 tabs:
+ * 'common' | 'simple' | 'premium' | 'pro' | 'ultra' | 'quiz' | 'diamond' | 'story' | 'video' | 'ultra_pro'
  */
 function normalizeAdminTaskCategory(rawCat, task) {
   const c = String(rawCat || (task && task.category) || '').toLowerCase().trim();
   if (c === 'common' || c === 'task') return 'common';
   if (c === 'diamond' || c === 'diamonds') return 'diamond';
-  if (c === 'google' || c === 'google_form' || c === 'google-form' || c === 'googleform' || c === 'form') return 'google';
+  if (c === 'story' || c === 'audio' || c === 'story_task' || c === 'audio_task') return 'story';
+  if (c === 'video' || c === 'video_task') return 'video';
+  if (c === 'ultra_pro' || c === 'ultrapro' || c === 'ultra-pro') return 'ultra_pro';
   if (c === 'quiz') return 'quiz';
   if (c === 'ultra' || c === 'mega') return 'ultra';
   if (c === 'pro' || c === 'elite') return 'pro';
@@ -663,7 +665,7 @@ function updateAdminCounters() {
   if (statPlayers) statPlayers.textContent = usersData.length.toString();
   if (statPending) statPending.textContent = pendingWd.length.toString();
 
-  // 8 Category Slices via unified normalizer
+  // 10 Category Slices via unified normalizer
   const commonList = filterTasksForAdminCat('common');
   const simpleList = filterTasksForAdminCat('simple');
   const premiumList = filterTasksForAdminCat('premium');
@@ -671,7 +673,9 @@ function updateAdminCounters() {
   const ultraList = filterTasksForAdminCat('ultra');
   const quizList = filterTasksForAdminCat('quiz');
   const diamondList = filterTasksForAdminCat('diamond');
-  const googleList = filterTasksForAdminCat('google');
+  const storyList = filterTasksForAdminCat('story');
+  const videoList = filterTasksForAdminCat('video');
+  const ultraProList = filterTasksForAdminCat('ultra_pro');
 
   // Hub Cards Available Counts (Exact real Firebase counts — 0 when empty)
   const hubCommon = document.getElementById('adminHubCountCommon');
@@ -681,7 +685,9 @@ function updateAdminCounters() {
   const hubUltra = document.getElementById('adminHubCountUltra');
   const hubQuiz = document.getElementById('adminHubCountQuiz');
   const hubDiamond = document.getElementById('adminHubCountDiamond');
-  const hubGoogle = document.getElementById('adminHubCountGoogle');
+  const hubStory = document.getElementById('adminHubCountStory');
+  const hubVideo = document.getElementById('adminHubCountVideo');
+  const hubUltraPro = document.getElementById('adminHubCountUltraPro');
   if (hubCommon) hubCommon.textContent = commonList.length.toString();
   if (hubSimple) hubSimple.textContent = simpleList.length.toString();
   if (hubPremium) hubPremium.textContent = premiumList.length.toString();
@@ -689,7 +695,9 @@ function updateAdminCounters() {
   if (hubUltra) hubUltra.textContent = ultraList.length.toString();
   if (hubQuiz) hubQuiz.textContent = quizList.length.toString();
   if (hubDiamond) hubDiamond.textContent = diamondList.length.toString();
-  if (hubGoogle) hubGoogle.textContent = googleList.length.toString();
+  if (hubStory) hubStory.textContent = storyList.length.toString();
+  if (hubVideo) hubVideo.textContent = videoList.length.toString();
+  if (hubUltraPro) hubUltraPro.textContent = ultraProList.length.toString();
 
   // Legacy Counts
   const cntAll = document.getElementById('countAdminFilterAll');
@@ -709,7 +717,9 @@ function updateAdminCounters() {
   else if (currentAdminCategoryTab === 'ultra') currentList = ultraList;
   else if (currentAdminCategoryTab === 'quiz') currentList = quizList;
   else if (currentAdminCategoryTab === 'diamond') currentList = diamondList;
-  else if (currentAdminCategoryTab === 'google') currentList = googleList;
+  else if (currentAdminCategoryTab === 'story') currentList = storyList;
+  else if (currentAdminCategoryTab === 'video') currentList = videoList;
+  else if (currentAdminCategoryTab === 'ultra_pro') currentList = ultraProList;
 
   // Category Header Count Pill
   const catHeaderCount = document.getElementById('adminCatPageHeaderCount');
@@ -749,7 +759,9 @@ const ADMIN_CATEGORY_META = {
   ultra: { icon: '⚡', shortName: 'Ultra', name: 'Ultra Tasks', editorTitle: 'Ultra Task Editor', color: '#facc15', border: 'rgba(250, 204, 21, 0.72)', bgImg: 'bg-ultra.png', scrim: 'linear-gradient(95deg, rgba(41, 18, 4, 0.92) 0%, rgba(66, 32, 6, 0.74) 55%, rgba(202, 138, 4, 0.25) 100%)' },
   quiz: { icon: '🧠', shortName: 'Quiz', name: 'Quiz Tasks', editorTitle: 'Quiz Task Editor', color: '#34d399', border: 'rgba(52, 211, 153, 0.68)', bgImg: 'bg-quiz.png', scrim: 'linear-gradient(95deg, rgba(4, 34, 28, 0.92) 0%, rgba(6, 78, 59, 0.74) 55%, rgba(16, 185, 129, 0.25) 100%)' },
   diamond: { icon: '💎', shortName: 'Diamond', name: 'Diamond Tasks', editorTitle: 'Diamond Task Editor', color: '#22d3ee', border: 'rgba(103, 232, 249, 0.72)', bgImg: 'bg-diamond.png', scrim: 'linear-gradient(95deg, rgba(6, 24, 48, 0.92) 0%, rgba(8, 51, 68, 0.74) 55%, rgba(34, 211, 238, 0.25) 100%)' },
-  google: { icon: '📝', shortName: 'Google', name: 'Google Form Tasks', editorTitle: 'Google Form Editor', color: '#818cf8', border: 'rgba(244, 114, 182, 0.68)', bgImg: 'bg-google.png', scrim: 'linear-gradient(95deg, rgba(24, 16, 56, 0.92) 0%, rgba(49, 46, 129, 0.74) 55%, rgba(236, 72, 153, 0.25) 100%)' }
+  story: { icon: '🎧', shortName: 'Story', name: 'Story Tasks (Audio)', editorTitle: 'Story Task Editor', color: '#818cf8', border: 'rgba(129, 140, 248, 0.72)', bgImg: 'bg-common.png', scrim: 'linear-gradient(95deg, rgba(24, 16, 56, 0.92) 0%, rgba(49, 46, 129, 0.74) 55%, rgba(99, 102, 241, 0.25) 100%)' },
+  video: { icon: '🎬', shortName: 'Video', name: 'Video Tasks', editorTitle: 'Video Task Editor', color: '#fb7185', border: 'rgba(251, 113, 133, 0.72)', bgImg: 'bg-pro.png', scrim: 'linear-gradient(95deg, rgba(50, 12, 28, 0.92) 0%, rgba(136, 19, 55, 0.74) 55%, rgba(244, 63, 94, 0.25) 100%)' },
+  ultra_pro: { icon: '👑', shortName: 'Ultra Pro', name: 'Ultra Pro Tasks (+1 Credit)', editorTitle: 'Ultra Pro Editor', color: '#e879f9', border: 'rgba(232, 121, 249, 0.74)', bgImg: 'bg-ultra.png', scrim: 'linear-gradient(95deg, rgba(46, 16, 101, 0.92) 0%, rgba(88, 28, 135, 0.74) 55%, rgba(192, 132, 252, 0.25) 100%)' }
 };
 
 function renderAdminCategorySwitchTabs(containerId, activeCat, clickFnName) {
@@ -782,8 +794,8 @@ function setAdminTaskSubPageMode(mode, themeCat) {
   };
   const applyTheme = (el) => {
     if (!el || !themeCat) return;
-    ['theme-common', 'theme-simple', 'theme-premium', 'theme-pro', 'theme-ultra', 'theme-quiz', 'theme-diamond', 'theme-google'].forEach(c => el.classList.remove(c));
-    el.classList.add(`theme-${themeCat}`);
+    ['theme-common', 'theme-simple', 'theme-premium', 'theme-pro', 'theme-ultra', 'theme-quiz', 'theme-diamond', 'theme-story', 'theme-video', 'theme-ultra_pro', 'theme-ultrapro'].forEach(c => el.classList.remove(c));
+    el.classList.add(themeCat === 'ultra_pro' ? 'theme-ultrapro' : `theme-${themeCat}`);
   };
 
   if (mainHeader) mainHeader.style.display = 'none';
@@ -850,7 +862,7 @@ function openAdminTaskCategoryPage(cat) {
   // Hide level breakdown dropdown button on categories without level selection
   const lvlBtn = document.getElementById('btnToggleLevelBreakdown');
   if (lvlBtn) {
-    lvlBtn.style.display = ['common', 'pro', 'ultra', 'quiz', 'diamond', 'google'].includes(cat) ? 'none' : '';
+    lvlBtn.style.display = ['common', 'pro', 'ultra', 'quiz', 'diamond', 'story', 'video', 'ultra_pro'].includes(cat) ? 'none' : '';
   }
 
   toggleLevelBreakdown(false);
@@ -1002,7 +1014,9 @@ function restartCategoryTasks() {
     ultra: 'Ultra Tasks',
     quiz: 'Quiz Tasks',
     diamond: 'Diamond Tasks',
-    google: 'Google Form Tasks'
+    story: 'Story Tasks (Audio)',
+    video: 'Video Tasks',
+    ultra_pro: 'Ultra Pro Tasks'
   };
   const name = catNames[currentAdminCategoryTab] || 'Category Tasks';
 
@@ -1041,7 +1055,9 @@ function deleteAllCategoryTasks() {
     ultra: 'Ultra Tasks',
     quiz: 'Quiz Tasks',
     diamond: 'Diamond Tasks',
-    google: 'Google Form Tasks'
+    story: 'Story Tasks (Audio)',
+    video: 'Video Tasks',
+    ultra_pro: 'Ultra Pro Tasks'
   };
   const name = catNames[currentAdminCategoryTab] || 'Category Tasks';
 
@@ -1058,7 +1074,9 @@ function deleteAllCategoryTasks() {
     if (currentAdminCategoryTab === 'ultra') return cat !== 'ultra';
     if (currentAdminCategoryTab === 'quiz') return cat !== 'quiz';
     if (currentAdminCategoryTab === 'diamond') return (cat !== 'diamond' && cat !== 'diamonds');
-    if (currentAdminCategoryTab === 'google') return !['google', 'google_form', 'google-form', 'googleform', 'form'].includes(cat);
+    if (currentAdminCategoryTab === 'story') return !['story', 'audio', 'story_task', 'audio_task'].includes(cat);
+    if (currentAdminCategoryTab === 'video') return !['video', 'video_task'].includes(cat);
+    if (currentAdminCategoryTab === 'ultra_pro') return !['ultra_pro', 'ultrapro', 'ultra-pro'].includes(cat);
     return true;
   });
 
@@ -1093,7 +1111,9 @@ function openAddCategoryTaskPopup() {
     ultra: { icon: '⚡', name: 'Add Ultra Task' },
     quiz: { icon: '🧠', name: 'Add Quiz Task' },
     diamond: { icon: '💎', name: 'Add Diamond Task' },
-    google: { icon: '📝', name: 'Add Google Form Task' }
+    story: { icon: '🎧', name: 'Add Story Task (Audio)' },
+    video: { icon: '🎬', name: 'Add Video Task' },
+    ultra_pro: { icon: '👑', name: 'Add Ultra Pro Task' }
   };
 
   if (heading) heading.textContent = metaAdd[cat]?.name || 'Add Task';
@@ -1103,8 +1123,8 @@ function openAddCategoryTaskPopup() {
   const selectorRow = document.getElementById('slideUpEditTaskSelectorRow');
   if (selectorRow) selectorRow.style.display = 'none';
 
-  // Unlock editable cost price inputs in add mode (keep Ultra fixed 1000 Star cost readOnly)
-  const costInputs = ['popupCoinTicketCost', 'popupProPackageCoinCost', 'popupQuizDiamondCost', 'popupDiamondUnlockCost', 'popupGoogleUnlockCost', 'taskInputTicketCost'];
+  // Unlock editable cost & reward price inputs in add mode
+  const costInputs = ['popupCoinTicketCost', 'popupStarDiamondCost', 'popupProPackageCoinCost', 'popupUltraStarCost', 'popupUltraRewardStars', 'popupQuizDiamondCost', 'popupDiamondUnlockCost', 'popupStoryUnlockCost', 'popupVideoUnlockCost', 'popupUltraProSilverCost', 'taskInputTicketCost'];
   costInputs.forEach(id => {
     const el = document.getElementById(id);
     if (el) {
@@ -1116,7 +1136,7 @@ function openAddCategoryTaskPopup() {
   });
 
   // Display only matching form inside slide-up modal
-  ['popupFormCommon', 'popupFormCoin', 'popupFormStar', 'popupFormPro', 'popupFormUltra', 'popupFormQuiz', 'popupFormDiamond', 'popupFormGoogle'].forEach(id => {
+  ['popupFormCommon', 'popupFormCoin', 'popupFormStar', 'popupFormPro', 'popupFormUltra', 'popupFormQuiz', 'popupFormDiamond', 'popupFormStory', 'popupFormVideo', 'popupFormUltraPro'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -1129,7 +1149,9 @@ function openAddCategoryTaskPopup() {
     ultra: 'popupFormUltra',
     quiz: 'popupFormQuiz',
     diamond: 'popupFormDiamond',
-    google: 'popupFormGoogle'
+    story: 'popupFormStory',
+    video: 'popupFormVideo',
+    ultra_pro: 'popupFormUltraPro'
   };
 
   const activeForm = document.getElementById(formMap[cat]);
@@ -1175,9 +1197,9 @@ function openAddCategoryTaskPopup() {
       document.getElementById('popupStarRewardStars').value = '20';
       document.getElementById('popupStarLevel').value = '1';
       const s = (window.TapEmpireUtils && window.TapEmpireUtils.getAppSettings && window.TapEmpireUtils.getAppSettings()) || {};
-      const defG = Math.max(1, parseInt((s.starUnlock && s.starUnlock.googleTasksPerUnlock) || '2', 10) || 2);
-      const gReqEl = document.getElementById('popupStarGoogleReq');
-      if (gReqEl) gReqEl.value = String(defG);
+      const defDia = Math.max(0, parseInt((s.starUnlock && s.starUnlock.diamondCostPerTask) ?? '1', 10) || 0);
+      const dCostEl = document.getElementById('popupStarDiamondCost');
+      if (dCostEl) dCostEl.value = String(defDia);
       document.getElementById('popupStarCode').value = Math.floor(100000 + Math.random() * 900000).toString();
       document.getElementById('btnSavePopupStar').textContent = 'Save Star Task ✓';
     }
@@ -1206,8 +1228,8 @@ function openAddCategoryTaskPopup() {
       document.getElementById('popupUltraTitle').value = 'Webtask';
       const starCostEl = document.getElementById('popupUltraStarCost');
       const rewardStarsEl = document.getElementById('popupUltraRewardStars');
-      if (starCostEl) { starCostEl.value = '1000'; starCostEl.readOnly = true; }
-      if (rewardStarsEl) { rewardStarsEl.value = '2000'; rewardStarsEl.readOnly = true; }
+      if (starCostEl) { starCostEl.value = '1000'; starCostEl.readOnly = false; }
+      if (rewardStarsEl) { rewardStarsEl.value = '2000'; rewardStarsEl.readOnly = false; }
       document.getElementById('popupUltraCode').value = Math.floor(100000 + Math.random() * 900000).toString();
       document.getElementById('btnSavePopupUltra').textContent = 'Save Ultra Task ✓';
     }
@@ -1221,7 +1243,8 @@ function openAddCategoryTaskPopup() {
       document.getElementById('popupQuizCode').value = Math.floor(100000 + Math.random() * 900000).toString();
       const startEl = document.getElementById('popupQuizStartTime');
       if (startEl) startEl.value = formatLocalDtInput(Date.now());
-      if (document.getElementById('popupQuizTargetCommon')) document.getElementById('popupQuizTargetCommon').value = '5';
+      if (document.getElementById('popupQuizTargetCommon')) document.getElementById('popupQuizTargetCommon').value = '0';
+      if (document.getElementById('popupQuizUnlockCurrency')) document.getElementById('popupQuizUnlockCurrency').value = 'bronze_coins';
       if (document.getElementById('popupQuizDiamondCost')) document.getElementById('popupQuizDiamondCost').value = '1';
       if (document.getElementById('popupQuizTimer')) document.getElementById('popupQuizTimer').value = '300';
       document.getElementById('btnSavePopupQuiz').textContent = 'Save Quiz Task ✓';
@@ -1233,6 +1256,7 @@ function openAddCategoryTaskPopup() {
       if (document.getElementById('popupDiamondEditId')) document.getElementById('popupDiamondEditId').value = '';
       if (document.getElementById('popupDiamondTitle')) document.getElementById('popupDiamondTitle').value = 'Webtask';
       if (document.getElementById('popupDiamondUrl')) document.getElementById('popupDiamondUrl').value = 'https://google.com/';
+      if (document.getElementById('popupDiamondRewardBronze')) document.getElementById('popupDiamondRewardBronze').value = '1';
       if (document.getElementById('popupDiamondReward')) document.getElementById('popupDiamondReward').value = '1';
       if (document.getElementById('popupDiamondUnlockCurrency')) document.getElementById('popupDiamondUnlockCurrency').value = 'coins';
       if (document.getElementById('popupDiamondUnlockCost')) document.getElementById('popupDiamondUnlockCost').value = '0';
@@ -1240,19 +1264,53 @@ function openAddCategoryTaskPopup() {
       if (document.getElementById('popupDiamondActive')) document.getElementById('popupDiamondActive').checked = true;
       if (document.getElementById('btnSavePopupDiamond')) document.getElementById('btnSavePopupDiamond').textContent = 'Save Diamond Task ✓';
     }
-  } else if (cat === 'google') {
-    const f = document.getElementById('popupFormGoogle');
+  } else if (cat === 'story') {
+    const f = document.getElementById('popupFormStory');
     if (f) {
       f.reset();
-      if (document.getElementById('popupGoogleEditId')) document.getElementById('popupGoogleEditId').value = '';
-      if (document.getElementById('popupGoogleTitle')) document.getElementById('popupGoogleTitle').value = 'Google Form Survey';
-      if (document.getElementById('popupGoogleUrl')) document.getElementById('popupGoogleUrl').value = 'https://docs.google.com/forms/';
-      if (document.getElementById('popupGoogleReward')) document.getElementById('popupGoogleReward').value = '1';
-      if (document.getElementById('popupGoogleUnlockCurrency')) document.getElementById('popupGoogleUnlockCurrency').value = 'coins';
-      if (document.getElementById('popupGoogleUnlockCost')) document.getElementById('popupGoogleUnlockCost').value = '0';
-      if (document.getElementById('popupGoogleCode')) document.getElementById('popupGoogleCode').value = Math.floor(100000 + Math.random() * 900000).toString();
-      if (document.getElementById('popupGoogleActive')) document.getElementById('popupGoogleActive').checked = true;
-      if (document.getElementById('btnSavePopupGoogle')) document.getElementById('btnSavePopupGoogle').textContent = 'Save Google Task ✓';
+      if (document.getElementById('popupStoryEditId')) document.getElementById('popupStoryEditId').value = '';
+      if (document.getElementById('popupStoryTitle')) document.getElementById('popupStoryTitle').value = 'Audio Story Mission';
+      if (document.getElementById('popupStoryUrl')) document.getElementById('popupStoryUrl').value = 'https://google.com/';
+      if (document.getElementById('popupStoryRewardCoins')) document.getElementById('popupStoryRewardCoins').value = '50';
+      if (document.getElementById('popupStoryUnlockCurrency')) document.getElementById('popupStoryUnlockCurrency').value = 'coins';
+      if (document.getElementById('popupStoryUnlockCost')) document.getElementById('popupStoryUnlockCost').value = '0';
+      if (document.getElementById('popupStoryTimer')) document.getElementById('popupStoryTimer').value = '0';
+      if (document.getElementById('popupStoryCode')) document.getElementById('popupStoryCode').value = Math.floor(100000 + Math.random() * 900000).toString();
+      if (document.getElementById('popupStoryActive')) document.getElementById('popupStoryActive').checked = true;
+      if (document.getElementById('btnSavePopupStory')) document.getElementById('btnSavePopupStory').textContent = 'Save Story Task ✓';
+    }
+  } else if (cat === 'video') {
+    const f = document.getElementById('popupFormVideo');
+    if (f) {
+      f.reset();
+      if (document.getElementById('popupVideoEditId')) document.getElementById('popupVideoEditId').value = '';
+      if (document.getElementById('popupVideoTitle')) document.getElementById('popupVideoTitle').value = 'Video Watch Mission';
+      if (document.getElementById('popupVideoUrl')) document.getElementById('popupVideoUrl').value = 'https://youtube.com/';
+      if (document.getElementById('popupVideoRewardCoins')) document.getElementById('popupVideoRewardCoins').value = '50';
+      if (document.getElementById('popupVideoUnlockCurrency')) document.getElementById('popupVideoUnlockCurrency').value = 'coins';
+      if (document.getElementById('popupVideoUnlockCost')) document.getElementById('popupVideoUnlockCost').value = '0';
+      if (document.getElementById('popupVideoTimer')) document.getElementById('popupVideoTimer').value = '0';
+      if (document.getElementById('popupVideoCode')) document.getElementById('popupVideoCode').value = Math.floor(100000 + Math.random() * 900000).toString();
+      if (document.getElementById('popupVideoActive')) document.getElementById('popupVideoActive').checked = true;
+      if (document.getElementById('btnSavePopupVideo')) document.getElementById('btnSavePopupVideo').textContent = 'Save Video Task ✓';
+    }
+  } else if (cat === 'ultra_pro') {
+    const f = document.getElementById('popupFormUltraPro');
+    if (f) {
+      f.reset();
+      const s = (window.TapEmpireUtils && window.TapEmpireUtils.getAppSettings && window.TapEmpireUtils.getAppSettings()) || {};
+      const defSilver = Math.max(0, parseInt((s.storyVideoSilverRule && s.storyVideoSilverRule.ultraProSilverCost) ?? '5', 10) || 0);
+      if (document.getElementById('popupUltraProEditId')) document.getElementById('popupUltraProEditId').value = '';
+      if (document.getElementById('popupUltraProTitle')) document.getElementById('popupUltraProTitle').value = 'Ultra Pro Mission';
+      if (document.getElementById('popupUltraProUrl')) document.getElementById('popupUltraProUrl').value = 'https://google.com/';
+      if (document.getElementById('popupUltraProUnlockCurrency')) document.getElementById('popupUltraProUnlockCurrency').value = 'silver_coins';
+      if (document.getElementById('popupUltraProSilverCost')) document.getElementById('popupUltraProSilverCost').value = String(defSilver);
+      if (document.getElementById('popupUltraProWalletCredit')) document.getElementById('popupUltraProWalletCredit').value = '1';
+      if (document.getElementById('popupUltraProRewardCoins')) document.getElementById('popupUltraProRewardCoins').value = '0';
+      if (document.getElementById('popupUltraProRewardStars')) document.getElementById('popupUltraProRewardStars').value = '0';
+      if (document.getElementById('popupUltraProCode')) document.getElementById('popupUltraProCode').value = Math.floor(100000 + Math.random() * 900000).toString();
+      if (document.getElementById('popupUltraProActive')) document.getElementById('popupUltraProActive').checked = true;
+      if (document.getElementById('btnSavePopupUltraPro')) document.getElementById('btnSavePopupUltraPro').textContent = 'Save Ultra Pro Task ✓';
     }
   }
 
@@ -1288,14 +1346,16 @@ function openEditCategoryTaskPopup(taskId) {
     ultra: { icon: '⚡', name: `Edit Ultra Task: ${task.title || 'Webtask'}` },
     quiz: { icon: '🧠', name: `Edit Quiz Task: ${task.title || 'Trivia'}` },
     diamond: { icon: '💎', name: `Edit Diamond Task: ${task.title || 'Webtask'}` },
-    google: { icon: '📝', name: `Edit Google Form Task: ${task.title || 'Google Form'}` }
+    story: { icon: '🎧', name: `Edit Story Task (Audio): ${task.title || 'Story'}` },
+    video: { icon: '🎬', name: `Edit Video Task: ${task.title || 'Video'}` },
+    ultra_pro: { icon: '👑', name: `Edit Ultra Pro Task: ${task.title || 'Ultra Pro'}` }
   };
 
   if (heading) heading.textContent = metaEdit[cat]?.name || `Edit: ${task.title || 'Task'}`;
   if (icon) icon.textContent = metaEdit[cat]?.icon || '✏️';
 
   // Display only matching form inside slide-up modal
-  ['popupFormCommon', 'popupFormCoin', 'popupFormStar', 'popupFormPro', 'popupFormUltra', 'popupFormQuiz', 'popupFormDiamond', 'popupFormGoogle'].forEach(id => {
+  ['popupFormCommon', 'popupFormCoin', 'popupFormStar', 'popupFormPro', 'popupFormUltra', 'popupFormQuiz', 'popupFormDiamond', 'popupFormStory', 'popupFormVideo', 'popupFormUltraPro'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = 'none';
   });
@@ -1308,7 +1368,9 @@ function openEditCategoryTaskPopup(taskId) {
     ultra: 'popupFormUltra',
     quiz: 'popupFormQuiz',
     diamond: 'popupFormDiamond',
-    google: 'popupFormGoogle'
+    story: 'popupFormStory',
+    video: 'popupFormVideo',
+    ultra_pro: 'popupFormUltraPro'
   };
 
   const activeForm = document.getElementById(formMap[cat]);
@@ -1323,7 +1385,7 @@ function openEditCategoryTaskPopup(taskId) {
     if (catTasks.length > 1) {
       selectorRow.style.display = 'block';
       selectorDropdown.innerHTML = catTasks.map(t => 
-        `<option value="${t.id}" ${t.id === taskId ? 'selected' : ''}>${escapeHtml(t.title || 'Webtask')}${!['common','pro','ultra','quiz','diamond','google'].includes(cat) ? ` (Level ${t.level || 1})` : ''}</option>`
+        `<option value="${t.id}" ${t.id === taskId ? 'selected' : ''}>${escapeHtml(t.title || 'Webtask')}${!['common','pro','ultra','quiz','diamond','story','video','ultra_pro'].includes(cat) ? ` (Level ${t.level || 1})` : ''}</option>`
       ).join('');
     } else {
       selectorRow.style.display = 'none';
@@ -1487,45 +1549,60 @@ function openAdminAllTasksEditorPage(catArg) {
   }
 
   const rewardLabel = cat === 'common' ? 'Tickets 🎟️'
-    : (cat === 'simple') ? 'Coins 🪙'
-    : (cat === 'diamond' || cat === 'google') ? 'Diamonds 💎'
+    : (cat === 'simple' || cat === 'story' || cat === 'video') ? 'Coins 🪙'
+    : (cat === 'diamond') ? 'Bronze 🥉'
+    : (cat === 'ultra_pro') ? 'Credits 💳'
     : 'Stars ⭐';
   const showLevelSel = ['simple', 'premium'].includes(cat);
 
   listEl.innerHTML = catTasks.map((t, idx) => {
     const isActive = t.active !== false;
+    const _cfg = (window.TapEmpireUtils && window.TapEmpireUtils.getAppSettings && window.TapEmpireUtils.getAppSettings()) || {};
     const rewardVal = cat === 'common' ? (t.rewardTickets ?? t.ticketReward ?? 50)
       : (cat === 'simple') ? (t.rewardCoins ?? t.reward ?? t.coins ?? 150)
-      : (cat === 'ultra') ? 2000
-      : (cat === 'diamond' || cat === 'google') ? Math.max(1, parseInt(t.rewardDiamonds ?? t.diamondReward ?? '1', 10) || 1)
+      : (cat === 'story' || cat === 'video') ? (t.rewardCoins ?? t.reward ?? 50)
+      : (cat === 'ultra') ? Math.max(0, parseInt(t.rewardStars ?? '2000', 10) || 0)
+      : (cat === 'ultra_pro') ? Math.max(1, parseInt(t.walletCredits ?? t.ultraCreditReward ?? '1', 10) || 1)
+      : (cat === 'diamond') ? Math.max(0, parseInt(t.rewardBronzeCoins ?? t.bronzeReward ?? '1', 10) || 0)
       : (cat === 'quiz') ? 0
       : (t.rewardStars ?? 20);
+    const diamondExtraVal = Math.max(0, parseInt(t.rewardDiamonds ?? t.diamondReward ?? '1', 10) || 0);
     const codeVal = String(t.verificationCode || t.code || t.secretCode || '').trim() || '123456';
-    const timerVal = Number(t.timerDuration ?? t.timerSeconds ?? t.timer ?? (cat === 'quiz' ? (t.countdownSeconds ?? 300) : (cat === 'google' ? 15 : 10)));
-    const costVal = Number(t.unlockCost !== undefined ? t.unlockCost : (t.ticketCost !== undefined ? t.ticketCost : (t.diamondCost || 0)));
-    const costCurr = t.unlockCurrency || (cat === 'simple' ? 'tickets' : 'coins');
+    const timerVal = Number(t.timerDuration ?? t.timerSeconds ?? t.timer ?? (cat === 'quiz' ? (t.countdownSeconds ?? 300) : 0));
+    const defSilverCost = Math.max(0, parseInt((_cfg.storyVideoSilverRule && _cfg.storyVideoSilverRule.ultraProSilverCost) ?? '5', 10) || 0);
+    const defStarDiaCost = Math.max(0, parseInt((_cfg.starUnlock && _cfg.starUnlock.diamondCostPerTask) ?? '1', 10) || 0);
+    const costVal = cat === 'ultra'
+      ? Math.max(0, parseInt(t.starCost ?? t.unlockCost ?? '1000', 10) || 0)
+      : cat === 'premium'
+        ? Math.max(0, parseInt(t.diamondCost ?? t.unlockCost ?? defStarDiaCost, 10) || 0)
+        : Number(t.unlockCost !== undefined ? t.unlockCost : (cat === 'simple' ? (t.ticketCost ?? 100) : (cat === 'ultra_pro' ? defSilverCost : (t.diamondCost || 0))));
+    const costCurr = t.unlockCurrency || (cat === 'simple' ? 'tickets' : (cat === 'premium' ? 'diamonds' : (cat === 'ultra' ? 'stars' : (cat === 'ultra_pro' ? 'silver_coins' : (cat === 'quiz' ? 'bronze_coins' : 'coins')))));
     const curLvl = Number(t.level || 1);
-    const quizTargetCommon = Math.max(0, parseInt(t.targetCommonTasks ?? t.commonTarget ?? 5, 10) || 0);
-    const quizDiamondCost = Math.max(0, parseInt(t.diamondCost ?? t.unlockCost ?? 1, 10) || 0);
-    const _cfg = (window.TapEmpireUtils && window.TapEmpireUtils.getAppSettings && window.TapEmpireUtils.getAppSettings()) || {};
-    const _gGlobalReq = Math.max(1, parseInt((_cfg.starUnlock && _cfg.starUnlock.googleTasksPerUnlock) || '2', 10) || 2);
-    const starGoogleReq = (t.customGoogleReq && Number(t.googleFormRequired) >= 1) ? Number(t.googleFormRequired) : _gGlobalReq;
+    const quizTargetCommon = Math.max(0, parseInt(t.targetCommonTasks ?? t.commonTarget ?? 0, 10) || 0);
+    const quizUnlockCurr = t.unlockCurrency || 'bronze_coins';
+    const quizDiamondCost = Math.max(0, parseInt(t.unlockCost ?? t.diamondCost ?? t.bronzeCost ?? 1, 10) || 0);
 
     const rewardBadge = cat === 'common' ? `🎟️ +${rewardVal}`
       : (cat === 'simple') ? `🪙 +${rewardVal}`
-      : (cat === 'ultra') ? `⚡ 1,000 ⭐ → +2,000 ⭐ • ⏱️ 24h`
-      : (cat === 'diamond') ? `💎 +${rewardVal} Diamond${rewardVal > 1 ? 's' : ''} • ${costVal > 0 ? `Cost ${costVal}` : 'Free'}`
-      : (cat === 'google') ? `📝 Form • 💎 +${rewardVal} • ${costVal > 0 ? `Cost ${costVal}` : 'Free'}`
-      : (cat === 'quiz') ? `🧠 Pass +1 • Step 1: ${quizTargetCommon} Common • Step 2: 💎 ${quizDiamondCost}`
-      : `⭐ +${rewardVal} • 📝 ${starGoogleReq} Google`;
+      : (cat === 'ultra') ? `⚡ ${costVal} ⭐ → +${rewardVal} ⭐ • ⏱️ 24h`
+      : (cat === 'diamond') ? `🥉 +${rewardVal}${diamondExtraVal > 0 ? ` • 💎 +${diamondExtraVal}` : ''} • ${costVal > 0 ? `Cost ${costVal}` : 'Free'}`
+      : (cat === 'story') ? `🎧 Story • 🪙 +${rewardVal} • 3+3 → +5 🥈`
+      : (cat === 'video') ? `🎬 Video • 🪙 +${rewardVal} • 3+3 → +5 🥈`
+      : (cat === 'ultra_pro') ? `👑 +${rewardVal} Wallet Credit • Cost ${costVal} 🥈`
+      : (cat === 'quiz') ? `🧠 Pass +1 • Unlock: ${quizDiamondCost} ${quizUnlockCurr === 'diamonds' ? '💎' : (quizUnlockCurr === 'coins' ? '🪙' : '🥉')}`
+      : `⭐ +${rewardVal} • Unlock: 💎 ${costVal}`;
 
     let middleGridHtml = '';
     if (cat === 'ultra') {
       middleGridHtml = `
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:0.4rem;">
-          <div style="background:rgba(15,23,42,0.65);border:1px solid rgba(250,204,21,0.3);border-radius:8px;padding:4px 8px;display:flex;align-items:center;justify-content:space-between;font-size:0.68rem;">
-            <span style="color:#94a3b8;">Fixed Rule:</span>
-            <span style="color:#fde047;font-weight:800;">1,000 ⭐ → 2,000 ⭐ • ⏱️ 24h</span>
+        <div style="display:grid;grid-template-columns:0.8fr 0.8fr 1.15fr;gap:6px;margin-bottom:0.4rem;">
+          <div>
+            <label style="font-size:0.64rem;color:#fde047;">Unlock ⭐</label>
+            <input type="number" min="0" data-ed-field="unlockCost" class="admin-form-input font-bold" value="${costVal}" style="font-size:0.75rem;padding:4px 6px;color:#fde047;">
+          </div>
+          <div>
+            <label style="font-size:0.64rem;color:#34d399;">Reward ⭐</label>
+            <input type="number" min="0" data-ed-field="reward" class="admin-form-input font-bold" value="${rewardVal}" style="font-size:0.75rem;padding:4px 6px;color:#34d399;">
           </div>
           <div>
             <label style="font-size:0.64rem;color:#94a3b8;">🔑 6-Digit Code</label>
@@ -1543,8 +1620,27 @@ function openAdminAllTasksEditorPage(catArg) {
             <input type="number" min="0" data-ed-field="reward" class="admin-form-input font-bold" value="${Number(rewardVal)}" style="font-size:0.75rem;padding:4px 6px;color:#fbbf24;">
           </div>
           <div>
-            <label style="font-size:0.64rem;color:#c084fc;">📝 Google Req</label>
-            <input type="number" min="1" data-ed-field="googleFormRequired" class="admin-form-input font-bold" value="${starGoogleReq}" style="font-size:0.75rem;padding:4px 6px;color:#e9d5ff;">
+            <label style="font-size:0.64rem;color:#22d3ee;">💎 Unlock Cost</label>
+            <input type="number" min="0" data-ed-field="diamondCost" class="admin-form-input font-bold" value="${costVal}" style="font-size:0.75rem;padding:4px 6px;color:#67e8f9;">
+          </div>
+          <div>
+            <label style="font-size:0.64rem;color:#94a3b8;">🔑 6-Digit Code</label>
+            <div style="display:flex;gap:4px;">
+              <input type="text" maxlength="6" data-ed-field="code" class="admin-form-input font-mono font-bold" value="${escapeHtml(codeVal)}" style="font-size:0.75rem;padding:4px 6px;color:#fde047;flex:1;min-width:0;">
+              <button type="button" onclick="generateEditorRowCode(this)" title="Randomize Code" class="btn-ctrl-code" style="padding:2px 6px;">🎲</button>
+            </div>
+          </div>
+        </div>`;
+    } else if (cat === 'diamond') {
+      middleGridHtml = `
+        <div style="display:grid;grid-template-columns:0.75fr 0.75fr 1.15fr;gap:6px;margin-bottom:0.4rem;">
+          <div>
+            <label style="font-size:0.64rem;color:#fb923c;">Win 🥉 Bronze</label>
+            <input type="number" min="0" data-ed-field="reward" class="admin-form-input font-bold" value="${Number(rewardVal)}" style="font-size:0.75rem;padding:4px 6px;color:#fb923c;">
+          </div>
+          <div>
+            <label style="font-size:0.64rem;color:#22d3ee;">Win 💎 Dia</label>
+            <input type="number" min="0" data-ed-field="rewardDiamonds" class="admin-form-input font-bold" value="${Number(diamondExtraVal)}" style="font-size:0.75rem;padding:4px 6px;color:#22d3ee;">
           </div>
           <div>
             <label style="font-size:0.64rem;color:#94a3b8;">🔑 6-Digit Code</label>
@@ -1574,7 +1670,7 @@ function openAdminAllTasksEditorPage(catArg) {
         <div style="display:grid;grid-template-columns:1fr 1.15fr;gap:6px;margin-bottom:0.4rem;">
           <div>
             <label style="font-size:0.64rem;color:#94a3b8;">${rewardLabel}</label>
-            <input type="number" min="${(cat === 'diamond' || cat === 'google') ? 1 : 0}" data-ed-field="reward" class="admin-form-input font-bold" value="${Number(rewardVal)}" style="font-size:0.75rem;padding:4px 6px;color:${cat === 'diamond' ? '#22d3ee' : (cat === 'google' ? '#818cf8' : '#fbbf24')};">
+            <input type="number" min="${cat === 'ultra_pro' ? 1 : 0}" data-ed-field="reward" class="admin-form-input font-bold" value="${Number(rewardVal)}" style="font-size:0.75rem;padding:4px 6px;color:${cat === 'ultra_pro' ? '#e879f9' : '#fbbf24'};">
           </div>
           <div>
             <label style="font-size:0.64rem;color:#94a3b8;">🔑 6-Digit Code</label>
@@ -1623,20 +1719,24 @@ function openAdminAllTasksEditorPage(catArg) {
         ${cat === 'quiz' ? `
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:0.4rem;">
             <div>
-              <label style="font-size:0.64rem;color:#94a3b8;">Step 1: Common Target</label>
+              <label style="font-size:0.64rem;color:#94a3b8;">Unlock Currency</label>
+              <select data-ed-field="unlockCurrency" class="admin-form-input" style="font-size:0.72rem;padding:4px 6px;">
+                <option value="bronze_coins" ${quizUnlockCurr === 'bronze_coins' ? 'selected' : ''}>🥉 Bronze Coins</option>
+                <option value="diamonds" ${quizUnlockCurr === 'diamonds' ? 'selected' : ''}>💎 Diamonds</option>
+                <option value="coins" ${quizUnlockCurr === 'coins' ? 'selected' : ''}>🪙 Coins</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.64rem;color:#fb923c;">Unlock Cost</label>
+              <input type="number" min="0" data-ed-field="diamondCost" class="admin-form-input font-bold" value="${quizDiamondCost}" style="font-size:0.74rem;padding:4px 6px;color:#fb923c;">
+            </div>
+            <div>
+              <label style="font-size:0.64rem;color:#94a3b8;">Common Req (0=Off)</label>
               <input type="number" min="0" data-ed-field="targetCommonTasks" class="admin-form-input font-bold" value="${quizTargetCommon}" style="font-size:0.74rem;padding:4px 6px;color:#34d399;">
-            </div>
-            <div>
-              <label style="font-size:0.64rem;color:#94a3b8;">Step 2: 💎 Cost</label>
-              <input type="number" min="0" data-ed-field="diamondCost" class="admin-form-input font-bold" value="${quizDiamondCost}" style="font-size:0.74rem;padding:4px 6px;color:#22d3ee;">
-            </div>
-            <div>
-              <label style="font-size:0.64rem;color:#94a3b8;">Quiz Start Date &amp; Time</label>
-              <input type="datetime-local" data-ed-field="startDateTime" class="admin-form-input font-mono" value="${formatEditorDatetimeLocal(t.startDateTime || t.createdAt)}" style="font-size:0.68rem;padding:4px 6px;">
             </div>
           </div>
         ` : ''}
-        ${['simple', 'diamond', 'google'].includes(cat) ? `
+        ${['simple', 'diamond', 'story', 'video', 'ultra_pro'].includes(cat) ? `
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:0.45rem;">
             <div>
               <label style="font-size:0.64rem;color:#94a3b8;">Unlock Currency</label>
@@ -1645,6 +1745,8 @@ function openAdminAllTasksEditorPage(catArg) {
                 <option value="tickets" ${costCurr === 'tickets' ? 'selected' : ''}>🎟️ Tickets</option>
                 <option value="stars" ${costCurr === 'stars' ? 'selected' : ''}>⭐ Stars</option>
                 <option value="diamonds" ${costCurr === 'diamonds' ? 'selected' : ''}>💎 Diamonds</option>
+                <option value="silver_coins" ${costCurr === 'silver_coins' ? 'selected' : ''}>🥈 Silver Coins</option>
+                <option value="bronze_coins" ${costCurr === 'bronze_coins' ? 'selected' : ''}>🥉 Bronze Coins</option>
               </select>
             </div>
             <div>
@@ -1822,14 +1924,17 @@ function applyEditorRowToTask(rowEl, taskObj, cat) {
     taskObj.coins = nextReward;
   } else if (cat === 'premium') {
     const _cfg = (window.TapEmpireUtils && window.TapEmpireUtils.getAppSettings && window.TapEmpireUtils.getAppSettings()) || {};
-    const globalGReq = Math.max(1, parseInt((_cfg.starUnlock && _cfg.starUnlock.googleTasksPerUnlock) || '2', 10) || 2);
-    const rawGReq = parseInt(q('googleFormRequired')?.value ?? String(globalGReq), 10);
-    const nextGReq = isNaN(rawGReq) ? globalGReq : Math.max(1, rawGReq);
+    const defDiaCost = Math.max(0, parseInt((_cfg.starUnlock && _cfg.starUnlock.diamondCostPerTask) ?? '1', 10) || 0);
+    const rawDCost = parseInt(q('diamondCost')?.value ?? String(defDiaCost), 10);
+    const dCost = isNaN(rawDCost) ? defDiaCost : Math.max(0, rawDCost);
     taskObj.rewardStars = nextReward;
-    taskObj.googleFormRequired = nextGReq;
-    taskObj.requiredGoogleTasks = nextGReq;
-    taskObj.customGoogleReq = nextGReq !== globalGReq;
+    taskObj.unlockCurrency = 'diamonds';
+    taskObj.unlockCost = dCost;
+    taskObj.diamondCost = dCost;
+    taskObj.customDiamondCost = true;
     taskObj.ticketCost = 0;
+    taskObj.coinCost = 0;
+    taskObj.starCost = 0;
     taskObj.bonusCoins = 0;
     taskObj.rewardCoins = 0;
     taskObj.reward = 0;
@@ -1838,14 +1943,19 @@ function applyEditorRowToTask(rowEl, taskObj, cat) {
     taskObj.timerSeconds = 0;
     taskObj.timerDuration = 0;
   } else if (cat === 'ultra') {
+    const rawUCost = parseInt(q('unlockCost')?.value ?? '1000', 10);
+    const uCost = isNaN(rawUCost) ? 1000 : Math.max(0, rawUCost);
+    const uRew = Math.max(0, nextReward || 0);
     taskObj.unlockCurrency = 'stars';
-    taskObj.unlockCost = 1000;
-    taskObj.starCost = 1000;
+    taskObj.unlockCost = uCost;
+    taskObj.starCost = uCost;
     taskObj.coinCost = 0;
     taskObj.ticketCost = 0;
     taskObj.diamondCost = 0;
-    taskObj.rewardStars = 2000;
+    taskObj.rewardStars = uRew;
     taskObj.rewardCoins = 0;
+    taskObj.walletCredits = 0;
+    taskObj.ultraCreditReward = 0;
     taskObj.inrReward = 0;
     taskObj.giftCardType = '';
     taskObj.timer = 0;
@@ -1854,8 +1964,9 @@ function applyEditorRowToTask(rowEl, taskObj, cat) {
     taskObj.ultraDurationSeconds = 86400;
   } else if (cat === 'quiz') {
     const qTimer = Math.max(10, nextTimer || 300);
-    const tCommon = Math.max(0, parseInt(q('targetCommonTasks')?.value ?? '5', 10) || 0);
-    const dCost = Math.max(0, parseInt(q('diamondCost')?.value ?? '1', 10) || 0);
+    const tCommon = Math.max(0, parseInt(q('targetCommonTasks')?.value ?? '0', 10) || 0);
+    const qCurr = q('unlockCurrency')?.value || 'bronze_coins';
+    const qCost = Math.max(0, parseInt(q('diamondCost')?.value ?? '1', 10) || 0);
     taskObj.timer = qTimer;
     taskObj.timerSeconds = qTimer;
     taskObj.timerDuration = qTimer;
@@ -1865,24 +1976,37 @@ function applyEditorRowToTask(rowEl, taskObj, cat) {
     taskObj.coins = 0;
     taskObj.targetCommonTasks = tCommon;
     taskObj.commonTarget = tCommon;
-    taskObj.unlockCurrency = 'diamonds';
-    taskObj.unlockCost = dCost;
-    taskObj.diamondCost = dCost;
-    taskObj.coinCost = 0;
+    taskObj.unlockCurrency = qCurr;
+    taskObj.unlockCost = qCost;
+    taskObj.bronzeCost = qCurr === 'bronze_coins' ? qCost : 0;
+    taskObj.diamondCost = qCurr === 'diamonds' ? qCost : 0;
+    taskObj.coinCost = qCurr === 'coins' ? qCost : 0;
     taskObj.ticketCost = 0;
     taskObj.starCost = 0;
-    const qStart = q('startDateTime')?.value;
-    if (qStart) { const ts = new Date(qStart).getTime(); if (!isNaN(ts)) taskObj.startDateTime = ts; }
-  } else if (cat === 'diamond' || cat === 'google') {
-    const dRew = Math.max(1, nextReward || 1);
+  } else if (cat === 'diamond') {
+    const bRew = Math.max(0, nextReward || 0);
+    const dRew = Math.max(0, parseInt(q('rewardDiamonds')?.value ?? '1', 10) || 0);
     taskObj.timer = 0;
     taskObj.timerSeconds = 0;
     taskObj.timerDuration = 0;
+    taskObj.rewardBronzeCoins = bRew;
+    taskObj.bronzeReward = bRew;
     taskObj.rewardDiamonds = dRew;
     taskObj.diamondReward = dRew;
     taskObj.rewardCoins = 0;
     taskObj.rewardStars = 0;
     taskObj.rewardTickets = 0;
+  } else if (cat === 'story' || cat === 'video') {
+    const cRew = Math.max(0, nextReward || 0);
+    taskObj.rewardCoins = cRew;
+    taskObj.reward = cRew;
+    taskObj.coins = cRew;
+    taskObj.rewardStars = 0;
+    taskObj.rewardTickets = 0;
+  } else if (cat === 'ultra_pro') {
+    const wCred = Math.max(1, nextReward || 1);
+    taskObj.walletCredits = wCred;
+    taskObj.ultraCreditReward = wCred;
   }
 
   const lvlEl = q('level');
@@ -1890,18 +2014,20 @@ function applyEditorRowToTask(rowEl, taskObj, cat) {
     taskObj.level = Math.max(1, Math.min(5, parseInt(lvlEl.value || '1', 10) || 1));
   }
 
-  if (['simple', 'diamond', 'google'].includes(cat)) {
+  if (['simple', 'diamond', 'story', 'video', 'ultra_pro'].includes(cat)) {
     const costEl = q('unlockCost');
     const currEl = q('unlockCurrency');
     if (costEl && currEl) {
       const cVal = Math.max(0, parseInt(costEl.value || '0', 10) || 0);
-      const cCurr = currEl.value || (cat === 'simple' ? 'tickets' : 'coins');
+      const cCurr = currEl.value || (cat === 'simple' ? 'tickets' : (cat === 'ultra_pro' ? 'silver_coins' : 'coins'));
       taskObj.unlockCost = cVal;
       taskObj.unlockCurrency = cCurr;
       taskObj.ticketCost = cCurr === 'tickets' ? cVal : 0;
       taskObj.coinCost = cCurr === 'coins' ? cVal : 0;
       taskObj.starCost = cCurr === 'stars' ? cVal : 0;
       taskObj.diamondCost = cCurr === 'diamonds' ? cVal : 0;
+      taskObj.silverCost = cCurr === 'silver_coins' ? cVal : 0;
+      taskObj.bronzeCost = cCurr === 'bronze_coins' ? cVal : 0;
     }
   }
 }
@@ -2018,9 +2144,9 @@ function loadTaskIntoSlideUpForm(taskId) {
     document.getElementById('popupStarUrl').value = task.url || task.link || '';
     document.getElementById('popupStarRewardStars').value = String(task.rewardStars ?? 20);
     const s = (window.TapEmpireUtils && window.TapEmpireUtils.getAppSettings && window.TapEmpireUtils.getAppSettings()) || {};
-    const defG = Math.max(1, parseInt((s.starUnlock && s.starUnlock.googleTasksPerUnlock) || '2', 10) || 2);
-    const gReqVal = (task.customGoogleReq && Number(task.googleFormRequired) >= 1) ? Number(task.googleFormRequired) : defG;
-    if (document.getElementById('popupStarGoogleReq')) document.getElementById('popupStarGoogleReq').value = String(gReqVal);
+    const defDia = Math.max(0, parseInt((s.starUnlock && s.starUnlock.diamondCostPerTask) ?? '1', 10) || 0);
+    const dCostVal = task.diamondCost !== undefined ? Number(task.diamondCost) : (task.unlockCost !== undefined ? Number(task.unlockCost) : defDia);
+    if (document.getElementById('popupStarDiamondCost')) document.getElementById('popupStarDiamondCost').value = String(Math.max(0, dCostVal));
     document.getElementById('popupStarCode').value = currentCode;
     document.getElementById('popupStarActive').checked = (task.active !== false);
     document.getElementById('btnSavePopupStar').textContent = 'Update Star Task ✓';
@@ -2061,8 +2187,8 @@ function loadTaskIntoSlideUpForm(taskId) {
     document.getElementById('popupUltraUrl').value = task.url || task.link || '';
     const uCostEl = document.getElementById('popupUltraStarCost');
     const uRewEl = document.getElementById('popupUltraRewardStars');
-    if (uCostEl) { uCostEl.value = '1000'; uCostEl.readOnly = true; }
-    if (uRewEl) { uRewEl.value = '2000'; uRewEl.readOnly = true; }
+    if (uCostEl) { uCostEl.value = String(Math.max(0, parseInt(task.starCost ?? task.unlockCost ?? '1000', 10) || 0)); uCostEl.readOnly = false; }
+    if (uRewEl) { uRewEl.value = String(Math.max(0, parseInt(task.rewardStars ?? '2000', 10) || 0)); uRewEl.readOnly = false; }
     document.getElementById('popupUltraCode').value = currentCode;
     document.getElementById('popupUltraActive').checked = (task.active !== false);
     document.getElementById('btnSavePopupUltra').textContent = 'Update Ultra Task ✓';
@@ -2075,10 +2201,13 @@ function loadTaskIntoSlideUpForm(taskId) {
       document.getElementById('popupQuizStartTime').value = formatLocalDtVal(task.startDateTime || task.createdAt || Date.now());
     }
     if (document.getElementById('popupQuizTargetCommon')) {
-      document.getElementById('popupQuizTargetCommon').value = String(task.targetCommonTasks ?? task.commonTarget ?? 5);
+      document.getElementById('popupQuizTargetCommon').value = String(task.targetCommonTasks ?? task.commonTarget ?? 0);
+    }
+    if (document.getElementById('popupQuizUnlockCurrency')) {
+      document.getElementById('popupQuizUnlockCurrency').value = task.unlockCurrency || 'bronze_coins';
     }
     if (document.getElementById('popupQuizDiamondCost')) {
-      document.getElementById('popupQuizDiamondCost').value = String(task.diamondCost ?? task.unlockCost ?? 1);
+      document.getElementById('popupQuizDiamondCost').value = String(task.unlockCost ?? task.diamondCost ?? task.bronzeCost ?? 1);
     }
     if (document.getElementById('popupQuizTimer')) {
       document.getElementById('popupQuizTimer').value = String(task.countdownSeconds ?? currentTimer ?? 300);
@@ -2089,26 +2218,53 @@ function loadTaskIntoSlideUpForm(taskId) {
     if (document.getElementById('popupDiamondEditId')) document.getElementById('popupDiamondEditId').value = task.id;
     if (document.getElementById('popupDiamondTitle')) document.getElementById('popupDiamondTitle').value = task.title || 'Webtask';
     if (document.getElementById('popupDiamondUrl')) document.getElementById('popupDiamondUrl').value = task.url || task.link || '';
-    if (document.getElementById('popupDiamondReward')) document.getElementById('popupDiamondReward').value = String(Math.max(1, parseInt(task.rewardDiamonds ?? task.diamondReward ?? 1, 10) || 1));
+    if (document.getElementById('popupDiamondRewardBronze')) document.getElementById('popupDiamondRewardBronze').value = String(Math.max(0, parseInt(task.rewardBronzeCoins ?? task.bronzeReward ?? 1, 10) || 0));
+    if (document.getElementById('popupDiamondReward')) document.getElementById('popupDiamondReward').value = String(Math.max(0, parseInt(task.rewardDiamonds ?? task.diamondReward ?? 1, 10) || 0));
     if (document.getElementById('popupDiamondUnlockCurrency')) document.getElementById('popupDiamondUnlockCurrency').value = task.unlockCurrency || 'coins';
     if (document.getElementById('popupDiamondUnlockCost')) document.getElementById('popupDiamondUnlockCost').value = String(Math.max(0, parseInt(task.unlockCost ?? 0, 10) || 0));
     if (document.getElementById('popupDiamondCode')) document.getElementById('popupDiamondCode').value = currentCode;
     if (document.getElementById('popupDiamondActive')) document.getElementById('popupDiamondActive').checked = (task.active !== false);
     if (document.getElementById('btnSavePopupDiamond')) document.getElementById('btnSavePopupDiamond').textContent = 'Update Diamond Task ✓';
-  } else if (cat === 'google') {
-    if (document.getElementById('popupGoogleEditId')) document.getElementById('popupGoogleEditId').value = task.id;
-    if (document.getElementById('popupGoogleTitle')) document.getElementById('popupGoogleTitle').value = task.title || 'Google Form Survey';
-    if (document.getElementById('popupGoogleUrl')) document.getElementById('popupGoogleUrl').value = task.url || task.link || '';
-    if (document.getElementById('popupGoogleReward')) document.getElementById('popupGoogleReward').value = String(Math.max(1, parseInt(task.rewardDiamonds ?? task.diamondReward ?? 1, 10) || 1));
-    if (document.getElementById('popupGoogleUnlockCurrency')) document.getElementById('popupGoogleUnlockCurrency').value = task.unlockCurrency || 'coins';
-    if (document.getElementById('popupGoogleUnlockCost')) document.getElementById('popupGoogleUnlockCost').value = String(Math.max(0, parseInt(task.unlockCost ?? 0, 10) || 0));
-    if (document.getElementById('popupGoogleCode')) document.getElementById('popupGoogleCode').value = currentCode;
-    if (document.getElementById('popupGoogleActive')) document.getElementById('popupGoogleActive').checked = (task.active !== false);
-    if (document.getElementById('btnSavePopupGoogle')) document.getElementById('btnSavePopupGoogle').textContent = 'Update Google Task ✓';
+  } else if (cat === 'story') {
+    if (document.getElementById('popupStoryEditId')) document.getElementById('popupStoryEditId').value = task.id;
+    if (document.getElementById('popupStoryTitle')) document.getElementById('popupStoryTitle').value = task.title || 'Audio Story Mission';
+    if (document.getElementById('popupStoryUrl')) document.getElementById('popupStoryUrl').value = task.url || task.link || '';
+    if (document.getElementById('popupStoryRewardCoins')) document.getElementById('popupStoryRewardCoins').value = String(Math.max(0, parseInt(task.rewardCoins ?? task.reward ?? 50, 10) || 0));
+    if (document.getElementById('popupStoryUnlockCurrency')) document.getElementById('popupStoryUnlockCurrency').value = task.unlockCurrency || 'coins';
+    if (document.getElementById('popupStoryUnlockCost')) document.getElementById('popupStoryUnlockCost').value = String(Math.max(0, parseInt(task.unlockCost ?? 0, 10) || 0));
+    if (document.getElementById('popupStoryTimer')) document.getElementById('popupStoryTimer').value = String(Math.max(0, parseInt(currentTimer ?? 0, 10) || 0));
+    if (document.getElementById('popupStoryCode')) document.getElementById('popupStoryCode').value = currentCode;
+    if (document.getElementById('popupStoryActive')) document.getElementById('popupStoryActive').checked = (task.active !== false);
+    if (document.getElementById('btnSavePopupStory')) document.getElementById('btnSavePopupStory').textContent = 'Update Story Task ✓';
+  } else if (cat === 'video') {
+    if (document.getElementById('popupVideoEditId')) document.getElementById('popupVideoEditId').value = task.id;
+    if (document.getElementById('popupVideoTitle')) document.getElementById('popupVideoTitle').value = task.title || 'Video Watch Mission';
+    if (document.getElementById('popupVideoUrl')) document.getElementById('popupVideoUrl').value = task.url || task.link || '';
+    if (document.getElementById('popupVideoRewardCoins')) document.getElementById('popupVideoRewardCoins').value = String(Math.max(0, parseInt(task.rewardCoins ?? task.reward ?? 50, 10) || 0));
+    if (document.getElementById('popupVideoUnlockCurrency')) document.getElementById('popupVideoUnlockCurrency').value = task.unlockCurrency || 'coins';
+    if (document.getElementById('popupVideoUnlockCost')) document.getElementById('popupVideoUnlockCost').value = String(Math.max(0, parseInt(task.unlockCost ?? 0, 10) || 0));
+    if (document.getElementById('popupVideoTimer')) document.getElementById('popupVideoTimer').value = String(Math.max(0, parseInt(currentTimer ?? 0, 10) || 0));
+    if (document.getElementById('popupVideoCode')) document.getElementById('popupVideoCode').value = currentCode;
+    if (document.getElementById('popupVideoActive')) document.getElementById('popupVideoActive').checked = (task.active !== false);
+    if (document.getElementById('btnSavePopupVideo')) document.getElementById('btnSavePopupVideo').textContent = 'Update Video Task ✓';
+  } else if (cat === 'ultra_pro') {
+    const s = (window.TapEmpireUtils && window.TapEmpireUtils.getAppSettings && window.TapEmpireUtils.getAppSettings()) || {};
+    const defSilver = Math.max(0, parseInt((s.storyVideoSilverRule && s.storyVideoSilverRule.ultraProSilverCost) ?? '5', 10) || 0);
+    if (document.getElementById('popupUltraProEditId')) document.getElementById('popupUltraProEditId').value = task.id;
+    if (document.getElementById('popupUltraProTitle')) document.getElementById('popupUltraProTitle').value = task.title || 'Ultra Pro Mission';
+    if (document.getElementById('popupUltraProUrl')) document.getElementById('popupUltraProUrl').value = task.url || task.link || '';
+    if (document.getElementById('popupUltraProUnlockCurrency')) document.getElementById('popupUltraProUnlockCurrency').value = task.unlockCurrency || 'silver_coins';
+    if (document.getElementById('popupUltraProSilverCost')) document.getElementById('popupUltraProSilverCost').value = String(Math.max(0, parseInt(task.unlockCost ?? task.silverCost ?? defSilver, 10) || 0));
+    if (document.getElementById('popupUltraProWalletCredit')) document.getElementById('popupUltraProWalletCredit').value = String(Math.max(1, parseInt(task.walletCredits ?? task.ultraCreditReward ?? 1, 10) || 1));
+    if (document.getElementById('popupUltraProRewardCoins')) document.getElementById('popupUltraProRewardCoins').value = String(Math.max(0, parseInt(task.rewardCoins ?? 0, 10) || 0));
+    if (document.getElementById('popupUltraProRewardStars')) document.getElementById('popupUltraProRewardStars').value = String(Math.max(0, parseInt(task.rewardStars ?? 0, 10) || 0));
+    if (document.getElementById('popupUltraProCode')) document.getElementById('popupUltraProCode').value = currentCode;
+    if (document.getElementById('popupUltraProActive')) document.getElementById('popupUltraProActive').checked = (task.active !== false);
+    if (document.getElementById('btnSavePopupUltraPro')) document.getElementById('btnSavePopupUltraPro').textContent = 'Update Ultra Pro Task ✓';
   }
 
-  // Ensure editable cost fields remain editable in Edit Mode (keep Ultra fixed 1000 Star cost readOnly)
-  const costInputs = ['popupCoinTicketCost', 'popupProPackageCoinCost', 'popupQuizDiamondCost', 'popupDiamondUnlockCost', 'popupGoogleUnlockCost', 'taskInputTicketCost'];
+  // Ensure editable cost & reward fields remain editable in Edit Mode
+  const costInputs = ['popupCoinTicketCost', 'popupStarDiamondCost', 'popupProPackageCoinCost', 'popupUltraStarCost', 'popupUltraRewardStars', 'popupQuizDiamondCost', 'popupDiamondUnlockCost', 'popupStoryUnlockCost', 'popupVideoUnlockCost', 'popupUltraProSilverCost', 'taskInputTicketCost'];
   costInputs.forEach(id => {
     const el = document.getElementById(id);
     if (el) {
@@ -2130,7 +2286,9 @@ function loadTaskIntoSlideUpForm(taskId) {
     'popupUltraUrl', 'popupUltraCode',
     'popupQuizUrl', 'popupQuizCode',
     'popupDiamondUrl', 'popupDiamondCode',
-    'popupGoogleUrl', 'popupGoogleCode',
+    'popupStoryUrl', 'popupStoryCode',
+    'popupVideoUrl', 'popupVideoCode',
+    'popupUltraProUrl', 'popupUltraProCode',
     'taskInputUrl', 'taskInputSecret'
   ];
   linkAndCodeInputs.forEach(id => {
@@ -2472,10 +2630,9 @@ function handleSavePopupStarTask(e) {
   const rawRewStars = parseInt(document.getElementById('popupStarRewardStars')?.value ?? '20', 10);
   const rewardStars = isNaN(rawRewStars) ? 20 : Math.max(0, rawRewStars);
   const s = (window.TapEmpireUtils && window.TapEmpireUtils.getAppSettings && window.TapEmpireUtils.getAppSettings()) || {};
-  const globalGReq = Math.max(1, parseInt((s.starUnlock && s.starUnlock.googleTasksPerUnlock) || '2', 10) || 2);
-  const rawGReq = parseInt(document.getElementById('popupStarGoogleReq')?.value ?? String(globalGReq), 10);
-  const googleFormRequired = isNaN(rawGReq) ? globalGReq : Math.max(1, rawGReq);
-  const customGoogleReq = googleFormRequired !== globalGReq;
+  const globalDiaCost = Math.max(0, parseInt((s.starUnlock && s.starUnlock.diamondCostPerTask) ?? '1', 10) || 0);
+  const rawDCost = parseInt(document.getElementById('popupStarDiamondCost')?.value ?? String(globalDiaCost), 10);
+  const diamondCost = isNaN(rawDCost) ? globalDiaCost : Math.max(0, rawDCost);
   const secretCode = normalizeTaskSecretCode(document.getElementById('popupStarCode')?.value);
   const active = document.getElementById('popupStarActive')?.checked !== false;
 
@@ -2486,10 +2643,13 @@ function handleSavePopupStarTask(e) {
     category: 'premium',
     isShopTask: true,
     level: taskLevel,
+    unlockCurrency: 'diamonds',
+    unlockCost: diamondCost,
+    diamondCost,
+    customDiamondCost: diamondCost !== globalDiaCost,
     ticketCost: 0,
-    googleFormRequired,
-    requiredGoogleTasks: googleFormRequired,
-    customGoogleReq,
+    coinCost: 0,
+    starCost: 0,
     rewardStars,
     rewardCoins: 0,
     bonusCoins: 0,
@@ -2512,7 +2672,7 @@ function handleSavePopupStarTask(e) {
     }
     saveTasksAndSync();
     closeCategoryTaskPopup();
-    showToast(`Star Task updated! Code: ${secretCode} ⭐`);
+    showToast(`Star Task updated! Unlock: ${diamondCost} 💎, Code: ${secretCode} ⭐`);
     return;
   }
 
@@ -2524,7 +2684,7 @@ function handleSavePopupStarTask(e) {
 
   saveTasksAndSync();
   closeCategoryTaskPopup();
-  showToast(`New Star Task published! (Win: ${rewardStars} ⭐, Unlock: ${googleFormRequired} 📝) ✓`);
+  showToast(`New Star Task published! (Win: ${rewardStars} ⭐, Unlock: ${diamondCost} 💎) ✓`);
 }
 window.handleSavePopupStarTask = handleSavePopupStarTask;
 
@@ -2676,6 +2836,10 @@ function handleSavePopupUltraTask(e) {
   const editId = document.getElementById('popupUltraEditId')?.value;
   const title = document.getElementById('popupUltraTitle')?.value.trim() || 'Webtask';
   const url = (document.getElementById('popupUltraUrl')?.value || '').trim() || 'https://google.com/';
+  const rawCost = parseInt(document.getElementById('popupUltraStarCost')?.value ?? '1000', 10);
+  const starCost = isNaN(rawCost) ? 1000 : Math.max(0, rawCost);
+  const rawRew = parseInt(document.getElementById('popupUltraRewardStars')?.value ?? '2000', 10);
+  const rewardStars = isNaN(rawRew) ? 2000 : Math.max(0, rawRew);
   const secretCode = normalizeTaskSecretCode(document.getElementById('popupUltraCode')?.value);
   const active = document.getElementById('popupUltraActive')?.checked !== false;
 
@@ -2685,15 +2849,17 @@ function handleSavePopupUltraTask(e) {
     link: url,
     category: 'ultra',
     unlockCurrency: 'stars',
-    unlockCost: 1000,
-    starCost: 1000,
+    unlockCost: starCost,
+    starCost,
     coinCost: 0,
     ticketCost: 0,
     diamondCost: 0,
+    walletCredits: 0,
+    ultraCreditReward: 0,
     inrReward: 0,
     giftCardType: '',
     rewardCoins: 0,
-    rewardStars: 2000,
+    rewardStars,
     timer: 0,
     timerSeconds: 0,
     timerDuration: 0,
@@ -2712,7 +2878,7 @@ function handleSavePopupUltraTask(e) {
     }
     saveTasksAndSync();
     closeCategoryTaskPopup();
-    showToast(`Ultra Task updated! Unlock: 1,000 ⭐ → +2,000 ⭐ (24h), Code: ${secretCode} ⚡`);
+    showToast(`Ultra Task updated! Unlock: ${starCost} ⭐ → +${rewardStars} ⭐ (24h), Code: ${secretCode} ⚡`);
     return;
   }
 
@@ -2724,12 +2890,12 @@ function handleSavePopupUltraTask(e) {
 
   saveTasksAndSync();
   closeCategoryTaskPopup();
-  showToast(`New Ultra Task published! (1,000 ⭐ → +2,000 ⭐, 24h on unlock, Code: ${secretCode}) ⚡`);
+  showToast(`New Ultra Task published! (${starCost} ⭐ → +${rewardStars} ⭐, Code: ${secretCode}) ⚡`);
 }
 window.handleSavePopupUltraTask = handleSavePopupUltraTask;
 
 // -----------------------------------------------------------------------------
-// 9b. QUIZ TASK POPUP LOGIC (NO REWARD • STEP 1 COMMON TARGET • STEP 2 DIAMOND)
+// 9b. QUIZ TASK POPUP LOGIC (UNLOCK WITH BRONZE COINS • +1 PASS LEVEL)
 // -----------------------------------------------------------------------------
 
 function handleSavePopupQuizTask(e) {
@@ -2740,8 +2906,9 @@ function handleSavePopupQuizTask(e) {
   const secretCode = normalizeTaskSecretCode(document.getElementById('popupQuizCode')?.value);
   const startRaw = document.getElementById('popupQuizStartTime')?.value || '';
   const startMs = startRaw ? new Date(startRaw).getTime() : Date.now();
-  const targetCommonTasks = Math.max(0, parseInt(document.getElementById('popupQuizTargetCommon')?.value ?? '5', 10) || 0);
-  const diamondCost = Math.max(0, parseInt(document.getElementById('popupQuizDiamondCost')?.value ?? '1', 10) || 0);
+  const targetCommonTasks = Math.max(0, parseInt(document.getElementById('popupQuizTargetCommon')?.value ?? '0', 10) || 0);
+  const unlockCurrency = document.getElementById('popupQuizUnlockCurrency')?.value || 'bronze_coins';
+  const unlockCost = Math.max(0, parseInt(document.getElementById('popupQuizDiamondCost')?.value ?? '1', 10) || 0);
   const timerSec = Math.max(10, parseInt(document.getElementById('popupQuizTimer')?.value || '300', 10) || 300);
   const active = document.getElementById('popupQuizActive')?.checked !== false;
 
@@ -2758,10 +2925,11 @@ function handleSavePopupQuizTask(e) {
     rewardTickets: 0,
     targetCommonTasks,
     commonTarget: targetCommonTasks,
-    unlockCurrency: 'diamonds',
-    unlockCost: diamondCost,
-    diamondCost,
-    coinCost: 0,
+    unlockCurrency,
+    unlockCost,
+    bronzeCost: unlockCurrency === 'bronze_coins' ? unlockCost : 0,
+    diamondCost: unlockCurrency === 'diamonds' ? unlockCost : 0,
+    coinCost: unlockCurrency === 'coins' ? unlockCost : 0,
     ticketCost: 0,
     starCost: 0,
     timer: timerSec,
@@ -2782,7 +2950,7 @@ function handleSavePopupQuizTask(e) {
     }
     saveTasksAndSync();
     closeCategoryTaskPopup();
-    showToast(`🧠 Quiz Task updated! Target: ${targetCommonTasks} Common • Cost: 💎 ${diamondCost}`);
+    showToast(`🧠 Quiz Task updated! Unlock: ${unlockCost} ${unlockCurrency}`);
     return;
   }
 
@@ -2794,12 +2962,12 @@ function handleSavePopupQuizTask(e) {
 
   saveTasksAndSync();
   closeCategoryTaskPopup();
-  showToast(`🎉 New Quiz Task published! (No Reward • Target: ${targetCommonTasks} Common • 💎 ${diamondCost}) 🧠`);
+  showToast(`🎉 New Quiz Task published! (Unlock: ${unlockCost} ${unlockCurrency}) 🧠`);
 }
 window.handleSavePopupQuizTask = handleSavePopupQuizTask;
 
 // -----------------------------------------------------------------------------
-// 9c. DIAMOND TASK POPUP LOGIC (EDITABLE 💎 REWARD, COST, TIMER & CODE)
+// 9c. DIAMOND TASK POPUP LOGIC (WIN BRONZE COINS + DIAMONDS)
 // -----------------------------------------------------------------------------
 
 function handleSavePopupDiamondTask(e) {
@@ -2807,7 +2975,8 @@ function handleSavePopupDiamondTask(e) {
   const editId = document.getElementById('popupDiamondEditId')?.value;
   const title = document.getElementById('popupDiamondTitle')?.value.trim() || 'Webtask';
   const url = (document.getElementById('popupDiamondUrl')?.value || '').trim() || 'https://google.com/';
-  const rewardDiamonds = Math.max(1, parseInt(document.getElementById('popupDiamondReward')?.value || '1', 10) || 1);
+  const rewardBronzeCoins = Math.max(0, parseInt(document.getElementById('popupDiamondRewardBronze')?.value ?? '1', 10) || 0);
+  const rewardDiamonds = Math.max(0, parseInt(document.getElementById('popupDiamondReward')?.value ?? '1', 10) || 0);
   const unlockCurrency = document.getElementById('popupDiamondUnlockCurrency')?.value || 'coins';
   const unlockCost = Math.max(0, parseInt(document.getElementById('popupDiamondUnlockCost')?.value || '0', 10) || 0);
   const timer = 0;
@@ -2825,6 +2994,8 @@ function handleSavePopupDiamondTask(e) {
     ticketCost: unlockCurrency === 'tickets' ? unlockCost : 0,
     starCost: unlockCurrency === 'stars' ? unlockCost : 0,
     diamondCost: unlockCurrency === 'diamonds' ? unlockCost : 0,
+    rewardBronzeCoins,
+    bronzeReward: rewardBronzeCoins,
     rewardDiamonds,
     diamondReward: rewardDiamonds,
     rewardCoins: 0,
@@ -2847,7 +3018,7 @@ function handleSavePopupDiamondTask(e) {
     }
     saveTasksAndSync();
     closeCategoryTaskPopup();
-    showToast(`💎 Diamond Task updated! +${rewardDiamonds} 💎 • Cost: ${unlockCost} • Code: ${secretCode}`);
+    showToast(`💎 Diamond Task updated! +${rewardBronzeCoins} 🥉 +${rewardDiamonds} 💎 • Code: ${secretCode}`);
     return;
   }
 
@@ -2859,74 +3030,141 @@ function handleSavePopupDiamondTask(e) {
 
   saveTasksAndSync();
   closeCategoryTaskPopup();
-  showToast(`💎 New Diamond Task published! (+${rewardDiamonds} 💎 • ${unlockCost > 0 ? `Cost: ${unlockCost}` : 'Free'} • Code: ${secretCode})`);
+  showToast(`💎 New Diamond Task published! (+${rewardBronzeCoins} 🥉 +${rewardDiamonds} 💎 • Code: ${secretCode})`);
 }
 window.handleSavePopupDiamondTask = handleSavePopupDiamondTask;
 
 // -----------------------------------------------------------------------------
-// 9d. GOOGLE FORM TASK POPUP LOGIC (FORM URL, TIMER, END CODE, 💎 REWARD)
+// 9d. STORY (AUDIO), VIDEO & ULTRA PRO TASK POPUP HANDLERS
 // -----------------------------------------------------------------------------
 
-function handleSavePopupGoogleTask(e) {
+function handleSavePopupStoryTask(e) {
   e.preventDefault();
-  const editId = document.getElementById('popupGoogleEditId')?.value;
-  const title = document.getElementById('popupGoogleTitle')?.value.trim() || 'Google Form Survey';
-  const url = (document.getElementById('popupGoogleUrl')?.value || '').trim() || 'https://docs.google.com/forms/';
-  const rewardDiamonds = Math.max(1, parseInt(document.getElementById('popupGoogleReward')?.value || '1', 10) || 1);
-  const unlockCurrency = document.getElementById('popupGoogleUnlockCurrency')?.value || 'coins';
-  const unlockCost = Math.max(0, parseInt(document.getElementById('popupGoogleUnlockCost')?.value || '0', 10) || 0);
-  const timer = 0;
-  const secretCode = normalizeTaskSecretCode(document.getElementById('popupGoogleCode')?.value);
-  const active = document.getElementById('popupGoogleActive')?.checked !== false;
+  const editId = document.getElementById('popupStoryEditId')?.value;
+  const title = document.getElementById('popupStoryTitle')?.value.trim() || 'Audio Story Mission';
+  const url = (document.getElementById('popupStoryUrl')?.value || '').trim() || 'https://google.com/';
+  const rewardCoins = Math.max(0, parseInt(document.getElementById('popupStoryRewardCoins')?.value || '50', 10) || 0);
+  const unlockCurrency = document.getElementById('popupStoryUnlockCurrency')?.value || 'coins';
+  const unlockCost = Math.max(0, parseInt(document.getElementById('popupStoryUnlockCost')?.value || '0', 10) || 0);
+  const timer = Math.max(0, parseInt(document.getElementById('popupStoryTimer')?.value || '0', 10) || 0);
+  const secretCode = normalizeTaskSecretCode(document.getElementById('popupStoryCode')?.value);
+  const active = document.getElementById('popupStoryActive')?.checked !== false;
 
-  const googlePayload = {
-    title,
-    url,
-    link: url,
-    category: 'google',
-    unlockCost,
-    unlockCurrency,
+  const payload = {
+    title, url, link: url, category: 'story',
+    unlockCost, unlockCurrency,
     coinCost: unlockCurrency === 'coins' ? unlockCost : 0,
     ticketCost: unlockCurrency === 'tickets' ? unlockCost : 0,
     starCost: unlockCurrency === 'stars' ? unlockCost : 0,
     diamondCost: unlockCurrency === 'diamonds' ? unlockCost : 0,
-    rewardDiamonds,
-    diamondReward: rewardDiamonds,
-    rewardCoins: 0,
-    rewardStars: 0,
-    rewardTickets: 0,
-    timer,
-    timerSeconds: timer,
-    timerDuration: timer,
-    secretCode,
-    verificationCode: secretCode,
-    code: secretCode,
-    active,
-    updatedAt: Date.now()
+    rewardCoins, reward: rewardCoins, coins: rewardCoins,
+    rewardStars: 0, rewardTickets: 0,
+    timer, timerSeconds: timer, timerDuration: timer,
+    secretCode, verificationCode: secretCode, code: secretCode,
+    active, updatedAt: Date.now()
   };
 
   if (editId) {
     const idx = tasksData.findIndex(t => t.id === editId);
-    if (idx !== -1) {
-      tasksData[idx] = { ...tasksData[idx], ...googlePayload };
-    }
+    if (idx !== -1) tasksData[idx] = { ...tasksData[idx], ...payload };
     saveTasksAndSync();
     closeCategoryTaskPopup();
-    showToast(`📝 Google Form Task updated! +${rewardDiamonds} 💎 • Code: ${secretCode}`);
+    showToast(`🎧 Story Task updated! +${rewardCoins} 🪙 • Code: ${secretCode}`);
     return;
   }
 
-  tasksData.push({
-    id: `task_google_${Date.now()}`,
-    ...googlePayload,
-    createdAt: Date.now()
-  });
-
+  tasksData.push({ id: `task_story_${Date.now()}`, ...payload, createdAt: Date.now() });
   saveTasksAndSync();
   closeCategoryTaskPopup();
-  showToast(`📝 New Google Form Task published! (+${rewardDiamonds} 💎 • ${unlockCost > 0 ? `Cost: ${unlockCost}` : 'Free'} • Code: ${secretCode})`);
+  showToast(`🎧 New Story Task published! (+${rewardCoins} 🪙 • 3+3 → +5 🥈)`);
 }
-window.handleSavePopupGoogleTask = handleSavePopupGoogleTask;
+window.handleSavePopupStoryTask = handleSavePopupStoryTask;
+
+function handleSavePopupVideoTask(e) {
+  e.preventDefault();
+  const editId = document.getElementById('popupVideoEditId')?.value;
+  const title = document.getElementById('popupVideoTitle')?.value.trim() || 'Video Watch Mission';
+  const url = (document.getElementById('popupVideoUrl')?.value || '').trim() || 'https://youtube.com/';
+  const rewardCoins = Math.max(0, parseInt(document.getElementById('popupVideoRewardCoins')?.value || '50', 10) || 0);
+  const unlockCurrency = document.getElementById('popupVideoUnlockCurrency')?.value || 'coins';
+  const unlockCost = Math.max(0, parseInt(document.getElementById('popupVideoUnlockCost')?.value || '0', 10) || 0);
+  const timer = Math.max(0, parseInt(document.getElementById('popupVideoTimer')?.value || '0', 10) || 0);
+  const secretCode = normalizeTaskSecretCode(document.getElementById('popupVideoCode')?.value);
+  const active = document.getElementById('popupVideoActive')?.checked !== false;
+
+  const payload = {
+    title, url, link: url, category: 'video',
+    unlockCost, unlockCurrency,
+    coinCost: unlockCurrency === 'coins' ? unlockCost : 0,
+    ticketCost: unlockCurrency === 'tickets' ? unlockCost : 0,
+    starCost: unlockCurrency === 'stars' ? unlockCost : 0,
+    diamondCost: unlockCurrency === 'diamonds' ? unlockCost : 0,
+    rewardCoins, reward: rewardCoins, coins: rewardCoins,
+    rewardStars: 0, rewardTickets: 0,
+    timer, timerSeconds: timer, timerDuration: timer,
+    secretCode, verificationCode: secretCode, code: secretCode,
+    active, updatedAt: Date.now()
+  };
+
+  if (editId) {
+    const idx = tasksData.findIndex(t => t.id === editId);
+    if (idx !== -1) tasksData[idx] = { ...tasksData[idx], ...payload };
+    saveTasksAndSync();
+    closeCategoryTaskPopup();
+    showToast(`🎬 Video Task updated! +${rewardCoins} 🪙 • Code: ${secretCode}`);
+    return;
+  }
+
+  tasksData.push({ id: `task_video_${Date.now()}`, ...payload, createdAt: Date.now() });
+  saveTasksAndSync();
+  closeCategoryTaskPopup();
+  showToast(`🎬 New Video Task published! (+${rewardCoins} 🪙 • 3+3 → +5 🥈)`);
+}
+window.handleSavePopupVideoTask = handleSavePopupVideoTask;
+
+function handleSavePopupUltraProTask(e) {
+  e.preventDefault();
+  const editId = document.getElementById('popupUltraProEditId')?.value;
+  const title = document.getElementById('popupUltraProTitle')?.value.trim() || 'Ultra Pro Mission';
+  const url = (document.getElementById('popupUltraProUrl')?.value || '').trim() || 'https://google.com/';
+  const unlockCurrency = document.getElementById('popupUltraProUnlockCurrency')?.value || 'silver_coins';
+  const unlockCost = Math.max(0, parseInt(document.getElementById('popupUltraProSilverCost')?.value ?? '5', 10) || 0);
+  const walletCredits = Math.max(1, parseInt(document.getElementById('popupUltraProWalletCredit')?.value || '1', 10) || 1);
+  const rewardCoins = Math.max(0, parseInt(document.getElementById('popupUltraProRewardCoins')?.value || '0', 10) || 0);
+  const rewardStars = Math.max(0, parseInt(document.getElementById('popupUltraProRewardStars')?.value || '0', 10) || 0);
+  const secretCode = normalizeTaskSecretCode(document.getElementById('popupUltraProCode')?.value);
+  const active = document.getElementById('popupUltraProActive')?.checked !== false;
+
+  const payload = {
+    title, url, link: url, category: 'ultra_pro',
+    unlockCurrency, unlockCost,
+    silverCost: unlockCurrency === 'silver_coins' ? unlockCost : 0,
+    starCost: unlockCurrency === 'stars' ? unlockCost : 0,
+    diamondCost: unlockCurrency === 'diamonds' ? unlockCost : 0,
+    coinCost: unlockCurrency === 'coins' ? unlockCost : 0,
+    ticketCost: 0,
+    walletCredits, ultraCreditReward: walletCredits,
+    rewardCoins, rewardStars, rewardTickets: 0,
+    timer: 0, timerSeconds: 0, timerDuration: 0,
+    secretCode, verificationCode: secretCode, code: secretCode,
+    active, updatedAt: Date.now()
+  };
+
+  if (editId) {
+    const idx = tasksData.findIndex(t => t.id === editId);
+    if (idx !== -1) tasksData[idx] = { ...tasksData[idx], ...payload };
+    saveTasksAndSync();
+    closeCategoryTaskPopup();
+    showToast(`👑 Ultra Pro Task updated! Cost: ${unlockCost} ${unlockCurrency} • +${walletCredits} Credit`);
+    return;
+  }
+
+  tasksData.push({ id: `task_ultrapro_${Date.now()}`, ...payload, createdAt: Date.now() });
+  saveTasksAndSync();
+  closeCategoryTaskPopup();
+  showToast(`👑 New Ultra Pro Task published! (+${walletCredits} Wallet Credit, Code: ${secretCode})`);
+}
+window.handleSavePopupUltraProTask = handleSavePopupUltraProTask;
 
 // -----------------------------------------------------------------------------
 // 10. EDITING & RENDERING TASKS LIST
@@ -2956,7 +3194,7 @@ function renderAdminTasksList() {
   let list = filterTasksForAdminCat(currentAdminCategoryTab);
 
   // Filter by level if selected (Star/Coin only)
-  if (currentAdminLevelFilter !== 'all' && !['common', 'pro', 'ultra', 'quiz', 'diamond', 'google'].includes(currentAdminCategoryTab)) {
+  if (currentAdminLevelFilter !== 'all' && !['common', 'pro', 'ultra', 'quiz', 'diamond', 'story', 'video', 'ultra_pro'].includes(currentAdminCategoryTab)) {
     list = list.filter(t => Number(t.level || 1) === currentAdminLevelFilter);
   }
 
@@ -2980,7 +3218,7 @@ function renderAdminTasksList() {
     return;
   }
 
-  const currIconMap = { coins: '🪙', tickets: '🎟️', stars: '⭐', diamonds: '💎' };
+  const currIconMap = { coins: '🪙', tickets: '🎟️', stars: '⭐', diamonds: '💎', bronze_coins: '🥉', silver_coins: '🥈' };
 
   if (currentAdminCategoryTab === 'pro') {
     const packMap = new Map();
@@ -3038,49 +3276,68 @@ function renderAdminTasksList() {
     let borderColor = '#38bdf8';
     let rewardLabel = `+${task.rewardTickets || 50} 🎟️`;
     let costLabel = '';
-    const showLevel = !['common', 'pro', 'elite', 'ultra', 'quiz', 'diamond', 'google'].includes(task.category);
+    const normCat = normalizeAdminTaskCategory(task.category, task);
+    const showLevel = !['common', 'pro', 'ultra', 'quiz', 'diamond', 'story', 'video', 'ultra_pro'].includes(normCat);
 
-    if (task.category === 'quiz') {
+    if (normCat === 'quiz') {
       catBadge = '🧠 Quiz Task';
       borderColor = '#10b981';
       rewardLabel = '🧠 No Reward • Pass +1';
-      const tCom = Math.max(0, parseInt(task.targetCommonTasks ?? task.commonTarget ?? 5, 10) || 0);
-      const dCst = Math.max(0, parseInt(task.diamondCost ?? task.unlockCost ?? 1, 10) || 0);
-      costLabel = `Step 1: ${tCom} Common • Step 2: 💎 ${dCst}`;
-    } else if (task.category === 'ultra') {
+      const qCurr = task.unlockCurrency || 'bronze_coins';
+      const qCst = Math.max(0, parseInt(task.unlockCost ?? task.diamondCost ?? task.bronzeCost ?? 1, 10) || 0);
+      costLabel = `Unlock: ${qCst} ${currIconMap[qCurr] || '🥉'}`;
+    } else if (normCat === 'ultra') {
       catBadge = '⚡ Ultra Task';
       borderColor = '#d946ef';
-      rewardLabel = '⚡ +2,000 ⭐ • ⏱️ 24h';
-      costLabel = 'Unlock: 1,000 ⭐';
-    } else if (task.category === 'diamond') {
+      const uRew = Math.max(0, parseInt(task.rewardStars ?? 2000, 10) || 0);
+      const uCost = Math.max(0, parseInt(task.starCost ?? task.unlockCost ?? 1000, 10) || 0);
+      rewardLabel = `⚡ +${uRew.toLocaleString()} ⭐ • ⏱️ 24h`;
+      costLabel = `Unlock: ${uCost.toLocaleString()} ⭐`;
+    } else if (normCat === 'ultra_pro') {
+      catBadge = '👑 Ultra Pro';
+      borderColor = '#e879f9';
+      const wCred = Math.max(1, parseInt(task.walletCredits ?? task.ultraCreditReward ?? 1, 10) || 1);
+      const uCost = Math.max(0, parseInt(task.unlockCost ?? task.silverCost ?? 5, 10) || 0);
+      const uCurr = task.unlockCurrency || 'silver_coins';
+      rewardLabel = `👑 +${wCred} Wallet Credit`;
+      costLabel = uCost > 0 ? `Unlock: ${uCost} ${currIconMap[uCurr] || '🥈'}` : 'Free Entry';
+    } else if (normCat === 'story') {
+      catBadge = '🎧 Story Task';
+      borderColor = '#818cf8';
+      const sRew = Math.max(0, parseInt(task.rewardCoins ?? task.reward ?? 50, 10) || 0);
+      const sCost = Math.max(0, parseInt(task.unlockCost ?? 0, 10) || 0);
+      rewardLabel = `🪙 +${sRew} • 3+3 → 5 🥈`;
+      costLabel = sCost > 0 ? `Cost: ${sCost} ${currIconMap[task.unlockCurrency || 'coins'] || '🪙'}` : 'Free Audio';
+    } else if (normCat === 'video') {
+      catBadge = '🎬 Video Task';
+      borderColor = '#fb7185';
+      const vRew = Math.max(0, parseInt(task.rewardCoins ?? task.reward ?? 50, 10) || 0);
+      const vCost = Math.max(0, parseInt(task.unlockCost ?? 0, 10) || 0);
+      rewardLabel = `🪙 +${vRew} • 3+3 → 5 🥈`;
+      costLabel = vCost > 0 ? `Cost: ${vCost} ${currIconMap[task.unlockCurrency || 'coins'] || '🪙'}` : 'Free Video';
+    } else if (normCat === 'diamond') {
       catBadge = '💎 Diamond Task';
       borderColor = '#22d3ee';
-      const dRew = Math.max(1, parseInt(task.rewardDiamonds ?? task.diamondReward ?? '1', 10) || 1);
-      const dCost = Math.max(0, parseInt(task.unlockCost ?? '0', 10) || 0);
-      rewardLabel = `💎 +${dRew} Diamond${dRew > 1 ? 's' : ''}`;
+      const bRew = Math.max(0, parseInt(task.rewardBronzeCoins ?? task.bronzeReward ?? 1, 10) || 0);
+      const dRew = Math.max(0, parseInt(task.rewardDiamonds ?? task.diamondReward ?? 1, 10) || 0);
+      const dCost = Math.max(0, parseInt(task.unlockCost ?? 0, 10) || 0);
+      rewardLabel = `🥉 +${bRew}${dRew > 0 ? ` • 💎 +${dRew}` : ''}`;
       costLabel = dCost > 0 ? `Cost: ${dCost} ${currIconMap[task.unlockCurrency || 'coins'] || '🪙'}` : 'Free Entry';
-    } else if (['google', 'google_form', 'google-form', 'googleform', 'form'].includes(String(task.category || '').toLowerCase())) {
-      catBadge = '📝 Google Form';
-      borderColor = '#818cf8';
-      const gRew = Math.max(1, parseInt(task.rewardDiamonds ?? task.diamondReward ?? '1', 10) || 1);
-      const gCost = Math.max(0, parseInt(task.unlockCost ?? '0', 10) || 0);
-      rewardLabel = `💎 +${gRew} Diamond${gRew > 1 ? 's' : ''}`;
-      costLabel = gCost > 0 ? `Cost: ${gCost} ${currIconMap[task.unlockCurrency || 'coins'] || '🪙'}` : 'Free Entry';
-    } else if (task.category === 'pro' || task.category === 'elite') {
+    } else if (normCat === 'pro') {
       catBadge = '💎 Pro Task';
       borderColor = '#34d399';
       rewardLabel = `+${task.rewardStars || 1000} ⭐`;
       const pCost = task.groupCostAmount !== undefined ? Number(task.groupCostAmount) : Number(task.coinCost || 5000);
       costLabel = `Group: ${pCost} ${currIconMap[task.groupCostCurrency || task.unlockCurrency || 'coins'] || '🪙'}`;
-    } else if (task.category === 'premium' || task.category === 'star' || task.isShopTask || task.category === 'shop_task') {
+    } else if (normCat === 'premium') {
       catBadge = '⭐ Star Task';
       borderColor = '#a855f7';
       rewardLabel = `+${task.rewardStars || 20} ⭐`;
       const _cfgS = (window.TapEmpireUtils && window.TapEmpireUtils.getAppSettings && window.TapEmpireUtils.getAppSettings()) || {};
-      const _gDef = Math.max(1, parseInt((_cfgS.starUnlock && _cfgS.starUnlock.googleTasksPerUnlock) || '2', 10) || 2);
-      const sReq = (task.customGoogleReq && Number(task.googleFormRequired) >= 1) ? Number(task.googleFormRequired) : _gDef;
-      costLabel = `Unlock: 📝 ${sReq} Google`;
-    } else if (task.category === 'simple' || task.category === 'coin') {
+      const _diaDef = Math.max(0, parseInt((_cfgS.starUnlock && _cfgS.starUnlock.diamondCostPerTask) ?? '1', 10) || 0);
+      const sCost = task.diamondCost !== undefined ? Number(task.diamondCost) : (task.unlockCost !== undefined ? Number(task.unlockCost) : _diaDef);
+      costLabel = `Unlock: 💎 ${sCost}`;
+    } else if (normCat === 'simple') {
       catBadge = '🪙 Coin Task';
       borderColor = '#fbbf24';
       rewardLabel = `+${task.rewardCoins || 150} 🪙`;
@@ -3306,7 +3563,7 @@ function refreshOpenAdminTaskViewsLive() {
   // If slide-up popup is currently editing a task that was deleted in Firebase, close popup cleanly
   const modalOverlay = document.getElementById('adminCategoryTaskModalOverlay');
   if (modalOverlay && modalOverlay.style.display !== 'none') {
-    const editIds = ['popupCommonEditId', 'popupCoinEditId', 'popupStarEditId', 'popupProEditId', 'popupUltraEditId', 'popupQuizEditId', 'popupDiamondEditId', 'popupGoogleEditId'];
+    const editIds = ['popupCommonEditId', 'popupCoinEditId', 'popupStarEditId', 'popupProEditId', 'popupUltraEditId', 'popupQuizEditId', 'popupDiamondEditId', 'popupStoryEditId', 'popupVideoEditId', 'popupUltraProEditId'];
     for (const eid of editIds) {
       const inp = document.getElementById(eid);
       const val = inp ? String(inp.value || '').trim() : '';
@@ -3879,7 +4136,14 @@ function clearCurrentPlayerSessionKeys({ deleteIdentity = false } = {}) {
   localStorage.setItem('task_unlocked_tasks', '{}');
   localStorage.setItem('tap_empire_opened_tasks', '{}');
   localStorage.setItem('tap_empire_common_completed_ids', '{}');
-  localStorage.setItem('tap_empire_google_completed_ids', '[]');
+  localStorage.setItem('tap_empire_story_completed_ids', '[]');
+  localStorage.setItem('tap_empire_video_completed_ids', '[]');
+  localStorage.setItem('tap_empire_silver_bundles_awarded', '0');
+  localStorage.setItem('task_user_bronze_coins', '0');
+  localStorage.setItem('user_bronze_coins', '0');
+  localStorage.setItem('task_user_silver_coins', '0');
+  localStorage.setItem('user_silver_coins', '0');
+  localStorage.setItem('sky_vibe_pass_state', '{}');
   localStorage.setItem('tap_empire_star_unlocked_costs', '{}');
   localStorage.setItem('tap_empire_pro_group_state', '{}');
   localStorage.setItem('season_battle_pass_claimed', '{}');
@@ -6504,13 +6768,13 @@ function updateUltraMilestoneField(idx, field, val) {
 
 function addAdminUltraMilestone() {
   if (!_adminUltraMilestonesDraft) _adminUltraMilestonesDraft = [];
-  const nextReq = (_adminUltraMilestonesDraft.length + 1) * 100;
+  const nextReq = (_adminUltraMilestonesDraft.length + 1) * 3;
   _adminUltraMilestonesDraft.push({
     id: `ultra_ms_${Date.now()}_${_adminUltraMilestonesDraft.length + 1}`,
-    title: `₹${(nextReq * 10).toLocaleString()} Amazon Shopping Voucher`,
+    title: `₹${(nextReq * 500).toLocaleString()} Amazon Shopping Voucher`,
     requiredUltraTasks: nextReq,
     deductUltraTasks: nextReq,
-    giftAmountInr: nextReq * 10,
+    giftAmountInr: nextReq * 500,
     starCost: 0,
     enabled: true
   });
@@ -6544,9 +6808,24 @@ function loadAdminAppSettingsUI() {
   setVal('cfgLimitUltra', s.categoryLimits.ultra ?? 5);
   setVal('cfgLimitQuiz', s.categoryLimits.quiz ?? 30);
   setVal('cfgLimitDiamond', s.categoryLimits.diamond ?? 10);
-  setVal('cfgLimitGoogle', s.categoryLimits.google ?? 10);
+  setVal('cfgLimitStory', s.categoryLimits.story ?? 10);
+  setVal('cfgLimitVideo', s.categoryLimits.video ?? 10);
+  setVal('cfgLimitUltraPro', s.categoryLimits.ultra_pro ?? 5);
 
-  setVal('cfgStarGoogleReq', (s.starUnlock && s.starUnlock.googleTasksPerUnlock) ?? 2);
+  setVal('cfgStarDiamondCost', (s.starUnlock && s.starUnlock.diamondCostPerTask) ?? 1);
+  setVal('cfgShopFreeCoins', (s.shopConfig && s.shopConfig.freeCoinsAdReward) ?? 10);
+  setVal('cfgShopFreeTickets', (s.shopConfig && s.shopConfig.freeTicketsAdReward) ?? 1);
+
+  const svRule = s.storyVideoSilverRule || {};
+  setVal('cfgStoryCountReq', svRule.storyRequired ?? 3);
+  setVal('cfgVideoCountReq', svRule.videoRequired ?? 3);
+  setVal('cfgSilverReward', svRule.silverReward ?? 5);
+  setVal('cfgUltraProSilverCost', svRule.ultraProSilverCost ?? 5);
+
+  const qExch = s.quizDiamondExchange || {};
+  setVal('cfgQuizDiaCost', qExch.diamondCost ?? 1);
+  setVal('cfgQuizBronzeGain', qExch.bronzeGain ?? 1);
+  setChk('cfgQuizDiaEnabled', qExch.enabled !== false);
   const activeSeasonVal = Math.max(
     1,
     parseInt(
@@ -6574,9 +6853,9 @@ function loadAdminAppSettingsUI() {
   const oto = (s.walletOffers && s.walletOffers.oneTimeOffer) || {};
   setVal('cfgOtoTitle', oto.title || '₹50 Amazon Shopping Voucher');
   setVal('cfgOtoInr', oto.giftAmountInr ?? 50);
-  setVal('cfgOtoStars', oto.starCost ?? 1500);
-  setVal('cfgOtoReqUltra', oto.requiredUltraTasks ?? 3);
-  setVal('cfgOtoDeductUltra', oto.deductUltraTasks ?? 3);
+  setVal('cfgOtoStars', oto.starCost ?? 0);
+  setVal('cfgOtoReqUltra', oto.requiredUltraTasks ?? 1);
+  setVal('cfgOtoDeductUltra', oto.deductUltraTasks ?? 1);
   setVal('cfgOtoHours', oto.timerHours ?? 48);
   setChk('cfgOtoEnabled', oto.enabled !== false);
   const endInput = document.getElementById('cfgOtoEndDateTime');
@@ -6588,14 +6867,18 @@ function loadAdminAppSettingsUI() {
 
   _adminUltraMilestonesDraft = null;
   renderAdminUltraMilestonesEditor();
+  populatePassMegaEventsInputs(s);
+}
 
-  const PASS_EVENT_META = [
-    { id: 'snow', key: 'Snow', defName: 'Snow', icon: 'sticker-snow.png', defLvl: 10, defCred: 25, defCost: 1, defMin: 60, defCoins: 250, defStars: 2, defTickets: 0, defCode: 'SNOW250' },
-    { id: 'balloon', key: 'Balloon', defName: 'Balloon', icon: 'sticker-balloon.png', defLvl: 50, defCred: 75, defCost: 1, defMin: 60, defCoins: 400, defStars: 0, defTickets: 2, defCode: 'BALLOON400' },
-    { id: 'kite', key: 'Kite', defName: 'Kite', icon: 'sticker-kite.png', defLvl: 100, defCred: 150, defCost: 1, defMin: 60, defCoins: 600, defStars: 5, defTickets: 0, defCode: 'KITE600' }
-  ];
+const ADMIN_PASS_EVENT_META = [
+  { id: 'snow', key: 'Snow', defName: 'Snow', icon: 'sticker-snow.png', defLvl: 10, defCred: 25, defCost: 5, defMin: 60, defCoins: 250, defStars: 2, defTickets: 2, defDiamonds: 1, defCode: 'SNOW250' },
+  { id: 'balloon', key: 'Balloon', defName: 'Balloon', icon: 'sticker-balloon.png', defLvl: 50, defCred: 75, defCost: 5, defMin: 60, defCoins: 400, defStars: 0, defTickets: 3, defDiamonds: 2, defCode: 'BALLOON400' },
+  { id: 'kite', key: 'Kite', defName: 'Kite', icon: 'sticker-kite.png', defLvl: 100, defCred: 150, defCost: 5, defMin: 60, defCoins: 600, defStars: 5, defTickets: 5, defDiamonds: 3, defCode: 'KITE600' }
+];
 
-  const pme = s.passMegaEvents || {};
+function populatePassMegaEventsInputs(s) {
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  const pme = (s && s.passMegaEvents) || {};
   setVal('cfgMegaPrizeTitle', pme.megaTitle || '₹1,000 Gift Card');
   setVal('cfgMegaPrizeAmount', pme.megaAmountInr ?? 1000);
   setVal('cfgMegaPrizeTargetLevel', pme.megaTargetLevel ?? 500);
@@ -6606,12 +6889,14 @@ function loadAdminAppSettingsUI() {
   setVal('cfgEvtCreditsPerLevel', pme.creditsPerPassLevel ?? 1);
   setVal('cfgEventCoinsPerCredit', pme.coinsPerCredit ?? 100);
   const evList = Array.isArray(pme.events) ? pme.events : [];
-  PASS_EVENT_META.forEach((meta) => {
+  ADMIN_PASS_EVENT_META.forEach((meta) => {
     const ev = evList.find(x => x && x.id === meta.id) || {};
     setVal(`cfgEvt${meta.key}Name`, ev.shortLabel || ev.name || meta.defName);
     setVal(`cfgEvt${meta.key}Cost`, ev.creditCost ?? meta.defCost);
     setVal(`cfgEvt${meta.key}TimerMin`, ev.durationMinutes ?? meta.defMin);
     setVal(`cfgEvt${meta.key}RewardCoins`, ev.rewardCoins ?? meta.defCoins);
+    setVal(`cfgEvt${meta.key}RewardTickets`, ev.rewardTickets ?? meta.defTickets);
+    setVal(`cfgEvt${meta.key}RewardDiamonds`, ev.rewardDiamonds ?? meta.defDiamonds);
     setVal(`cfgEvt${meta.key}Link`, ev.taskLink !== undefined ? ev.taskLink : 'https://t.me/TaskEarnChannel');
     setVal(`cfgEvt${meta.key}Code`, ev.verifyCode !== undefined ? ev.verifyCode : meta.defCode);
     setVal(`cfgEvt${meta.key}Level`, ev.targetLevel ?? meta.defLvl);
@@ -6633,11 +6918,6 @@ function collectPassMegaEventsFromAdminInputs() {
   const megaInr = num('cfgMegaPrizeAmount', 1000, 1);
   const megaTitle = str('cfgMegaPrizeTitle', `₹${megaInr.toLocaleString()} Gift Card`);
   const megaLvl = num('cfgMegaPrizeTargetLevel', 500, 1, 500);
-  const eventDefs = [
-    { id: 'snow', key: 'Snow', defName: 'Snow', icon: 'sticker-snow.png', defLvl: 10, defCred: 25, defCost: 1, defMin: 60, defCoins: 250, defStars: 2, defTickets: 0, defCode: 'SNOW250' },
-    { id: 'balloon', key: 'Balloon', defName: 'Balloon', icon: 'sticker-balloon.png', defLvl: 50, defCred: 75, defCost: 1, defMin: 60, defCoins: 400, defStars: 0, defTickets: 2, defCode: 'BALLOON400' },
-    { id: 'kite', key: 'Kite', defName: 'Kite', icon: 'sticker-kite.png', defLvl: 100, defCred: 150, defCost: 1, defMin: 60, defCoins: 600, defStars: 5, defTickets: 0, defCode: 'KITE600' }
-  ];
   return {
     megaTitle,
     megaAmountInr: megaInr,
@@ -6649,7 +6929,7 @@ function collectPassMegaEventsFromAdminInputs() {
     megaVerifyCode: rawStr('cfgMegaPrizeVerifyCode', 'GIFT1000'),
     creditsPerPassLevel: num('cfgEvtCreditsPerLevel', 1, 1),
     coinsPerCredit: num('cfgEventCoinsPerCredit', 100, 1),
-    events: eventDefs.map((meta) => {
+    events: ADMIN_PASS_EVENT_META.map((meta) => {
       const label = str(`cfgEvt${meta.key}Name`, meta.defName);
       return {
         id: meta.id,
@@ -6664,7 +6944,8 @@ function collectPassMegaEventsFromAdminInputs() {
         verifyCode: rawStr(`cfgEvt${meta.key}Code`, meta.defCode),
         rewardCoins: num(`cfgEvt${meta.key}RewardCoins`, meta.defCoins, 0),
         rewardStars: meta.defStars,
-        rewardTickets: meta.defTickets,
+        rewardTickets: num(`cfgEvt${meta.key}RewardTickets`, meta.defTickets, 0),
+        rewardDiamonds: num(`cfgEvt${meta.key}RewardDiamonds`, meta.defDiamonds, 0),
         enabled: true
       };
     })
@@ -6723,10 +7004,27 @@ async function handleSaveAdminAppSettings(e) {
       ultra: Math.max(1, getNum('cfgLimitUltra', 5)),
       quiz: Math.max(1, getNum('cfgLimitQuiz', 30)),
       diamond: Math.max(1, getNum('cfgLimitDiamond', 10)),
-      google: Math.max(1, getNum('cfgLimitGoogle', 10))
+      story: Math.max(1, getNum('cfgLimitStory', 10)),
+      video: Math.max(1, getNum('cfgLimitVideo', 10)),
+      ultra_pro: Math.max(1, getNum('cfgLimitUltraPro', 5))
     },
     starUnlock: {
-      googleTasksPerUnlock: Math.max(1, getNum('cfgStarGoogleReq', 2))
+      diamondCostPerTask: Math.max(0, getNum('cfgStarDiamondCost', 1))
+    },
+    shopConfig: {
+      freeCoinsAdReward: Math.max(1, getNum('cfgShopFreeCoins', 10)),
+      freeTicketsAdReward: Math.max(1, getNum('cfgShopFreeTickets', 1))
+    },
+    storyVideoSilverRule: {
+      storyRequired: Math.max(1, getNum('cfgStoryCountReq', 3)),
+      videoRequired: Math.max(1, getNum('cfgVideoCountReq', 3)),
+      silverReward: Math.max(1, getNum('cfgSilverReward', 5)),
+      ultraProSilverCost: Math.max(0, getNum('cfgUltraProSilverCost', 5))
+    },
+    quizDiamondExchange: {
+      diamondCost: Math.max(1, getNum('cfgQuizDiaCost', 1)),
+      bronzeGain: Math.max(1, getNum('cfgQuizBronzeGain', 1)),
+      enabled: document.getElementById('cfgQuizDiaEnabled')?.checked !== false
     },
     seasonPass: {
       seasonNumber: seasonNumberCfg,
@@ -6753,9 +7051,9 @@ async function handleSaveAdminAppSettings(e) {
       oneTimeOffer: {
         title: document.getElementById('cfgOtoTitle')?.value.trim() || '₹50 Amazon Shopping Voucher',
         giftAmountInr: Math.max(1, getNum('cfgOtoInr', 50)),
-        starCost: Math.max(0, getNum('cfgOtoStars', 1500)),
-        requiredUltraTasks: Math.max(0, getNum('cfgOtoReqUltra', 3)),
-        deductUltraTasks: Math.max(0, getNum('cfgOtoDeductUltra', 3)),
+        starCost: Math.max(0, getNum('cfgOtoStars', 0)),
+        requiredUltraTasks: Math.max(0, getNum('cfgOtoReqUltra', 1)),
+        deductUltraTasks: Math.max(0, getNum('cfgOtoDeductUltra', 1)),
         timerHours: Math.max(1, getNum('cfgOtoHours', 48)),
         countdownEndMs: (otoEndMs && !isNaN(otoEndMs)) ? otoEndMs : 0,
         enabled: document.getElementById('cfgOtoEnabled')?.checked !== false
@@ -6892,7 +7190,7 @@ window.addAdminEventLevel = addAdminEventLevel;
 window.deleteAdminEventLevel = deleteAdminEventLevel;
 window.saveAdminEventLevels = saveAdminEventLevels;
 
-// Hide level-selection field on Common, Pro, Ultra, Quiz, Diamond, and Google Form in legacy modal
+// Hide level-selection field on Common, Pro, Ultra, Quiz, Diamond, Story, Video, and Ultra Pro in legacy modal
 document.addEventListener('DOMContentLoaded', () => {
   loadAdminAppSettingsUI();
   renderAdminEventLevelsEditor();
@@ -6901,7 +7199,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (catSel && lvlGrp) {
     const syncLvlVisibility = () => {
       const v = String(catSel.value || '').toLowerCase();
-      lvlGrp.style.display = ['common', 'pro', 'ultra', 'quiz', 'diamond', 'google'].includes(v) ? 'none' : '';
+      lvlGrp.style.display = ['common', 'pro', 'ultra', 'quiz', 'diamond', 'story', 'video', 'ultra_pro'].includes(v) ? 'none' : '';
     };
     catSel.addEventListener('change', syncLvlVisibility);
     syncLvlVisibility();

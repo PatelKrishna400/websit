@@ -30,7 +30,7 @@
       if (raw) return JSON.parse(raw);
     } catch (e) {}
     return {
-      categoryLimits: { common: 10, simple: 10, star: 10, pro: 3, ultra: 5, quiz: 30, diamond: 10, google: 10 },
+      categoryLimits: { common: 10, simple: 10, star: 10, pro: 3, ultra: 5, quiz: 30, diamond: 10, story: 10, video: 10, ultra_pro: 5 },
       vipPlans: [
         { id: 'vip_500', title: 'VIP Starter', costStars: 500, dailyTasksLimit: 10, durationDays: 15, enabled: true },
         { id: 'vip_1000', title: 'VIP Popular', costStars: 1000, dailyTasksLimit: 15, durationDays: 30, enabled: true },
@@ -38,11 +38,11 @@
       ],
       proGroup: { costAmount: 5000, costCurrency: 'coins', timerMinutes: 1440, dailyLimit: 3 },
       walletOffers: {
-        oneTimeOffer: { enabled: true, title: '₹50 Amazon Shopping Voucher', giftAmountInr: 50, starCost: 1500, requiredUltraTasks: 3 },
+        oneTimeOffer: { enabled: true, title: '₹50 Amazon Shopping Voucher', giftAmountInr: 50, starCost: 0, requiredUltraTasks: 1 },
         ultraMilestones: [
-          { title: '₹1,000 Amazon Shopping Voucher', requiredUltraTasks: 20, starCost: 10000, enabled: true },
-          { title: '₹5,000 Amazon Shopping Voucher', requiredUltraTasks: 80, starCost: 50000, enabled: true },
-          { title: '₹10,000 Amazon Shopping Voucher', requiredUltraTasks: 140, starCost: 100000, enabled: true }
+          { title: '₹1,000 Amazon Shopping Voucher', requiredUltraTasks: 3, starCost: 0, enabled: true },
+          { title: '₹5,000 Amazon Shopping Voucher', requiredUltraTasks: 8, starCost: 0, enabled: true },
+          { title: '₹10,000 Amazon Shopping Voucher', requiredUltraTasks: 10, starCost: 0, enabled: true }
         ]
       }
     };
@@ -86,13 +86,15 @@
     if (catEl) {
       const cats = [
         { icon: '🎟️', name: 'Common Tasks', reward: 'Earn Tickets', limit: limits.common || 10, color: '#38bdf8' },
-        { icon: '🪙', name: 'Coin Tasks', reward: 'Unlock & Win Coins', limit: limits.simple || 10, color: '#fbbf24' },
-        { icon: '⭐', name: 'Star VIP Tasks', reward: 'VIP Plan Rewards', limit: limits.star || 10, color: '#facc15' },
+        { icon: '🪙', name: 'Coin Tasks', reward: 'Unlock w/ Tickets → Coins', limit: limits.simple || 10, color: '#fbbf24' },
+        { icon: '⭐', name: 'Star Tasks', reward: 'Unlock w/ Diamonds → Stars', limit: limits.star || 10, color: '#facc15' },
         { icon: '💎', name: 'Pro Pack', reward: `${Number((settings.proGroup || {}).costAmount || 5000).toLocaleString()} ${(settings.proGroup || {}).costCurrency || 'coins'}`, limit: limits.pro || 3, color: '#c084fc' },
-        { icon: '🚀', name: 'Ultra Tasks', reward: 'INR + Ultra Credits', limit: limits.ultra || 5, color: '#f43f5e' },
-        { icon: '⚡', name: 'Quiz Tasks', reward: 'Fast Timed Quiz', limit: limits.quiz || 30, color: '#34d399' },
-        { icon: '💎', name: 'Diamond Tasks', reward: 'Earn 💎 Diamonds', limit: limits.diamond || 10, color: '#22d3ee' },
-        { icon: '📝', name: 'Google Form Tasks', reward: 'Form + Code → 💎 Diamonds', limit: limits.google || 10, color: '#818cf8' }
+        { icon: '🚀', name: 'Ultra Tasks', reward: 'Unlock w/ Stars → More Stars', limit: limits.ultra || 5, color: '#f43f5e' },
+        { icon: '⚡', name: 'Quiz Tasks', reward: 'Unlock w/ Bronze Coins', limit: limits.quiz || 30, color: '#34d399' },
+        { icon: '💎', name: 'Diamond Tasks', reward: 'Earn 🥉 Bronze & 💎 Diamonds', limit: limits.diamond || 10, color: '#22d3ee' },
+        { icon: '🎧', name: 'Story Tasks', reward: '3 Story + 3 Video → 5 🥈 Silver', limit: limits.story || 10, color: '#818cf8' },
+        { icon: '🎬', name: 'Video Tasks', reward: '3 Story + 3 Video → 5 🥈 Silver', limit: limits.video || 10, color: '#fb7185' },
+        { icon: '👑', name: 'Ultra Pro Tasks', reward: '🥈 Silver → +1 Wallet Credit', limit: limits.ultra_pro || 5, color: '#e879f9' }
       ];
       catEl.innerHTML = cats.map((c) => `
         <div class="help-data-chip" style="border-color:${c.color}40;">
@@ -146,10 +148,10 @@
         `<div class="help-data-row"><div><b style="color:#38bdf8;">🎫 Battle Pass (Fixed Track)</b><span class="help-row-meta">500 Levels • 1 Task Completed = 1 Level Up</span></div><span class="help-row-pill">3,000 ⭐</span></div>`
       ];
       if (oto.enabled !== false) {
-        rows.push(`<div class="help-data-row"><div><b style="color:#fb7185;">⏱️ ${escapeHtml(oto.title || '₹50 Amazon Voucher')}</b><span class="help-row-meta">Needs ${Number(oto.requiredUltraTasks || 3)} Ultra Credits + ${Number(oto.starCost || 1500).toLocaleString()} ⭐</span></div><span class="help-row-pill">₹${Number(oto.giftAmountInr || 50)}</span></div>`);
+        rows.push(`<div class="help-data-row"><div><b style="color:#fb7185;">⏱️ ${escapeHtml(oto.title || '₹50 Amazon Voucher')}</b><span class="help-row-meta">Needs ${Number(oto.requiredUltraTasks || 1)} Ultra Pro Credit${Number(oto.starCost || 0) > 0 ? ` + ${Number(oto.starCost || 0).toLocaleString()} ⭐` : ''}</span></div><span class="help-row-pill">₹${Number(oto.giftAmountInr || 50)}</span></div>`);
       }
       milestones.forEach((m) => {
-        rows.push(`<div class="help-data-row"><div><b style="color:#34d399;">🎁 ${escapeHtml(m.title || 'Amazon Gift Card')}</b><span class="help-row-meta">${Number(m.requiredUltraTasks || 20)} Ultra Credits + ${Number(m.starCost || 0).toLocaleString()} ⭐</span></div><span class="help-row-pill">₹${Number(m.giftAmountInr || 500).toLocaleString()}</span></div>`);
+        rows.push(`<div class="help-data-row"><div><b style="color:#34d399;">🎁 ${escapeHtml(m.title || 'Amazon Gift Card')}</b><span class="help-row-meta">${Number(m.requiredUltraTasks || 3)} Ultra Pro Credits${Number(m.starCost || 0) > 0 ? ` + ${Number(m.starCost || 0).toLocaleString()} ⭐` : ''}</span></div><span class="help-row-pill">₹${Number(m.giftAmountInr || 500).toLocaleString()}</span></div>`);
       });
       rows.push(`<div class="help-data-row"><div><b style="color:#4ade80;">✅ Approved Payout Voucher</b><span class="help-row-meta">Instant status &amp; Amazon Gift Card (₹500) approval tracking</span></div><span class="help-row-pill">Wallet</span></div>`);
       pwEl.innerHTML = rows.join('');

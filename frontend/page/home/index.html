@@ -210,20 +210,54 @@
             </div>
           </div>
 
-          <!-- 8. Google Form Tasks Card (Pink Diamonds Theme) -->
-          <div class="task-hub-card hub-card-google" id="hubCardGoogle" onclick="openTaskCategoryPage('google')" role="button" tabindex="0" title="Click to open Google Form Tasks">
+          <!-- 8. Story Tasks (Audio) Card -->
+          <div class="task-hub-card hub-card-story" id="hubCardStory" onclick="openTaskCategoryPage('story')" role="button" tabindex="0" title="Click to open Story Tasks (Audio)">
             <div class="hub-card-left">
-              <div class="hub-card-icon-wrap google-glow">
-                <img src="../../assets/stickers/sticker-google.png" alt="Google Form Tasks" class="hub-card-3d-logo" style="width:42px;height:42px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
+              <div class="hub-card-icon-wrap story-glow">
+                <img src="../../assets/stickers/sticker-story.png" alt="Story Tasks" class="hub-card-3d-logo" style="width:42px;height:42px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
               </div>
               <div class="hub-card-info">
                 <div class="hub-card-title-row">
-                  <span class="hub-card-title">Google Form Tasks</span>
+                  <span class="hub-card-title">Story Tasks</span>
                 </div>
               </div>
             </div>
             <div class="hub-card-right">
-              <span class="hub-card-arrow google-arrow">Open ➜</span>
+              <span class="hub-card-arrow story-arrow">Open ➜</span>
+            </div>
+          </div>
+
+          <!-- 9. Video Tasks Card -->
+          <div class="task-hub-card hub-card-video" id="hubCardVideo" onclick="openTaskCategoryPage('video')" role="button" tabindex="0" title="Click to open Video Tasks">
+            <div class="hub-card-left">
+              <div class="hub-card-icon-wrap video-glow">
+                <img src="../../assets/stickers/sticker-video.png" alt="Video Tasks" class="hub-card-3d-logo" style="width:42px;height:42px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
+              </div>
+              <div class="hub-card-info">
+                <div class="hub-card-title-row">
+                  <span class="hub-card-title">Video Tasks</span>
+                </div>
+              </div>
+            </div>
+            <div class="hub-card-right">
+              <span class="hub-card-arrow video-arrow">Open ➜</span>
+            </div>
+          </div>
+
+          <!-- 10. Ultra Pro Tasks Card (+1 Wallet Credit) -->
+          <div class="task-hub-card hub-card-ultrapro" id="hubCardUltraPro" onclick="openTaskCategoryPage('ultra_pro')" role="button" tabindex="0" title="Click to open Ultra Pro Tasks">
+            <div class="hub-card-left">
+              <div class="hub-card-icon-wrap ultrapro-glow">
+                <img src="../../assets/stickers/sticker-ultrapro.png" alt="Ultra Pro Tasks" class="hub-card-3d-logo" style="width:42px;height:42px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
+              </div>
+              <div class="hub-card-info">
+                <div class="hub-card-title-row">
+                  <span class="hub-card-title">Ultra Pro Tasks</span>
+                </div>
+              </div>
+            </div>
+            <div class="hub-card-right">
+              <span class="hub-card-arrow ultrapro-arrow">Open ➜</span>
             </div>
           </div>
 
@@ -442,7 +476,7 @@
   <script src="../../tap-video-fx.js" defer></script>
 
   <!-- REWARDED AD MODAL (Watch Ad to Unlock +5 More Tasks) -->
-  <div class="task-verify-modal-overlay" id="rewardedAdModalOverlay" style="display: none; position: fixed; inset: 0; background: rgba(3, 8, 22, 0.88); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 10005; align-items: center; justify-content: center; padding: 1rem; box-sizing: border-box;" onclick="if(event.target===this) this.style.display='none'">
+  <div class="task-verify-modal-overlay" id="rewardedAdModalOverlay" style="display: none; position: fixed; inset: 0; background: rgba(3, 8, 22, 0.92); z-index: 10005; align-items: center; justify-content: center; padding: 1rem; box-sizing: border-box;" onclick="if(event.target===this) this.style.display='none'">
     <div class="rewarded-ad-card" style="background: linear-gradient(145deg, #0f172a 0%, #0a0f1d 100%); border: 2px solid rgba(250, 204, 21, 0.45); border-radius: 20px; width: 100%; max-width: 420px; padding: 1.25rem; box-sizing: border-box; box-shadow: 0 16px 45px rgba(0, 0, 0, 0.85), 0 0 30px rgba(250, 204, 21, 0.25); text-align: center; position: relative;">
       
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">

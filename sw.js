@@ -1,10 +1,37 @@
-/* Tap Empire Service Worker — Instant Warm Asset & App Shell Caching */
-const CACHE_NAME = 'tap-empire-v1';
+/* Tap Empire Service Worker — Instant Cache & Fast Cross-Page App Shell */
+const CACHE_NAME = 'tap-empire-v2';
 const MEDIA_EXT_RE = /\.(?:png|jpe?g|webp|webm|gif|ico|svg)$/i;
 const SHELL_EXT_RE = /\.(?:html|css|js)$/i;
 
+const CORE_PRECACHE_URLS = [
+  './frontend/glass-theme.css',
+  './frontend/tap-video-fx.js',
+  './frontend/task-engine.js',
+  './frontend/daily-streak.js',
+  './frontend/ad-service.js',
+  './frontend/page/home/index.html',
+  './frontend/page/home/style.css',
+  './frontend/page/home/script.js',
+  './frontend/page/shop/index.html',
+  './frontend/page/shop/style.css',
+  './frontend/page/shop/script.js',
+  './frontend/page/wallet/index.html',
+  './frontend/page/wallet/style.css',
+  './frontend/page/wallet/script.js',
+  './frontend/page/profile/index.html',
+  './frontend/page/profile/style.css',
+  './frontend/page/profile/script.js',
+  './frontend/page/leaderboard/index.html',
+  './frontend/page/tasks/index.html',
+  './frontend/page/tasks/script.js'
+];
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(self.skipWaiting());
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => Promise.allSettled(CORE_PRECACHE_URLS.map((u) => cache.add(u))))
+      .finally(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (event) => {
@@ -52,11 +79,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Local HTML/CSS/JS shell: Stale-While-Revalidate for fast tab switches
+  // 2. Local HTML/CSS/JS shell: Stale-While-Revalidate for instantaneous reloads & tab switches
   if (SHELL_EXT_RE.test(path) || req.mode === 'navigate') {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
-        cache.match(req, { ignoreSearch: false }).then((cached) => {
+        cache.match(req, { ignoreSearch: true }).then((cached) => {
           const netPromise = fetch(req)
             .then((resp) => {
               if (resp && resp.ok && resp.type === 'basic') {

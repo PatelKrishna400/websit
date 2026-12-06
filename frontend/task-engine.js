@@ -18,7 +18,9 @@
   const CATEGORY_DAILY_COUNTS_KEY = 'tap_empire_category_daily_counts';
   const DAILY_PROGRESSION_KEY = 'tap_empire_daily_progression';
   const COMMON_COMPLETED_IDS_KEY = 'tap_empire_common_completed_ids';
-  const GOOGLE_COMPLETED_IDS_KEY = 'tap_empire_google_completed_ids';
+  const STORY_COMPLETED_IDS_KEY = 'tap_empire_story_completed_ids';
+  const VIDEO_COMPLETED_IDS_KEY = 'tap_empire_video_completed_ids';
+  const SILVER_BUNDLES_AWARDED_KEY = 'tap_empire_silver_bundles_awarded';
   const STAR_UNLOCKED_COSTS_KEY = 'tap_empire_star_unlocked_costs';
   const ULTRA_UNLOCK_STARS = 1000;
   const ULTRA_REWARD_STARS = 2000;
@@ -28,13 +30,15 @@
 
   const CATEGORY_META = {
     common: { key: 'common', title: 'Common Tasks', icon: '🎟️', color: '#38bdf8', emptyHint: 'Ask Admin to add Common Tasks.' },
-    simple: { key: 'simple', title: 'Coin Tasks', icon: '🪙', color: '#60a5fa', emptyHint: 'Ask Admin to add Coin Tasks.' },
-    star: { key: 'star', title: 'Star Tasks', icon: '⭐', color: '#c084fc', emptyHint: 'Complete 2 Google Form Tasks per Star Task unlock!' },
-    pro: { key: 'pro', title: 'Pro Tasks (3-Pack)', icon: '💎', color: '#34d399', emptyHint: 'Ask Admin to publish a Pro 3-Task Group.' },
-    ultra: { key: 'ultra', title: 'Ultra Tasks', icon: '⚡', color: '#facc15', emptyHint: 'Ask Admin to add Ultra Tasks.' },
-    quiz: { key: 'quiz', title: 'Quiz Tasks', icon: '🧠', color: '#10b981', emptyHint: 'Ask Admin to add Quiz Tasks.' },
-    diamond: { key: 'diamond', title: 'Diamond Tasks', icon: '💎', color: '#22d3ee', emptyHint: 'Ask Admin to add Diamond Tasks.' },
-    google: { key: 'google', title: 'Google Form Tasks', icon: '📝', color: '#818cf8', emptyHint: 'Ask Admin to add Google Form Tasks.' }
+    simple: { key: 'simple', title: 'Coin Tasks', icon: '🪙', color: '#60a5fa', emptyHint: 'Unlock with Tickets 🎟️! Ask Admin to add Coin Tasks.' },
+    star: { key: 'star', title: 'Star Tasks', icon: '⭐', color: '#c084fc', emptyHint: 'Unlock with Diamonds 💎! Ask Admin to add Star Tasks.' },
+    pro: { key: 'pro', title: 'Pro Tasks (3-Pack)', icon: '💎', color: '#34d399', emptyHint: 'Buy package with Coins 🪙! Ask Admin to publish a Pro 3-Task Pack.' },
+    ultra: { key: 'ultra', title: 'Ultra Tasks', icon: '⚡', color: '#facc15', emptyHint: 'Unlock 1 task with Stars ⭐! Ask Admin to add Ultra Tasks.' },
+    quiz: { key: 'quiz', title: 'Quiz Tasks', icon: '🧠', color: '#10b981', emptyHint: 'Unlock with Bronze Coins 🥉! Ask Admin to add Quiz Tasks.' },
+    diamond: { key: 'diamond', title: 'Diamond Tasks', icon: '💎', color: '#22d3ee', emptyHint: 'Win Bronze Coins 🥉 & Diamonds 💎! Ask Admin to add Diamond Tasks.' },
+    story: { key: 'story', title: 'Story Tasks (Audio)', icon: '🎧', color: '#818cf8', emptyHint: 'Complete 3 Story (Audio) + 3 Video Tasks to win +5 Silver Coins!' },
+    video: { key: 'video', title: 'Video Tasks', icon: '🎬', color: '#f43f5e', emptyHint: 'Complete 3 Story (Audio) + 3 Video Tasks to win +5 Silver Coins!' },
+    ultra_pro: { key: 'ultra_pro', title: 'Ultra Pro Tasks', icon: '👑', color: '#a855f7', emptyHint: 'Unlock with Silver Coins 🥈 to earn +1 Wallet Credit!' }
   };
 
   // Image 8 Tab-Wise Color Palette (single source of truth across Tasks, Cards, Progress Bars)
@@ -96,20 +100,38 @@
     diamond: {
       accent: '#22d3ee',
       border: 'rgba(34, 211, 238, 0.62)',
-      cardBg: 'linear-gradient(135deg, rgba(8, 51, 68, 0.95) 0%, rgba(6, 24, 48, 0.98) 100%)',
-      btnBg: 'linear-gradient(135deg, #06b6d4 0%, #0284c7 100%)',
-      barBg: 'linear-gradient(90deg, #22d3ee 0%, #38bdf8 100%)',
+      cardBg: 'rgba(11, 28, 54, 0.92)',
+      btnBg: '#0284c7',
+      barBg: '#22d3ee',
       pillBg: 'rgba(34, 211, 238, 0.2)',
-      glow: '0 6px 20px rgba(0, 0, 0, 0.45), 0 0 20px rgba(34, 211, 238, 0.32)'
+      glow: '0 6px 20px rgba(0, 0, 0, 0.45)'
     },
-    google: {
+    story: {
       accent: '#818cf8',
       border: 'rgba(129, 140, 248, 0.62)',
-      cardBg: 'linear-gradient(135deg, rgba(49, 46, 129, 0.95) 0%, rgba(17, 24, 62, 0.98) 100%)',
-      btnBg: 'linear-gradient(135deg, #6366f1 0%, #4f46e5 100%)',
-      barBg: 'linear-gradient(90deg, #818cf8 0%, #6366f1 100%)',
+      cardBg: 'rgba(22, 24, 62, 0.92)',
+      btnBg: '#4f46e5',
+      barBg: '#818cf8',
       pillBg: 'rgba(129, 140, 248, 0.22)',
-      glow: '0 6px 20px rgba(0, 0, 0, 0.45), 0 0 20px rgba(99, 102, 241, 0.34)'
+      glow: '0 6px 20px rgba(0, 0, 0, 0.45)'
+    },
+    video: {
+      accent: '#fb7185',
+      border: 'rgba(244, 63, 94, 0.62)',
+      cardBg: 'rgba(46, 16, 36, 0.92)',
+      btnBg: '#e11d48',
+      barBg: '#fb7185',
+      pillBg: 'rgba(244, 63, 94, 0.22)',
+      glow: '0 6px 20px rgba(0, 0, 0, 0.45)'
+    },
+    ultra_pro: {
+      accent: '#e879f9',
+      border: 'rgba(192, 132, 252, 0.68)',
+      cardBg: 'rgba(36, 14, 58, 0.94)',
+      btnBg: '#9333ea',
+      barBg: '#e879f9',
+      pillBg: 'rgba(168, 85, 247, 0.24)',
+      glow: '0 6px 22px rgba(0, 0, 0, 0.48)'
     }
   };
 
@@ -151,7 +173,10 @@
     }
     const raw = safeJsonParse(localStorage.getItem('tap_empire_app_settings'), {});
     return {
-      categoryLimits: { common: 10, simple: 10, star: 10, pro: 3, ultra: 5, quiz: 30, diamond: 10, google: 10, ...(raw.categoryLimits || {}) },
+      categoryLimits: { common: 10, simple: 10, star: 10, pro: 3, ultra: 5, quiz: 30, diamond: 10, story: 10, video: 10, ultra_pro: 5, ...(raw.categoryLimits || {}) },
+      starUnlock: { diamondCostPerTask: 1, ...(raw.starUnlock || {}) },
+      storyVideoSilverRule: { storyCountRequired: 3, videoCountRequired: 3, silverCoinsReward: 5, ultraProDefaultSilverCost: 5, ...(raw.storyVideoSilverRule || {}) },
+      quizDiamondExchange: { diamondsCost: 1, bronzeCoinsGain: 1, enabled: true, ...(raw.quizDiamondExchange || {}) },
       vipPlan: { costStars: 1000, dailyTasksLimit: 10, durationDays: 30, enabled: true, restrictions: '1,000 Stars for 10 tasks/day.', ...(raw.vipPlan || {}) },
       proGroup: { costAmount: 5000, costCurrency: 'coins', timerMinutes: 1440, dailyLimit: 3, active: true, ...(raw.proGroup || {}) },
       dailyProgression: { freeTasksPerDay: 10, dailyIncrement: 10, allowAdExtraTasks: true, adExtraTaskCount: 20, ...(raw.dailyProgression || {}) },
@@ -165,10 +190,12 @@
     if (c === 'simple' || c === 'coin' || c === 'coins') return 'simple';
     if (c === 'star' || c === 'premium' || c === 'vip' || c === 'shop_task' || (task && task.isShopTask)) return 'star';
     if (c === 'pro' || c === 'elite' || c === 'event') return 'pro';
+    if (c === 'ultra_pro' || c === 'ultrapro' || c === 'ultra-pro' || c === 'ultra pro') return 'ultra_pro';
     if (c === 'ultra' || c === 'mega') return 'ultra';
     if (c === 'quiz') return 'quiz';
     if (c === 'diamond' || c === 'diamonds') return 'diamond';
-    if (c === 'google' || c === 'google_form' || c === 'google-form' || c === 'googleform' || c === 'form') return 'google';
+    if (c === 'story' || c === 'audio' || c === 'story_task' || c === 'audio_task' || c === 'story-task') return 'story';
+    if (c === 'video' || c === 'video_task' || c === 'video-task') return 'video';
     return 'simple';
   }
 
@@ -212,11 +239,11 @@
   function getCategoryDailyState() {
     const today = getTodayKey();
     const stored = safeJsonParse(localStorage.getItem(CATEGORY_DAILY_COUNTS_KEY), {});
-    const emptyBuckets = () => ({ common: {}, simple: {}, star: {}, pro: {}, ultra: {}, quiz: {}, diamond: {}, google: {} });
+    const emptyBuckets = () => ({ common: {}, simple: {}, star: {}, pro: {}, ultra: {}, quiz: {}, diamond: {}, story: {}, video: {}, ultra_pro: {} });
     if (!stored || stored.dateKey !== today) {
       const fresh = {
         dateKey: today,
-        counts: { common: 0, simple: 0, star: 0, pro: 0, ultra: 0, quiz: 0, diamond: 0, google: 0 },
+        counts: { common: 0, simple: 0, star: 0, pro: 0, ultra: 0, quiz: 0, diamond: 0, story: 0, video: 0, ultra_pro: 0 },
         openedIds: emptyBuckets(),
         verifiedIds: emptyBuckets()
       };
@@ -225,7 +252,7 @@
     }
     return {
       dateKey: today,
-      counts: { common: 0, simple: 0, star: 0, pro: 0, ultra: 0, quiz: 0, diamond: 0, google: 0, ...(stored.counts || {}) },
+      counts: { common: 0, simple: 0, star: 0, pro: 0, ultra: 0, quiz: 0, diamond: 0, story: 0, video: 0, ultra_pro: 0, ...(stored.counts || {}) },
       openedIds: { ...emptyBuckets(), ...(stored.openedIds || {}) },
       verifiedIds: { ...emptyBuckets(), ...(stored.verifiedIds || {}) }
     };
@@ -508,6 +535,8 @@
     if (c === 'tickets' || c === 'ticket') return { currency: 'tickets', icon: '🎟️', label: 'Tickets', amount: val };
     if (c === 'stars' || c === 'star') return { currency: 'stars', icon: '⭐', label: 'Stars', amount: val };
     if (c === 'diamonds' || c === 'diamond') return { currency: 'diamonds', icon: '💎', label: 'Diamonds', amount: val };
+    if (c === 'bronze' || c === 'bronze_coin' || c === 'bronze_coins') return { currency: 'bronze_coins', icon: '🥉', label: 'Bronze Coins', amount: val };
+    if (c === 'silver' || c === 'silver_coin' || c === 'silver_coins') return { currency: 'silver_coins', icon: '🥈', label: 'Silver Coins', amount: val };
     return { currency: 'coins', icon: '🪙', label: 'Coins', amount: val };
   }
 
@@ -539,91 +568,164 @@
     localStorage.setItem(COMMON_COMPLETED_IDS_KEY, JSON.stringify(map));
   }
 
-  function getGoogleCompletedIds() {
+  function getStoryCompletedIds() {
     const completedMap = getCompletedMap();
-    const rawList = safeJsonParse(localStorage.getItem(GOOGLE_COMPLETED_IDS_KEY), []);
+    const rawList = safeJsonParse(localStorage.getItem(STORY_COMPLETED_IDS_KEY), []);
     const idSet = new Set(Array.isArray(rawList) ? rawList.filter(Boolean).map(String) : []);
     getStoredTasks()
-      .filter(t => normalizeCategory(t.category, t) === 'google')
-      .forEach(t => {
-        if (completedMap[t.id]) idSet.add(String(t.id));
-      });
+      .filter(t => normalizeCategory(t.category, t) === 'story')
+      .forEach(t => { if (completedMap[t.id]) idSet.add(String(t.id)); });
     Object.keys(completedMap).forEach(id => {
-      if (completedMap[id] && String(id).includes('_google_')) idSet.add(String(id));
+      if (completedMap[id] && String(id).includes('_story_')) idSet.add(String(id));
     });
     return Array.from(idSet);
   }
 
-  function getGoogleCompletedCount() {
-    return getGoogleCompletedIds().length;
+  function getVideoCompletedIds() {
+    const completedMap = getCompletedMap();
+    const rawList = safeJsonParse(localStorage.getItem(VIDEO_COMPLETED_IDS_KEY), []);
+    const idSet = new Set(Array.isArray(rawList) ? rawList.filter(Boolean).map(String) : []);
+    getStoredTasks()
+      .filter(t => normalizeCategory(t.category, t) === 'video')
+      .forEach(t => { if (completedMap[t.id]) idSet.add(String(t.id)); });
+    Object.keys(completedMap).forEach(id => {
+      if (completedMap[id] && String(id).includes('_video_')) idSet.add(String(id));
+    });
+    return Array.from(idSet);
   }
 
-  function recordGoogleCompletedId(taskId) {
+  function recordStoryCompletedId(taskId) {
     if (!taskId) return;
-    const rawList = safeJsonParse(localStorage.getItem(GOOGLE_COMPLETED_IDS_KEY), []);
+    const rawList = safeJsonParse(localStorage.getItem(STORY_COMPLETED_IDS_KEY), []);
     const idSet = new Set(Array.isArray(rawList) ? rawList.filter(Boolean).map(String) : []);
     idSet.add(String(taskId));
-    localStorage.setItem(GOOGLE_COMPLETED_IDS_KEY, JSON.stringify(Array.from(idSet)));
+    localStorage.setItem(STORY_COMPLETED_IDS_KEY, JSON.stringify(Array.from(idSet)));
   }
 
-  function getStarUnlockedCostsMap() {
-    const raw = safeJsonParse(localStorage.getItem(STAR_UNLOCKED_COSTS_KEY), {});
-    return (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {};
+  function recordVideoCompletedId(taskId) {
+    if (!taskId) return;
+    const rawList = safeJsonParse(localStorage.getItem(VIDEO_COMPLETED_IDS_KEY), []);
+    const idSet = new Set(Array.isArray(rawList) ? rawList.filter(Boolean).map(String) : []);
+    idSet.add(String(taskId));
+    localStorage.setItem(VIDEO_COMPLETED_IDS_KEY, JSON.stringify(Array.from(idSet)));
   }
 
-  function saveStarUnlockedCostsMap(map) {
-    localStorage.setItem(STAR_UNLOCKED_COSTS_KEY, JSON.stringify(map || {}));
-  }
-
-  function getStarRequiredGoogleCount(task) {
+  function getStoryVideoProgress(extraStory = 0, extraVideo = 0) {
     const settings = getSettings();
-    const globalReq = Math.max(1, parseInt((settings.starUnlock && settings.starUnlock.googleTasksPerUnlock) || '2', 10) || 2);
-    if (!task) return globalReq;
-    if (task.customGoogleReq) {
-      const raw = parseInt(task.googleFormRequired !== undefined ? task.googleFormRequired : task.requiredGoogleTasks, 10);
-      if (!isNaN(raw) && raw >= 1) return raw;
-    }
-    return globalReq;
-  }
-
-  function getStarUnlockProgress() {
-    const settings = getSettings();
-    const globalReq = Math.max(1, parseInt((settings.starUnlock && settings.starUnlock.googleTasksPerUnlock) || '2', 10) || 2);
-    const googleDone = getGoogleCompletedCount();
-    const costsMap = getStarUnlockedCostsMap();
-    const spentGoogleCredits = Object.values(costsMap).reduce((sum, v) => {
-      const n = parseInt(v, 10);
-      return sum + (isNaN(n) ? 0 : Math.max(0, n));
-    }, 0);
-    const availableGoogleCredits = Math.max(0, googleDone - spentGoogleCredits);
-    const availableUnlocks = Math.floor(availableGoogleCredits / globalReq);
+    const rule = settings.storyVideoSilverRule || {};
+    const reqStory = Math.max(1, parseInt(rule.storyCountRequired ?? 3, 10) || 3);
+    const reqVideo = Math.max(1, parseInt(rule.videoCountRequired ?? 3, 10) || 3);
+    const silverPerSet = Math.max(1, parseInt(rule.silverCoinsReward ?? 5, 10) || 5);
+    const storyDone = getStoryCompletedIds().length + Math.max(0, extraStory);
+    const videoDone = getVideoCompletedIds().length + Math.max(0, extraVideo);
+    const awardedBundles = Math.max(0, parseInt(localStorage.getItem(SILVER_BUNDLES_AWARDED_KEY) || '0', 10) || 0);
+    const completedSets = Math.floor(Math.min(storyDone / reqStory, videoDone / reqVideo));
+    const pendingSets = Math.max(0, completedSets - awardedBundles);
+    const currentSetStory = Math.max(0, storyDone - awardedBundles * reqStory);
+    const currentSetVideo = Math.max(0, videoDone - awardedBundles * reqVideo);
     return {
-      googleDone,
-      spentGoogleCredits,
-      availableGoogleCredits,
-      globalReq,
-      availableUnlocks,
-      unlockedCount: Object.keys(costsMap).length
+      storyDone,
+      videoDone,
+      reqStory,
+      reqVideo,
+      silverPerSet,
+      awardedBundles,
+      completedSets,
+      pendingSets,
+      pendingSilverCoins: pendingSets * silverPerSet,
+      currentSetStory: Math.min(reqStory, currentSetStory),
+      currentSetVideo: Math.min(reqVideo, currentSetVideo)
     };
+  }
+
+  async function convertDiamondsToBronzeCoins() {
+    const settings = getSettings();
+    const ex = settings.quizDiamondExchange || {};
+    if (ex.enabled === false) {
+      alert('Diamond → Bronze Coin exchange is currently disabled by Admin.');
+      return false;
+    }
+    const costD = Math.max(1, parseInt(ex.diamondsCost ?? 1, 10) || 1);
+    const gainB = Math.max(1, parseInt(ex.bronzeCoinsGain ?? 1, 10) || 1);
+    const curD = (window.firebaseSync && typeof window.firebaseSync.getDiamonds === 'function')
+      ? window.firebaseSync.getDiamonds()
+      : (parseInt(localStorage.getItem('task_user_diamonds') || '0', 10) || 0);
+    if (curD < costD) {
+      alert(`❌ Insufficient Diamonds! Need ${costD} 💎 to get ${gainB} Bronze Coin(s) (You have ${curD} 💎). Complete Diamond Tasks or Pass Tiers to win Diamonds.`);
+      return false;
+    }
+    if (!confirm(`💎 Convert ${costD} Diamond(s) into ${gainB} Bronze Coin(s) for Quiz Tasks?`)) {
+      return false;
+    }
+    const txId = `quiz_diamond_to_bronze_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
+      const mut = await window.Firebase.atomicBalanceMutation({
+        deltaDiamonds: -costD,
+        deltaBronzeCoins: gainB,
+        reason: `Quiz Exchange: ${costD} 💎 → ${gainB} Bronze Coins`,
+        txId
+      });
+      if (!mut.ok) {
+        alert(`❌ ${mut.error || 'Exchange failed.'}`);
+        return false;
+      }
+    } else if (window.firebaseSync) {
+      if (window.firebaseSync.subtractDiamonds(costD, 'Quiz Bronze Coin Exchange') === false) return false;
+      window.firebaseSync.addBronzeCoins(gainB, 'Quiz Bronze Coin Exchange');
+    }
+    if (typeof window.showToast === 'function') {
+      window.showToast(`🥉 +${gainB} Bronze Coin${gainB > 1 ? 's' : ''} added for Quiz Tasks!`);
+    }
+    refreshAllTaskViews();
+    return true;
   }
 
   function getQuizTargetCommonCount(task) {
     if (!task) return 0;
     const raw = task.targetCommonTasks !== undefined ? task.targetCommonTasks
-      : (task.commonTarget !== undefined ? task.commonTarget : (task.requiredCommonTasks !== undefined ? task.requiredCommonTasks : 5));
+      : (task.commonTarget !== undefined ? task.commonTarget : (task.requiredCommonTasks !== undefined ? task.requiredCommonTasks : 0));
     const n = parseInt(raw, 10);
     return isNaN(n) ? 0 : Math.max(0, n);
   }
 
   function getTaskCostInfo(task) {
     if (!task) return { currency: 'coins', icon: '🪙', label: 'Coins', amount: 0 };
+    const settings = getSettings();
     const cat = normalizeCategory(task.category, task);
     if (cat === 'common') return { currency: 'coins', icon: '🪙', label: 'Free', amount: 0 };
-    if (cat === 'star') return { currency: 'google_tasks', icon: '📝', label: 'Google Form', amount: getStarRequiredGoogleCount(task) };
-    if (cat === 'ultra') return { currency: 'stars', icon: '⭐', label: 'Stars', amount: ULTRA_UNLOCK_STARS };
+    if (cat === 'simple') {
+      const hasVal = (v) => v !== undefined && v !== null && v !== '';
+      const curr = task.unlockCurrency || 'tickets';
+      const amt = hasVal(task.unlockCost) ? Math.max(0, parseInt(task.unlockCost, 10) || 0) : Math.max(0, parseInt(task.ticketCost || '0', 10) || 0);
+      return amt > 0 ? getCurrencyDisplay(curr, amt) : { currency: curr, icon: getCurrencyDisplay(curr, 0).icon, label: 'Free', amount: 0 };
+    }
+    if (cat === 'star') {
+      const defD = Math.max(0, parseInt((settings.starUnlock && settings.starUnlock.diamondCostPerTask) ?? 1, 10) || 0);
+      const hasVal = (v) => v !== undefined && v !== null && v !== '';
+      const curr = task.unlockCurrency && task.unlockCurrency !== 'google_tasks' ? task.unlockCurrency : 'diamonds';
+      const rawAmt = hasVal(task.diamondCost) ? task.diamondCost : (hasVal(task.unlockCost) ? task.unlockCost : defD);
+      const amt = Math.max(0, parseInt(rawAmt, 10) || 0);
+      return amt > 0 ? getCurrencyDisplay(curr, amt) : { currency: curr, icon: '💎', label: 'Free', amount: 0 };
+    }
+    if (cat === 'ultra') {
+      const hasVal = (v) => v !== undefined && v !== null && v !== '';
+      const rawAmt = hasVal(task.starCost) ? task.starCost : (hasVal(task.unlockCost) ? task.unlockCost : ULTRA_UNLOCK_STARS);
+      const amt = Math.max(0, parseInt(rawAmt, 10) || 0);
+      return amt > 0 ? getCurrencyDisplay(task.unlockCurrency || 'stars', amt) : { currency: 'stars', icon: '⭐', label: 'Free', amount: 0 };
+    }
+    if (cat === 'ultra_pro') {
+      const defS = Math.max(0, parseInt((settings.storyVideoSilverRule && settings.storyVideoSilverRule.ultraProDefaultSilverCost) ?? 5, 10) || 0);
+      const hasVal = (v) => v !== undefined && v !== null && v !== '';
+      const rawAmt = hasVal(task.silverCost) ? task.silverCost : (hasVal(task.unlockCost) ? task.unlockCost : defS);
+      const amt = Math.max(0, parseInt(rawAmt, 10) || 0);
+      return amt > 0 ? getCurrencyDisplay(task.unlockCurrency || 'silver_coins', amt) : { currency: 'silver_coins', icon: '🥈', label: 'Free', amount: 0 };
+    }
     if (cat === 'quiz') {
-      const qAmt = Math.max(0, parseInt(task.diamondCost !== undefined ? task.diamondCost : (task.unlockCost || '0'), 10) || 0);
-      return qAmt > 0 ? getCurrencyDisplay('diamonds', qAmt) : { currency: 'diamonds', icon: '💎', label: 'Free', amount: 0 };
+      const hasVal = (v) => v !== undefined && v !== null && v !== '';
+      const rawCurr = task.unlockCurrency || (hasVal(task.bronzeCost) || !hasVal(task.diamondCost) ? 'bronze_coins' : 'diamonds');
+      const rawAmt = hasVal(task.bronzeCost) ? task.bronzeCost : (hasVal(task.unlockCost) ? task.unlockCost : (hasVal(task.diamondCost) ? task.diamondCost : 1));
+      const qAmt = Math.max(0, parseInt(rawAmt, 10) || 0);
+      return qAmt > 0 ? getCurrencyDisplay(rawCurr, qAmt) : { currency: rawCurr, icon: '🥉', label: 'Free', amount: 0 };
     }
 
     if (task.unlockCost !== undefined && task.unlockCost !== null && task.unlockCost !== '') {
@@ -631,6 +733,8 @@
       if (amt > 0) return getCurrencyDisplay(task.unlockCurrency || 'coins', amt);
       return { currency: task.unlockCurrency || 'coins', icon: getCurrencyDisplay(task.unlockCurrency || 'coins', 0).icon, label: 'Free', amount: 0 };
     }
+    if (parseInt(task.bronzeCost || '0', 10) > 0) return getCurrencyDisplay('bronze_coins', task.bronzeCost);
+    if (parseInt(task.silverCost || '0', 10) > 0) return getCurrencyDisplay('silver_coins', task.silverCost);
     if (parseInt(task.ticketCost || '0', 10) > 0) return getCurrencyDisplay('tickets', task.ticketCost);
     if (parseInt(task.starCost || '0', 10) > 0) return getCurrencyDisplay('stars', task.starCost);
     if (parseInt(task.diamondCost || '0', 10) > 0) return getCurrencyDisplay('diamonds', task.diamondCost);
@@ -639,20 +743,36 @@
   }
 
   function getTaskRewardInfo(task) {
-    if (!task) return { coins: 0, tickets: 0, stars: 0, diamonds: 0, inr: 0 };
+    if (!task) return { coins: 0, tickets: 0, stars: 0, diamonds: 0, bronzeCoins: 0, silverCoins: 0, walletCredits: 0, inr: 0 };
     const cat = normalizeCategory(task.category, task);
     const hasVal = (v) => v !== undefined && v !== null && v !== '';
-    if (cat === 'quiz') return { coins: 0, tickets: 0, stars: 0, diamonds: 0, inr: 0 };
-    if (cat === 'ultra') return { coins: 0, tickets: 0, stars: ULTRA_REWARD_STARS, diamonds: 0, inr: 0 };
-    if (cat === 'diamond' || cat === 'google') {
-      const dRaw = hasVal(task.rewardDiamonds) ? task.rewardDiamonds : (hasVal(task.diamondReward) ? task.diamondReward : 1);
-      return { coins: 0, tickets: 0, stars: 0, diamonds: Math.max(1, parseInt(dRaw, 10) || 1), inr: 0 };
+    if (cat === 'quiz') {
+      const bRew = hasVal(task.rewardBronzeCoins) ? Math.max(0, parseInt(task.rewardBronzeCoins, 10) || 0) : 0;
+      const cRew = hasVal(task.rewardCoins) ? Math.max(0, parseInt(task.rewardCoins, 10) || 0) : 0;
+      const sRew = hasVal(task.rewardStars) ? Math.max(0, parseInt(task.rewardStars, 10) || 0) : 0;
+      return { coins: cRew, tickets: 0, stars: sRew, diamonds: 0, bronzeCoins: bRew, silverCoins: 0, walletCredits: 0, inr: 0 };
+    }
+    if (cat === 'ultra') {
+      const sRaw = hasVal(task.rewardStars) ? parseInt(task.rewardStars, 10) : ULTRA_REWARD_STARS;
+      const cRaw = hasVal(task.rewardCoins) ? parseInt(task.rewardCoins, 10) : 0;
+      return { coins: Math.max(0, cRaw || 0), tickets: 0, stars: Math.max(0, sRaw || 0), diamonds: 0, bronzeCoins: 0, silverCoins: 0, walletCredits: 0, inr: 0 };
+    }
+    if (cat === 'ultra_pro') {
+      const cRaw = hasVal(task.rewardCoins) ? parseInt(task.rewardCoins, 10) : 0;
+      const sRaw = hasVal(task.rewardStars) ? parseInt(task.rewardStars, 10) : 0;
+      const wcRaw = hasVal(task.walletCreditsReward) ? Math.max(1, parseInt(task.walletCreditsReward, 10) || 1) : 1;
+      return { coins: Math.max(0, cRaw || 0), tickets: 0, stars: Math.max(0, sRaw || 0), diamonds: 0, bronzeCoins: 0, silverCoins: 0, walletCredits: wcRaw, inr: 0 };
+    }
+    if (cat === 'diamond') {
+      const bRaw = hasVal(task.rewardBronzeCoins) ? Math.max(0, parseInt(task.rewardBronzeCoins, 10) || 0) : (hasVal(task.bronzeReward) ? Math.max(0, parseInt(task.bronzeReward, 10) || 0) : 1);
+      const dRaw = hasVal(task.rewardDiamonds) ? Math.max(0, parseInt(task.rewardDiamonds, 10) || 0) : (hasVal(task.diamondReward) ? Math.max(0, parseInt(task.diamondReward, 10) || 0) : 0);
+      return { coins: 0, tickets: 0, stars: 0, diamonds: dRaw, bronzeCoins: (bRaw === 0 && dRaw === 0) ? 1 : bRaw, silverCoins: 0, walletCredits: 0, inr: 0 };
     }
 
     const rawStars = hasVal(task.rewardStars) ? task.rewardStars : (hasVal(task.stars) ? task.stars : 0);
     const stars = Math.max(0, parseInt(rawStars, 10) || 0);
     if (cat === 'star') {
-      return { coins: 0, tickets: 0, stars, diamonds: 0, inr: 0 };
+      return { coins: 0, tickets: 0, stars, diamonds: 0, bronzeCoins: 0, silverCoins: 0, walletCredits: 0, inr: 0 };
     }
 
     const rawCoins = hasVal(task.rewardCoins) ? task.rewardCoins
@@ -667,19 +787,27 @@
     const tickets = Math.max(0, parseInt(rawTickets, 10) || 0);
 
     const diamonds = Math.max(0, parseInt(task.rewardDiamonds || '0', 10) || 0);
+    const bronzeCoins = Math.max(0, parseInt(task.rewardBronzeCoins || '0', 10) || 0);
+    const silverCoins = Math.max(0, parseInt(task.rewardSilverCoins || '0', 10) || 0);
     const inr = Math.max(0, parseInt(task.inrReward || '0', 10) || 0);
-    return { coins, tickets, stars, diamonds, inr };
+    return { coins, tickets, stars, diamonds, bronzeCoins, silverCoins, walletCredits: 0, inr };
   }
 
   function formatRewardParts(rew, task) {
     const cat = task ? normalizeCategory(task.category, task) : '';
-    if (cat === 'quiz') return '🧠 Challenge (No Coin Reward)';
     const parts = [];
+    if (rew.walletCredits > 0) parts.push(`👑 +${rew.walletCredits} Wallet Credit`);
+    if (rew.bronzeCoins > 0) parts.push(`🥉 +${rew.bronzeCoins.toLocaleString()} Bronze`);
+    if (rew.silverCoins > 0) parts.push(`🥈 +${rew.silverCoins.toLocaleString()} Silver`);
     if (rew.coins > 0) parts.push(`🪙 +${rew.coins.toLocaleString()}`);
     if (rew.tickets > 0) parts.push(`🎟️ +${rew.tickets.toLocaleString()}`);
     if (rew.stars > 0) parts.push(`⭐ +${rew.stars.toLocaleString()}`);
     if (rew.diamonds > 0) parts.push(`💎 +${rew.diamonds.toLocaleString()}`);
-    return parts.length > 0 ? parts.join(' • ') : 'Free Mission';
+    if (parts.length > 0) return parts.join(' • ');
+    if (cat === 'story') return '🎧 Story Task (Counts 3+3 → 5 Silver)';
+    if (cat === 'video') return '🎬 Video Task (Counts 3+3 → 5 Silver)';
+    if (cat === 'quiz') return '🧠 Challenge (+1 Pass Level)';
+    return 'Free Mission';
   }
 
   function getTaskTimingStatus(task) {
@@ -815,7 +943,7 @@
         expiresAt: now + durMs
       };
 
-      const deltaKey = costCurrency === 'tickets' ? 'deltaTickets' : (costCurrency === 'stars' ? 'deltaStars' : (costCurrency === 'diamonds' ? 'deltaDiamonds' : 'deltaCoins'));
+      const deltaKey = costCurrency === 'tickets' ? 'deltaTickets' : (costCurrency === 'stars' ? 'deltaStars' : (costCurrency === 'diamonds' ? 'deltaDiamonds' : (costCurrency === 'bronze_coins' ? 'deltaBronzeCoins' : (costCurrency === 'silver_coins' ? 'deltaSilverCoins' : 'deltaCoins'))));
       const txId = `unlock_pro_group_${groupId}_${Date.now()}`;
       if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
         const res = await window.Firebase.atomicBalanceMutation({
@@ -857,34 +985,10 @@
     const task = getStoredTasks().find(t => t.id === taskId);
     if (!task) return false;
     const cat = normalizeCategory(task.category, task);
-    if (cat === 'star') {
-      const unlockedMap = getUnlockedMap();
-      if (unlockedMap[taskId]) return true;
-      const gReq = getStarRequiredGoogleCount(task);
-      const starProg = getStarUnlockProgress();
-      if (starProg.availableGoogleCredits < gReq) {
-        const missing = gReq - starProg.availableGoogleCredits;
-        alert(`🔒 Google Form Tasks Required!\nComplete ${missing} more Google Form Task(s) to unlock this Star Task (${starProg.availableGoogleCredits}/${gReq} credits ready).`);
-        return false;
-      }
-      const costsMap = getStarUnlockedCostsMap();
-      costsMap[taskId] = gReq;
-      saveStarUnlockedCostsMap(costsMap);
-      unlockedMap[taskId] = {
-        unlockedAt: Date.now(),
-        expiresAt: 0,
-        currency: 'google_tasks',
-        amount: gReq
-      };
-      saveUnlockedMap(unlockedMap);
-      syncUserStateToCloud();
-      refreshAllTaskViews();
-      return true;
-    }
     if (cat === 'quiz') {
       const targetCommon = getQuizTargetCommonCount(task);
       const commonDone = getCommonCompletedCount();
-      if (commonDone < targetCommon) {
+      if (targetCommon > 0 && commonDone < targetCommon) {
         alert(`🔒 Step 1 Required!\nComplete ${targetCommon} Common Tasks first before unlocking this Quiz Task (${commonDone}/${targetCommon} completed).`);
         return false;
       }
@@ -912,7 +1016,7 @@
       amount: cost.amount
     };
 
-    const deltaKey = cost.currency === 'tickets' ? 'deltaTickets' : (cost.currency === 'stars' ? 'deltaStars' : (cost.currency === 'diamonds' ? 'deltaDiamonds' : 'deltaCoins'));
+    const deltaKey = cost.currency === 'tickets' ? 'deltaTickets' : (cost.currency === 'stars' ? 'deltaStars' : (cost.currency === 'diamonds' ? 'deltaDiamonds' : (cost.currency === 'bronze_coins' ? 'deltaBronzeCoins' : (cost.currency === 'silver_coins' ? 'deltaSilverCoins' : 'deltaCoins'))));
     const txId = `unlock_task_${taskId}_${cost.currency}_${cost.amount}`;
     if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
       const mut = await window.Firebase.atomicBalanceMutation({
@@ -955,26 +1059,24 @@
     }
 
     const cat = normalizeCategory(task.category, task);
-    if (cat === 'star') {
-      const unlockedMap = getUnlockedMap();
-      if (!unlockedMap[taskId]) {
-        const gReq = getStarRequiredGoogleCount(task);
-        const starProg = getStarUnlockProgress();
-        alert(`🔒 Star Task Locked!\nComplete ${Math.max(0, gReq - starProg.availableGoogleCredits)} more Google Form Task(s) and click Unlock first.`);
-        return;
-      }
-    }
     if (cat === 'quiz') {
       const targetCommon = getQuizTargetCommonCount(task);
       const commonDone = getCommonCompletedCount();
-      if (commonDone < targetCommon) {
-        alert(`🔒 Step 1 Required: Complete ${targetCommon} Common Tasks first (${commonDone}/${targetCommon}).`);
+      if (targetCommon > 0 && commonDone < targetCommon) {
+        alert(`🔒 Common Tasks Required: Complete ${targetCommon} Common Tasks first (${commonDone}/${targetCommon}).`);
         return;
       }
       const cost = getTaskCostInfo(task);
       const unlockedMap = getUnlockedMap();
       if (cost.amount > 0 && !unlockedMap[taskId]) {
-        alert(`🔒 Step 2 Required: Unlock with ${cost.icon} ${cost.amount.toLocaleString()} ${cost.label}.`);
+        alert(`🔒 Unlock with ${cost.icon} ${cost.amount.toLocaleString()} ${cost.label} first.`);
+        return;
+      }
+    } else {
+      const cost = getTaskCostInfo(task);
+      const unlockedMap = getUnlockedMap();
+      if (cost.amount > 0 && !unlockedMap[taskId]) {
+        alert(`🔒 Unlock with ${cost.icon} ${cost.amount.toLocaleString()} ${cost.label} first.`);
         return;
       }
     }
@@ -1266,10 +1368,15 @@
   }
 
   function getPrizeStickerUrl(rew, cat) {
+    if (rew.walletCredits > 0 || cat === 'ultra_pro') return `${ENGINE_BASE_URL}assets/stickers/sticker-ultrapro.png`;
+    if (rew.silverCoins > 0) return `${ENGINE_BASE_URL}assets/stickers/sticker-silver-coin.png`;
+    if (rew.bronzeCoins > 0) return `${ENGINE_BASE_URL}assets/stickers/sticker-bronze-coin.png`;
     if (rew.stars > 0) return `${ENGINE_BASE_URL}assets/stickers/sticker-star.png`;
     if (rew.coins > 0) return `${ENGINE_BASE_URL}assets/stickers/sticker-coin.png`;
     if (rew.diamonds > 0) return `${ENGINE_BASE_URL}assets/stickers/sticker-diamond.png`;
     if (rew.tickets > 0) return `${ENGINE_BASE_URL}assets/stickers/sticker-ticket.png`;
+    if (cat === 'story') return `${ENGINE_BASE_URL}assets/stickers/sticker-story.png`;
+    if (cat === 'video') return `${ENGINE_BASE_URL}assets/stickers/sticker-video.png`;
     if (cat === 'quiz') return `${ENGINE_BASE_URL}assets/stickers/sticker-crown.png`;
     return `${ENGINE_BASE_URL}assets/stickers/sticker-gift.png`;
   }
@@ -1416,11 +1523,14 @@
 
     try {
       const txId = `task_reward_${taskId}`;
-      const isUltra = cat === 'ultra';
+      const isUltraPro = cat === 'ultra_pro';
+      const walletCreditDelta = isUltraPro ? Math.max(1, parseInt(rew.walletCredits || 1, 10) || 1) : 0;
       let updatedCoins = parseInt(localStorage.getItem('task_game_coins') || '0', 10) || 0;
       let updatedStars = parseInt(localStorage.getItem('task_game_stars') || '0', 10) || 0;
       let updatedTickets = parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || localStorage.getItem('task_game_tickets') || '0', 10) || 0;
       let updatedDiamonds = parseInt(localStorage.getItem('task_user_diamonds') || '0', 10) || 0;
+      let updatedBronze = parseInt(localStorage.getItem('task_user_bronze_coins') || '0', 10) || 0;
+      let updatedSilver = parseInt(localStorage.getItem('task_user_silver_coins') || '0', 10) || 0;
 
       // Compute next state maps first so balance & completion commit atomically together in Firebase
       const nextCompletedMap = { ...completedMap, [taskId]: Date.now() };
@@ -1429,8 +1539,18 @@
 
       const prevCommonIds = getCommonCompletedIds();
       const nextCommonIds = cat === 'common' ? { ...prevCommonIds, [taskId]: Date.now() } : prevCommonIds;
-      const prevGoogleIds = getGoogleCompletedIds();
-      const nextGoogleIds = (cat === 'google' && !prevGoogleIds.includes(taskId)) ? [...prevGoogleIds, taskId] : prevGoogleIds;
+
+      const prevStoryIds = getStoryCompletedIds();
+      const prevVideoIds = getVideoCompletedIds();
+      const nextStoryIds = (cat === 'story' && !prevStoryIds.includes(taskId)) ? [...prevStoryIds, taskId] : prevStoryIds;
+      const nextVideoIds = (cat === 'video' && !prevVideoIds.includes(taskId)) ? [...prevVideoIds, taskId] : prevVideoIds;
+      const svProgNext = getStoryVideoProgress(
+        (cat === 'story' && !prevStoryIds.includes(taskId)) ? 1 : 0,
+        (cat === 'video' && !prevVideoIds.includes(taskId)) ? 1 : 0
+      );
+      const bundleSilverBonus = svProgNext.pendingSilverCoins;
+      const nextBundlesAwarded = svProgNext.awardedBundles + svProgNext.pendingSets;
+      const totalSilverDelta = rew.silverCoins + bundleSilverBonus;
 
       const curAds = parseInt(localStorage.getItem('ads_watched_count') || localStorage.getItem('task_game_ads_watched_count') || '0', 10) || 0;
       const nextAds = (requiresWatchAds10 || isWatchAds10) ? (curAds + 10) : curAds;
@@ -1443,7 +1563,9 @@
       const statePatch = {
         completedTasks: nextCompletedMap,
         commonCompletedIds: nextCommonIds,
-        googleCompletedIds: nextGoogleIds,
+        storyCompletedIds: nextStoryIds,
+        videoCompletedIds: nextVideoIds,
+        silverBundlesAwarded: nextBundlesAwarded,
         pendingPrizes: nextPendingMap,
         tasksCompleted: newTotal,
         totalTasks: newTotal,
@@ -1453,15 +1575,17 @@
         adsWatched: nextAds
       };
 
-      const hasCurrencyReward = (rew.coins + rew.stars + rew.tickets + rew.diamonds) > 0 || isUltra;
+      const hasCurrencyReward = (rew.coins + rew.stars + rew.tickets + rew.diamonds + rew.bronzeCoins + totalSilverDelta) > 0 || isUltraPro;
       if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
         const res = await window.Firebase.atomicBalanceMutation({
           deltaCoins: rew.coins,
           deltaStars: rew.stars,
           deltaTickets: rew.tickets,
           deltaDiamonds: rew.diamonds,
-          deltaUltraCredits: isUltra ? 1 : 0,
-          deltaUltraTotal: isUltra ? 1 : 0,
+          deltaBronzeCoins: rew.bronzeCoins,
+          deltaSilverCoins: totalSilverDelta,
+          deltaUltraCredits: walletCreditDelta,
+          deltaUltraTotal: isUltraPro ? 1 : 0,
           extraFields: statePatch,
           reason: `Completed: ${task.title || taskId}`,
           txId
@@ -1475,20 +1599,26 @@
         updatedStars = res.stars;
         updatedTickets = res.tickets;
         updatedDiamonds = res.diamonds;
+        updatedBronze = res.bronzeCoins !== undefined ? res.bronzeCoins : updatedBronze;
+        updatedSilver = res.silverCoins !== undefined ? res.silverCoins : updatedSilver;
       } else if (hasCurrencyReward) {
         if (window.firebaseSync) {
           if (rew.coins > 0) updatedCoins = window.firebaseSync.addCoins(rew.coins, task.title);
           if (rew.stars > 0) updatedStars = window.firebaseSync.addStars(rew.stars, task.title);
           if (rew.tickets > 0) updatedTickets = window.firebaseSync.addTickets(rew.tickets, task.title);
           if (rew.diamonds > 0) updatedDiamonds = window.firebaseSync.addDiamonds(rew.diamonds, task.title);
-          if (isUltra && typeof window.firebaseSync.addUltraTaskCompletion === 'function') {
-            window.firebaseSync.addUltraTaskCompletion(1);
+          if (rew.bronzeCoins > 0 && window.firebaseSync.addBronzeCoins) updatedBronze = window.firebaseSync.addBronzeCoins(rew.bronzeCoins, task.title);
+          if (totalSilverDelta > 0 && window.firebaseSync.addSilverCoins) updatedSilver = window.firebaseSync.addSilverCoins(totalSilverDelta, task.title);
+          if (isUltraPro && typeof window.firebaseSync.addUltraTaskCompletion === 'function') {
+            window.firebaseSync.addUltraTaskCompletion(walletCreditDelta);
           }
         } else {
           updatedCoins += rew.coins;
           updatedStars += rew.stars;
           updatedTickets += rew.tickets;
           updatedDiamonds += rew.diamonds;
+          updatedBronze += rew.bronzeCoins;
+          updatedSilver += totalSilverDelta;
           localStorage.setItem('task_game_coins', String(updatedCoins));
           localStorage.setItem('user_coins', String(updatedCoins));
           localStorage.setItem('task_game_coins_alt', String(updatedCoins));
@@ -1499,10 +1629,14 @@
           localStorage.setItem('task_game_tickets', String(updatedTickets));
           localStorage.setItem('task_user_diamonds', String(updatedDiamonds));
           localStorage.setItem('user_diamonds', String(updatedDiamonds));
-          if (isUltra) {
+          localStorage.setItem('task_user_bronze_coins', String(updatedBronze));
+          localStorage.setItem('user_bronze_coins', String(updatedBronze));
+          localStorage.setItem('task_user_silver_coins', String(updatedSilver));
+          localStorage.setItem('user_silver_coins', String(updatedSilver));
+          if (isUltraPro) {
             const curCredits = Math.max(0, parseInt(localStorage.getItem('wallet_ultra_task_credits') || '0', 10) || 0);
             const curTotal = Math.max(0, parseInt(localStorage.getItem('wallet_ultra_total_completed') || '0', 10) || 0);
-            localStorage.setItem('wallet_ultra_task_credits', String(curCredits + 1));
+            localStorage.setItem('wallet_ultra_task_credits', String(curCredits + walletCreditDelta));
             localStorage.setItem('wallet_ultra_total_completed', String(curTotal + 1));
           }
         }
@@ -1517,7 +1651,9 @@
       savePendingPrizesMap(nextPendingMap);
       saveCompletedMap(nextCompletedMap);
       if (cat === 'common') recordCommonCompletedId(taskId);
-      if (cat === 'google') recordGoogleCompletedId(taskId);
+      if (cat === 'story') recordStoryCompletedId(taskId);
+      if (cat === 'video') recordVideoCompletedId(taskId);
+      localStorage.setItem(SILVER_BUNDLES_AWARDED_KEY, String(nextBundlesAwarded));
       incrementCategoryDailyCount(cat, taskId);
 
       localStorage.setItem('completed_tasks_count', String(newTotal));
@@ -1529,10 +1665,10 @@
       localStorage.setItem('tap_empire_local_mutation_at', String(Date.now()));
 
       if (typeof window.updateAllDomBalances === 'function') {
-        window.updateAllDomBalances(updatedCoins, updatedStars, updatedTickets, updatedDiamonds);
+        window.updateAllDomBalances(updatedCoins, updatedStars, updatedTickets, updatedDiamonds, updatedBronze, updatedSilver);
       }
       window.dispatchEvent(new CustomEvent('balance:changed', {
-        detail: { coins: updatedCoins, stars: updatedStars, tickets: updatedTickets, diamonds: updatedDiamonds }
+        detail: { coins: updatedCoins, stars: updatedStars, tickets: updatedTickets, diamonds: updatedDiamonds, bronzeCoins: updatedBronze, silverCoins: updatedSilver }
       }));
       window.dispatchEvent(new CustomEvent('tasks:changed'));
 
@@ -1549,7 +1685,11 @@
 
       const rewardSummary = formatRewardParts(rew, task);
       if (typeof window.showToast === 'function') {
-        window.showToast(`🎉 Collected ${cat === 'quiz' ? 'Quiz Progress!' : rewardSummary} • Pass Lv ${nextPassLevel}`);
+        if (bundleSilverBonus > 0) {
+          window.showToast(`🥈 3 Story + 3 Video Done! +${bundleSilverBonus} Silver Coins Won!`);
+        } else {
+          window.showToast(`🎉 Collected ${cat === 'quiz' ? 'Quiz Progress!' : rewardSummary} • Pass Lv ${nextPassLevel}`);
+        }
       }
     } finally {
       _prizeClaimBusy = false;
@@ -1677,11 +1817,11 @@
     const timing = getTaskTimingStatus(task);
     const rew = getTaskRewardInfo(task);
 
-    // Quiz 2-Step Unlock: Step 1 = Target Common Tasks Completed, Step 2 = Diamond Cost
+    // Quiz optional Common Task gate (only shown when Admin configures targetCommonTasks > 0)
     const isQuiz = cat === 'quiz';
     const targetCommon = isQuiz ? getQuizTargetCommonCount(task) : 0;
-    const commonDone = isQuiz ? getCommonCompletedCount() : 0;
-    const step1Met = !isQuiz || commonDone >= targetCommon;
+    const commonDone = isQuiz && targetCommon > 0 ? getCommonCompletedCount() : 0;
+    const step1Met = !isQuiz || targetCommon === 0 || commonDone >= targetCommon;
 
     let timerBadgeHtml = '';
     if (timing.status === 'upcoming') {
@@ -1695,8 +1835,8 @@
       timerBadgeHtml = `<span data-countdown-end="${timing.endMs}" style="font-size:0.68rem;font-weight:800;color:${theme.accent};background:${theme.pillBg};border:1px solid ${theme.border};padding:2px 7px;border-radius:999px;">⏱️ ${formatCountdownMs(rem)}</span>`;
     }
 
-    const quizStepBadge = isQuiz
-      ? `<span style="font-size:0.67rem;font-weight:800;color:${step1Met ? '#34d399' : '#fbbf24'};background:${step1Met ? 'rgba(16,185,129,0.16)' : 'rgba(245,158,11,0.16)'};border:1px solid ${step1Met ? 'rgba(52,211,153,0.4)' : 'rgba(245,158,11,0.4)'};padding:2px 7px;border-radius:999px;">${step1Met ? '✓' : '🔒'} Step 1: Common ${commonDone}/${targetCommon}</span>`
+    const quizStepBadge = (isQuiz && targetCommon > 0)
+      ? `<span style="font-size:0.67rem;font-weight:800;color:${step1Met ? '#34d399' : '#fbbf24'};background:${step1Met ? 'rgba(16,185,129,0.16)' : 'rgba(245,158,11,0.16)'};border:1px solid ${step1Met ? 'rgba(52,211,153,0.4)' : 'rgba(245,158,11,0.4)'};padding:2px 7px;border-radius:999px;">${step1Met ? '✓' : '🔒'} Common ${commonDone}/${targetCommon}</span>`
       : '';
 
     let actionHtml = '';
@@ -1709,20 +1849,9 @@
     } else if (opts.lockedByGroup) {
       actionHtml = `<span style="padding:0.4rem 0.7rem;border-radius:9px;background:rgba(100,116,139,0.25);color:#cbd5e1;font-size:0.74rem;font-weight:800;">🔒 Group Locked</span>`;
     } else if (isQuiz && !step1Met) {
-      actionHtml = `<button type="button" onclick="alert('🔒 Step 1 Locked: Complete ${targetCommon - commonDone} more Common Task(s) (${commonDone}/${targetCommon}) first!')" style="padding:0.45rem 0.85rem;border-radius:10px;border:1px solid rgba(245,158,11,0.5);background:rgba(245,158,11,0.16);color:#fde047;font-size:0.74rem;font-weight:900;cursor:pointer;white-space:nowrap;">🔒 ${commonDone}/${targetCommon} Common</button>`;
-    } else if (!isUnlocked && cat === 'star') {
-      const starProg = getStarUnlockProgress();
-      const gReq = getStarRequiredGoogleCount(task);
-      const ready = starProg.availableGoogleCredits >= gReq;
-      if (ready) {
-        actionHtml = `<button type="button" onclick="TapEngine.unlockSingleTask('${escapeHtml(task.id)}')" style="padding:0.45rem 0.85rem;border-radius:10px;border:1px solid rgba(192,132,252,0.8);background:linear-gradient(135deg,#9333ea 0%,#6d28d9 100%);color:#fff;font-size:0.76rem;font-weight:900;cursor:pointer;white-space:nowrap;">🔓 Unlock (📝 ${gReq})</button>`;
-      } else {
-        const missing = gReq - starProg.availableGoogleCredits;
-        actionHtml = `<button type="button" onclick="if(confirm('🔒 Complete ${missing} more Google Form Task(s) to unlock this Star Task! (${starProg.availableGoogleCredits}/${gReq} ready)\\n\\nOpen Google Form Tasks now?')){ window.location.href='index.html?cat=google'; }" style="padding:0.45rem 0.85rem;border-radius:10px;border:1px solid rgba(168,85,247,0.45);background:rgba(88,28,135,0.45);color:#e9d5ff;font-size:0.74rem;font-weight:900;cursor:pointer;white-space:nowrap;">🔒 ${starProg.availableGoogleCredits}/${gReq} Google</button>`;
-      }
+      actionHtml = `<button type="button" onclick="alert('🔒 Common Tasks Required: Complete ${targetCommon - commonDone} more Common Task(s) (${commonDone}/${targetCommon}) first!')" style="padding:0.45rem 0.85rem;border-radius:10px;border:1px solid rgba(245,158,11,0.5);background:rgba(245,158,11,0.16);color:#fde047;font-size:0.74rem;font-weight:900;cursor:pointer;white-space:nowrap;">🔒 ${commonDone}/${targetCommon} Common</button>`;
     } else if (!isUnlocked) {
-      const prefix = isQuiz ? '🔒 Step 2: ' : '🔒 Buy ';
-      actionHtml = `<button type="button" onclick="TapEngine.unlockSingleTask('${escapeHtml(task.id)}')" style="padding:0.45rem 0.85rem;border-radius:10px;border:1px solid ${theme.border};background:${theme.btnBg};color:#fff;font-size:0.76rem;font-weight:900;cursor:pointer;white-space:nowrap;">${prefix}${cost.icon} ${cost.amount.toLocaleString()}</button>`;
+      actionHtml = `<button type="button" onclick="TapEngine.unlockSingleTask('${escapeHtml(task.id)}')" style="padding:0.45rem 0.85rem;border-radius:10px;border:1px solid ${theme.border};background:${theme.btnBg};color:#fff;font-size:0.76rem;font-weight:900;cursor:pointer;white-space:nowrap;">🔒 Buy ${cost.icon} ${cost.amount.toLocaleString()}</button>`;
     } else if (getPendingPrizesMap()[task.id]) {
       const needsWatch10 = (rew.coins > 0 || rew.stars > 0);
       const prizeBtnLabel = needsWatch10 ? '📺 Watch Ads' : '🎁 Collect';
@@ -1845,20 +1974,64 @@
       }
     }
 
-    // Star Unlock Tracker Banner (Every N Google Form Tasks = 1 Star Task Unlock — VIP Plan Removed)
+    // Star Unlock Tracker Banner (Unlock Star Tasks using Diamonds)
     if (cat === 'star') {
-      const starProg = getStarUnlockProgress();
-      const neededMore = Math.max(0, starProg.globalReq - starProg.availableGoogleCredits);
+      const dmBal = parseInt(localStorage.getItem('task_user_diamonds') || localStorage.getItem('user_diamonds') || '0', 10) || 0;
+      const defDia = Math.max(0, parseInt((cfg.starUnlock && cfg.starUnlock.diamondCostPerTask) ?? 1, 10) || 0);
       bannerHtml += `
-        <div id="starGoogleUnlockBanner" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.65rem 0.85rem;margin-bottom:0.38rem;box-shadow:${theme.glow};">
+        <div id="starDiamondUnlockBanner" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.65rem 0.85rem;margin-bottom:0.38rem;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <div>
-              <div style="font-weight:900;color:#fde047;font-size:0.86rem;">📝 ${starProg.globalReq} Google Form Tasks = 1 ⭐ Star Unlock</div>
-              <div style="font-size:0.72rem;color:#e9d5ff;margin-top:2px;">
-                Google Done: <b>${starProg.googleDone}</b> &bull; Ready Unlocks: <b style="color:#34d399;">${starProg.availableUnlocks}</b> (${starProg.availableGoogleCredits}/${starProg.globalReq} credits)
+              <div style="font-weight:900;color:#fde047;font-size:0.86rem;">💎 Unlock Star Tasks with Diamonds</div>
+              <div style="font-size:0.72rem;color:#e9d5ff;margin-top:2px;">Your Diamonds: <b>${dmBal.toLocaleString()} 💎</b> &bull; Default Unlock Cost: <b>${defDia} 💎</b></div>
+            </div>
+            <button type="button" onclick="window.location.href='index.html?cat=diamond'" style="padding:0.44rem 0.85rem;border-radius:10px;border:1px solid rgba(103,232,249,0.55);background:rgba(14,116,144,0.45);color:#fff;font-weight:900;font-size:0.74rem;cursor:pointer;white-space:nowrap;">💎 Get Diamonds ➜</button>
+          </div>
+        </div>`;
+    }
+
+    // Quiz Task Page Only: Bronze Coin Balance + Diamond → Bronze Converter (never in top header)
+    if (cat === 'quiz') {
+      const bronzeBal = parseInt(localStorage.getItem('task_user_bronze_coins') || localStorage.getItem('user_bronze_coins') || '0', 10) || 0;
+      const diamondBal = parseInt(localStorage.getItem('task_user_diamonds') || localStorage.getItem('user_diamonds') || '0', 10) || 0;
+      const ex = cfg.quizDiamondExchange || { diamondsCost: 1, bronzeCoinsGain: 1, enabled: true };
+      const dCost = Math.max(1, parseInt(ex.diamondsCost ?? 1, 10) || 1);
+      const bGain = Math.max(1, parseInt(ex.bronzeCoinsGain ?? 1, 10) || 1);
+      bannerHtml += `
+        <div id="quizBronzeBalanceBanner" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.65rem 0.85rem;margin-bottom:0.38rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <img src="${ENGINE_BASE_URL}assets/stickers/sticker-bronze-coin.png" alt="Bronze Coin" style="width:32px;height:32px;object-fit:contain;flex-shrink:0;" />
+              <div>
+                <div style="font-weight:900;color:#fed7aa;font-size:0.86rem;">Quiz Bronze Coins: <span id="quizBannerBronzeVal" class="bronze-coin-value">${bronzeBal.toLocaleString()}</span></div>
+                <div style="font-size:0.7rem;color:#a7f3d0;">Use Bronze Coins here to unlock Quiz Tasks • Diamonds: <b>${diamondBal.toLocaleString()} 💎</b></div>
               </div>
             </div>
-            ${starProg.availableUnlocks <= 0 ? `<button type="button" id="btnGoGoogleFormFromStar" onclick="window.location.href='index.html?cat=google'" style="padding:0.46rem 0.88rem;border-radius:10px;border:1px solid #a5b4fc;background:linear-gradient(135deg,#6366f1,#4f46e5);color:#fff;font-weight:900;font-size:0.74rem;cursor:pointer;white-space:nowrap;">📝 Need ${neededMore} More ➜</button>` : `<span style="padding:0.38rem 0.78rem;border-radius:999px;background:rgba(16,185,129,0.22);border:1px solid #34d399;color:#34d399;font-size:0.72rem;font-weight:900;">🔓 ${starProg.availableUnlocks} Ready!</span>`}
+            ${ex.enabled !== false ? `<button type="button" id="btnConvertDiamondToBronze" onclick="TapEngine.convertDiamondsToBronzeCoins()" style="padding:0.44rem 0.82rem;border-radius:10px;border:1px solid rgba(251,146,60,0.65);background:rgba(154,52,18,0.55);color:#ffedd5;font-weight:900;font-size:0.74rem;cursor:pointer;white-space:nowrap;">💎 ${dCost} → +${bGain} Bronze Coin</button>` : ''}
+          </div>
+        </div>`;
+    }
+
+    // Story (Audio), Video & Ultra Pro Pages Only: 3+3 → 5 Silver Coins Tracker & Silver Balance
+    if (cat === 'story' || cat === 'video' || cat === 'ultra_pro') {
+      const svProg = getStoryVideoProgress();
+      const silverBal = parseInt(localStorage.getItem('task_user_silver_coins') || localStorage.getItem('user_silver_coins') || '0', 10) || 0;
+      bannerHtml += `
+        <div id="storyVideoSilverBanner" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.65rem 0.85rem;margin-bottom:0.38rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <img src="${ENGINE_BASE_URL}assets/stickers/sticker-silver-coin.png" alt="Silver Coin" style="width:32px;height:32px;object-fit:contain;flex-shrink:0;" />
+              <div>
+                <div style="font-weight:900;color:#e2e8f0;font-size:0.85rem;">Silver Coins: <span id="storyBannerSilverVal" class="silver-coin-value">${silverBal.toLocaleString()}</span> &bull; +${svProg.silverPerSet} on 3+3 Done</div>
+                <div style="font-size:0.72rem;color:#cbd5e1;margin-top:2px;">
+                  🎧 Story (Audio): <b>${svProg.currentSetStory}/${svProg.reqStory}</b> &bull; 🎬 Video: <b>${svProg.currentSetVideo}/${svProg.reqVideo}</b>
+                  ${cat === 'ultra_pro' ? ' &bull; <span style="color:#fde047;">+1 Wallet Credit / Task</span>' : ''}
+                </div>
+              </div>
+            </div>
+            ${cat === 'ultra_pro'
+              ? `<button type="button" onclick="window.location.href='index.html?cat=story'" style="padding:0.42rem 0.8rem;border-radius:10px;border:1px solid rgba(192,132,252,0.55);background:rgba(79,70,229,0.5);color:#fff;font-weight:800;font-size:0.72rem;cursor:pointer;">🎧 Earn Silver ➜</button>`
+              : `<button type="button" onclick="window.location.href='index.html?cat=${cat === 'story' ? 'video' : 'story'}'" style="padding:0.42rem 0.8rem;border-radius:10px;border:1px solid rgba(226,232,240,0.45);background:rgba(30,41,59,0.7);color:#fff;font-weight:800;font-size:0.72rem;cursor:pointer;">${cat === 'story' ? '🎬 Go Video' : '🎧 Go Story'}</button>`}
           </div>
         </div>`;
     }
@@ -1894,8 +2067,8 @@
   }
 
   async function promptBuyVipPlan() {
-    alert('VIP Plan has been removed! Complete 2 Google Form Tasks to unlock 1 Star Task.');
-    return { ok: false, error: 'VIP Plan removed.' };
+    alert('Unlock Star Tasks directly with Diamonds!');
+    return { ok: false, error: 'Use Diamonds to unlock Star Tasks.' };
   }
 
   function refreshAllTaskViews() {
@@ -1953,10 +2126,10 @@
     getTaskTimingStatus,
     getCommonCompletedCount,
     getQuizTargetCommonCount,
-    getGoogleCompletedIds,
-    getGoogleCompletedCount,
-    getStarRequiredGoogleCount,
-    getStarUnlockProgress,
+    getStoryCompletedIds,
+    getVideoCompletedIds,
+    getStoryVideoProgress,
+    convertDiamondsToBronzeCoins,
     buildProGroupBundle,
     buildProGroupBundles,
     unlockProGroup,

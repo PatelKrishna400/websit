@@ -35,8 +35,7 @@
     pro: 'assets/hub/bg-pro.webm',
     ultra: 'assets/hub/bg-ultra.webm',
     quiz: 'assets/hub/bg-quiz.webm',
-    diamond: 'assets/hub/bg-diamond.webm',
-    google: 'assets/hub/bg-google.webm',
+    diamond: 'assets/hub/bg-diamond.webm'
   };
 
   function ensureStyles() {
@@ -340,7 +339,9 @@
       ['hub-card-ultra', 'ultra'],
       ['hub-card-quiz', 'quiz'],
       ['hub-card-diamond', 'diamond'],
-      ['hub-card-google', 'google'],
+      ['hub-card-story', 'story'],
+      ['hub-card-video', 'video'],
+      ['hub-card-ultrapro', 'ultra_pro'],
       ['banner-common', 'common'],
       ['banner-coin', 'coin'],
       ['banner-star', 'star'],
@@ -348,7 +349,9 @@
       ['banner-ultra', 'ultra'],
       ['banner-quiz', 'quiz'],
       ['banner-diamond', 'diamond'],
-      ['banner-google', 'google'],
+      ['banner-story', 'story'],
+      ['banner-video', 'video'],
+      ['banner-ultra_pro', 'ultra_pro'],
     ];
     for (let i = 0; i < map.length; i++) {
       if (el.classList.contains(map[i][0])) return map[i][1];
@@ -394,16 +397,20 @@
 
   function triggerLiquidGlassAnimation(ctrl, e) {
     if (!ctrl || typeof ctrl.closest !== 'function') return;
-    const targetBox = ctrl.matches('.below-menu-item, .admin-menu-item')
+    const isMenuNav = ctrl.matches('.below-menu-item, .admin-menu-item');
+    const targetBox = isMenuNav
       ? (ctrl.querySelector('.center-home-icon-wrap, .menu-icon-wrap') || ctrl)
       : ctrl;
     if (!targetBox) return;
     targetBox.classList.remove('lg-anim-press');
-    void targetBox.offsetWidth;
-    targetBox.classList.add('lg-anim-press');
-    setTimeout(() => targetBox.classList.remove('lg-anim-press'), 420);
+    requestAnimationFrame(() => {
+      targetBox.classList.add('lg-anim-press');
+    });
+    setTimeout(() => targetBox.classList.remove('lg-anim-press'), 380);
 
-    // Subtle pure-CSS liquid ripple inside buttons, tabs, and orb housings (no video)
+    // Skip synchronous layout ripple on direct page-switching menu links so navigation stays instant
+    if (isMenuNav && ctrl.tagName === 'A') return;
+
     const hostStyle = window.getComputedStyle(targetBox);
     if (hostStyle.position === 'static') return;
     const rect = targetBox.getBoundingClientRect();
@@ -420,7 +427,7 @@
     wave.style.left = `${relX - size / 2}px`;
     wave.style.top = `${relY - size / 2}px`;
     targetBox.appendChild(wave);
-    setTimeout(() => wave.remove(), 560);
+    setTimeout(() => wave.remove(), 500);
   }
 
   function handleInteractiveTap(target, e) {
@@ -439,18 +446,20 @@
       return;
     }
 
-    // 1. Home / Admin Task Hub Cards & Tasks Category Banner
-    const hubCard = target.closest('.task-hub-card, .cat-visual-banner');
-    if (hubCard) {
-      const cat = resolveHubCategoryFromEl(hubCard);
+    // 1. Tasks Category Banner (skip background video allocation when clicking Home hub cards that navigate away)
+    const hubBanner = target.closest('.cat-visual-banner');
+    if (hubBanner) {
+      const cat = resolveHubCategoryFromEl(hubBanner);
       const rel = CATEGORY_VIDEO_MAP[cat];
       if (rel) {
-        const isTaskBanner = hubCard.classList.contains('cat-visual-banner');
-        playInBackgroundHost(hubCard, assetUrl(rel), {
-          objectPosition: isTaskBanner ? 'right center' : 'center center'
+        playInBackgroundHost(hubBanner, assetUrl(rel), {
+          objectPosition: 'right center'
         });
         return;
       }
+    }
+    if (target.closest('.task-hub-card[onclick]')) {
+      return;
     }
 
     // 2. Shop Free Cards
@@ -596,6 +605,59 @@
     if (Date.now() - _lastTouchTs < 250) return;
     handleInteractiveTap(e.target, e);
   }, { passive: true, capture: true });
+
+  // Register Service Worker & prefetch/prerender sibling pages immediately for near-instant switching & reloads
+  (function scheduleSiblingRoutePrefetch() {
+    if (typeof navigator !== 'undefined' && navigator.serviceWorker && typeof navigator.serviceWorker.register === 'function') {
+      try {
+        const swUrl = BASE_URL ? new URL('../sw.js', BASE_URL).href : '../../../sw.js';
+        if (window.location && /^https?:/.test(window.location.protocol)) {
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    let _prefetched = false;
+    const runPrefetch = () => {
+      if (_prefetched) return;
+      _prefetched = true;
+      try {
+        if (navigator.connection && navigator.connection.saveData) return;
+        const head = document.head || document.documentElement;
+        if (!head) return;
+        const urls = [];
+        document.querySelectorAll('.below-menu-bar a[href]').forEach((a) => {
+          const href = a.getAttribute('href');
+          if (!href || href.startsWith('#') || href.startsWith('http')) return;
+          try {
+            const resolved = new URL(href, window.location.href).href;
+            if (resolved && resolved !== window.location.href && !urls.includes(resolved)) urls.push(resolved);
+          } catch (e) {}
+        });
+        urls.forEach((resolved) => {
+          const link = document.createElement('link');
+          link.rel = 'prefetch';
+          link.as = 'document';
+          link.href = resolved;
+          head.appendChild(link);
+        });
+        if (urls.length && 'HTMLScriptElement' in window && HTMLScriptElement.supports && HTMLScriptElement.supports('speculationrules')) {
+          const spec = document.createElement('script');
+          spec.type = 'speculationrules';
+          spec.textContent = JSON.stringify({
+            prefetch: [{ source: 'list', urls, eagerness: 'eager' }],
+            prerender: [{ where: { selector_matches: '.below-menu-bar a[href]' }, eagerness: 'moderate' }]
+          });
+          head.appendChild(spec);
+        }
+      } catch (e) {}
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', runPrefetch, { once: true });
+    } else {
+      runPrefetch();
+    }
+  })();
 
   window.TapVideoFx = {
     playInBackgroundHost,

@@ -2793,7 +2793,7 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
 .task-category-hub {
   display: flex !important;
   flex-direction: column !important;
-  gap: 0.32rem !important;
+  gap: 0.24rem !important;
   margin-bottom: 0 !important;
   width: 100% !important;
   box-sizing: border-box !important;
@@ -2803,9 +2803,9 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  padding: 0.58rem 0.92rem !important;
-  min-height: 62px !important;
-  border-radius: 15px !important;
+  padding: 0.42rem 0.85rem !important;
+  min-height: 50px !important;
+  border-radius: 14px !important;
   cursor: pointer !important;
   transition: transform 0.18s ease, filter 0.18s ease !important;
   position: relative !important;
@@ -2933,7 +2933,9 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
 .task-category-hub .task-hub-card .ultra-glow,
 .task-category-hub .task-hub-card .quiz-glow,
 .task-category-hub .task-hub-card .diamond-glow,
-.task-category-hub .task-hub-card .google-glow {
+.task-category-hub .task-hub-card .story-glow,
+.task-category-hub .task-hub-card .video-glow,
+.task-category-hub .task-hub-card .ultrapro-glow {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
@@ -3494,44 +3496,40 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
   box-shadow: 0 0 12px rgba(255, 255, 255, 0.35) !important;
 }
 
-/* 8. Google Form Tasks (Pink Diamonds Background) */
-.task-category-hub .task-hub-card.hub-card-google {
-  background-image: linear-gradient(90deg, rgba(22, 16, 56, 0.90) 0%, rgba(74, 29, 110, 0.40) 45%, rgba(157, 23, 77, 0.12) 100%), url('../../assets/hub/bg-google.png') !important;
-  background-size: cover !important;
-  background-position: center center !important;
-  border: 1.5px solid #f472b6 !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 20px rgba(244, 114, 182, 0.42) !important;
+/* 8. Story Tasks (Audio - Indigo) */
+.task-category-hub .task-hub-card.hub-card-story {
+  background-image: linear-gradient(90deg, rgba(10, 12, 38, 0.90) 0%, rgba(30, 27, 75, 0.52) 50%, rgba(56, 189, 248, 0.14) 100%), url('../../assets/hub/bg-story.png') !important;
+  border: 1.5px solid #818cf8 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5) !important;
 }
-.task-category-hub .task-hub-card.hub-card-google:hover {
-  border-color: #fbcfe8 !important;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), 0 0 26px rgba(244, 114, 182, 0.6) !important;
+.task-category-hub .task-hub-card.hub-card-story .story-arrow {
+  background: rgba(49, 46, 129, 0.85) !important;
+  color: #e0e7ff !important;
+  border: 1.5px solid #818cf8 !important;
 }
-.task-category-hub .task-hub-card.hub-card-google .google-glow {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
+
+/* 9. Video Tasks (Crimson / Rose) */
+.task-category-hub .task-hub-card.hub-card-video {
+  background-image: linear-gradient(90deg, rgba(24, 5, 15, 0.90) 0%, rgba(136, 19, 55, 0.52) 50%, rgba(244, 63, 94, 0.14) 100%), url('../../assets/hub/bg-video.png') !important;
+  border: 1.5px solid #fb7185 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5) !important;
 }
-.task-category-hub .task-hub-card.hub-card-google .google-badge {
-  background: rgba(244, 114, 182, 0.22) !important;
-  color: #fbcfe8 !important;
-  border: 1px solid rgba(244, 114, 182, 0.55) !important;
+.task-category-hub .task-hub-card.hub-card-video .video-arrow {
+  background: rgba(136, 19, 55, 0.85) !important;
+  color: #fecdd3 !important;
+  border: 1.5px solid #fb7185 !important;
 }
-.task-category-hub .task-hub-card.hub-card-google .hub-card-google-pill {
-  background: rgba(244, 114, 182, 0.2) !important;
-  border: 1.5px solid rgba(251, 207, 232, 0.55) !important;
-  color: #fbcfe8 !important;
-  box-shadow: 0 0 10px rgba(244, 114, 182, 0.3) !important;
-  font-size: 0.68rem;
-  font-weight: 800;
-  padding: 2px 7px;
-  border-radius: 999px;
+
+/* 10. Ultra Pro Tasks (Emerald Cash Flow) */
+.task-category-hub .task-hub-card.hub-card-ultrapro {
+  background-image: linear-gradient(90deg, rgba(4, 18, 27, 0.90) 0%, rgba(6, 78, 59, 0.52) 50%, rgba(52, 211, 153, 0.16) 100%), url('../../assets/hub/bg-ultrapro.png') !important;
+  border: 1.5px solid #34d399 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5) !important;
 }
-.task-category-hub .task-hub-card.hub-card-google .google-arrow {
-  background: rgba(80, 7, 36, 0.80) !important;
-  backdrop-filter: blur(6px);
-  color: #fbcfe8 !important;
-  border: 1.5px solid #f472b6 !important;
-  box-shadow: 0 0 12px rgba(244, 114, 182, 0.42) !important;
+.task-category-hub .task-hub-card.hub-card-ultrapro .ultrapro-arrow {
+  background: rgba(6, 78, 59, 0.88) !important;
+  color: #a7f3d0 !important;
+  border: 1.5px solid #34d399 !important;
 }
 .page-content {
   gap: 0.35rem;

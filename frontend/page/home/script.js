@@ -33,7 +33,7 @@
   function updateHomeHubCounters() {
     if (!window.TapEngine) return;
     const tasks = window.TapEngine.getStoredTasks();
-    const counts = { common: 0, simple: 0, star: 0, pro: 0, ultra: 0, quiz: 0, diamond: 0, google: 0 };
+    const counts = { common: 0, simple: 0, star: 0, pro: 0, ultra: 0, quiz: 0, diamond: 0, story: 0, video: 0, ultra_pro: 0 };
     tasks.forEach(t => {
       const k = window.TapEngine.normalizeCategory(t.category, t);
       if (counts[k] !== undefined) counts[k]++;
@@ -50,7 +50,9 @@
     setTxt('ultraTasksCount', counts.ultra);
     setTxt('quizTasksCount', counts.quiz);
     setTxt('diamondTasksCount', counts.diamond);
-    setTxt('googleTasksCount', counts.google);
+    setTxt('storyTasksCount', counts.story);
+    setTxt('videoTasksCount', counts.video);
+    setTxt('ultraProTasksCount', counts.ultra_pro);
 
     const proBadgeEl = document.getElementById('hubProTimerBadge');
     if (proBadgeEl) {

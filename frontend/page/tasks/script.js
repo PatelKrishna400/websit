@@ -18,7 +18,9 @@
     ultra: { title: 'Ultra Tasks', icon: '⚡' },
     quiz: { title: 'Quiz Tasks', icon: '🧠' },
     diamond: { title: 'Diamond Tasks', icon: '💎' },
-    google: { title: 'Google Form Tasks', icon: '📝' }
+    story: { title: 'Story Tasks (Audio)', icon: '🎧' },
+    video: { title: 'Video Tasks', icon: '🎬' },
+    ultra_pro: { title: 'Ultra Pro Tasks', icon: '👑' }
   };
 
   function resolveInitialCategory() {
@@ -27,8 +29,10 @@
     if (window.TapEngine) return window.TapEngine.normalizeCategory(raw);
     if (raw === 'coin') return 'simple';
     if (raw === 'premium') return 'star';
-    if (['google_form', 'google-form', 'googleform', 'form'].includes(raw)) return 'google';
-    if (['common', 'simple', 'star', 'pro', 'ultra', 'quiz', 'diamond', 'google'].includes(raw)) return raw;
+    if (['story', 'audio', 'story_task', 'audio_task'].includes(raw)) return 'story';
+    if (['video', 'video_task'].includes(raw)) return 'video';
+    if (['ultra_pro', 'ultrapro', 'ultra-pro'].includes(raw)) return 'ultra_pro';
+    if (['common', 'simple', 'star', 'pro', 'ultra', 'quiz', 'diamond', 'story', 'video', 'ultra_pro'].includes(raw)) return raw;
     return 'common';
   }
 
@@ -83,7 +87,7 @@
     const k = window.TapEngine ? window.TapEngine.normalizeCategory(catKey) : catKey;
     const shell = document.querySelector('.mobile-container');
     if (shell) {
-      ['common', 'simple', 'star', 'pro', 'ultra', 'quiz', 'diamond', 'google'].forEach(c => shell.classList.remove(`theme-${c}`));
+      ['common', 'simple', 'star', 'pro', 'ultra', 'quiz', 'diamond', 'story', 'video', 'ultra_pro'].forEach(c => shell.classList.remove(`theme-${c}`));
       shell.classList.add(`theme-${k}`);
     }
   }
@@ -104,19 +108,27 @@
         ultra: 'banner-ultra',
         quiz: 'banner-quiz',
         diamond: 'banner-diamond',
-        google: 'banner-google'
+        story: 'banner-story',
+        video: 'banner-video',
+        ultra_pro: 'banner-ultra_pro'
       };
       const bCls = bannerClassMap[cat] || 'banner-common';
       const tix = parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || '0', 10) || 0;
       const coinsVal = parseInt(localStorage.getItem('task_game_coins') || localStorage.getItem('user_coins') || '0', 10) || 0;
       const dm = parseInt(localStorage.getItem('task_user_diamonds') || localStorage.getItem('user_diamonds') || '0', 10) || 0;
+      const br = parseInt(localStorage.getItem('task_user_bronze_coins') || localStorage.getItem('user_bronze_coins') || '0', 10) || 0;
+      const sv = parseInt(localStorage.getItem('task_user_silver_coins') || localStorage.getItem('user_silver_coins') || '0', 10) || 0;
       let rightPillHtml = '';
       if (cat === 'common' || cat === 'simple') {
         rightPillHtml = `<span class="cat-banner-stat-pill" id="ticketPill" title="Ticket Balance" style="cursor:pointer;" onclick="window.openBalanceManageModal && window.openBalanceManageModal('tickets')"><img src="../../assets/stickers/sticker-ticket.png" alt="Tickets" class="ui-3d-sticker-sm" style="width:16px;height:16px;object-fit:contain;display:block;" /><span id="hudTickets">${tix.toLocaleString()}</span></span>`;
-      } else if (cat === 'star') {
-        rightPillHtml = `<span class="cat-banner-stat-pill" id="starBannerCoinPill" title="Coin Balance" style="cursor:pointer;" onclick="window.openBalanceManageModal && window.openBalanceManageModal('coins')"><img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-sm" style="width:16px;height:16px;object-fit:contain;display:block;" /><span id="catBannerCoinVal">${coinsVal.toLocaleString()}</span></span>`;
-      } else if (cat === 'diamond' || cat === 'google' || cat === 'quiz') {
+      } else if (cat === 'star' || cat === 'diamond') {
         rightPillHtml = `<span class="cat-banner-stat-pill" id="diamondPill" title="Diamond Balance" style="cursor:pointer;" onclick="window.openBalanceManageModal && window.openBalanceManageModal('diamonds')"><img src="../../assets/stickers/sticker-diamond.png" alt="Diamonds" class="ui-3d-sticker-sm" style="width:16px;height:16px;object-fit:contain;display:block;" /><span id="hudDiamonds">${dm.toLocaleString()}</span></span>`;
+      } else if (cat === 'quiz') {
+        rightPillHtml = `<span class="cat-banner-stat-pill" id="bronzePill" title="Bronze Coins (Quiz Page Only)"><img src="../../assets/stickers/sticker-bronze-coin.png" alt="Bronze Coins" class="ui-3d-sticker-sm" style="width:16px;height:16px;object-fit:contain;display:block;" /><span id="catBannerBronzeVal">${br.toLocaleString()}</span></span>`;
+      } else if (cat === 'story' || cat === 'video' || cat === 'ultra_pro') {
+        rightPillHtml = `<span class="cat-banner-stat-pill" id="silverPill" title="Silver Coins (Story/Video/Ultra Pro)"><img src="../../assets/stickers/sticker-silver-coin.png" alt="Silver Coins" class="ui-3d-sticker-sm" style="width:16px;height:16px;object-fit:contain;display:block;" /><span id="catBannerSilverVal">${sv.toLocaleString()}</span></span>`;
+      } else if (cat === 'pro') {
+        rightPillHtml = `<span class="cat-banner-stat-pill" id="proBannerCoinPill" title="Coin Balance" style="cursor:pointer;" onclick="window.openBalanceManageModal && window.openBalanceManageModal('coins')"><img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-sm" style="width:16px;height:16px;object-fit:contain;display:block;" /><span id="catBannerCoinVal">${coinsVal.toLocaleString()}</span></span>`;
       } else {
         const limitInfo = window.TapEngine.getCategoryLimitInfo ? window.TapEngine.getCategoryLimitInfo(cat) : { completedToday: 0, limit: 10 };
         const maxLim = limitInfo.limit !== undefined ? limitInfo.limit : (limitInfo.dailyLimit !== undefined ? limitInfo.dailyLimit : 10);
@@ -131,7 +143,9 @@
         ultra: '../../assets/stickers/sticker-bolt.png',
         quiz: '../../assets/stickers/sticker-brain.png',
         diamond: '../../assets/stickers/sticker-diamond.png',
-        google: '../../assets/stickers/sticker-google.png'
+        story: '../../assets/stickers/sticker-story.png',
+        video: '../../assets/stickers/sticker-video.png',
+        ultra_pro: '../../assets/stickers/sticker-ultrapro.png'
       };
       const bannerLogoSrc = iconMap[cat] || '../../assets/stickers/sticker-ticket.png';
 
