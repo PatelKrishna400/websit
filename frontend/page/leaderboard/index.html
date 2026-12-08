@@ -2889,6 +2889,7 @@
     function loadMorePassTiers() {
       visibleMaxTier = MAX_TIERS;
       renderTiers();
+      if (typeof flushPassTiers === 'function') flushPassTiers();
     }
     window.loadMorePassTiers = loadMorePassTiers;
 
@@ -4312,100 +4313,283 @@
       return `<img src="${src}" alt="${alt}" width="64" height="64" loading="${loadMode}" decoding="async" class="${vt.sizeClass} object-contain pointer-events-none select-none" style="background: transparent; border: none; border-radius: 0;" />`;
     }
 
+    const PASS_CURRENCY_STICKER_MAP = {
+      coins: '../../assets/stickers/sticker-coin.png',
+      stars: '../../assets/stickers/sticker-star.png',
+      tickets: '../../assets/stickers/sticker-ticket.png',
+      diamonds: '../../assets/stickers/sticker-diamond.png'
+    };
+
+    function buildPassTrackCardHtml(track, tier, rewardData, valMeta, isClaimed, isReached, isPassActive) {
+      const isFree = track === 'free';
+      const rType = (rewardData && rewardData.type) || 'coins';
+      const amt = (rewardData.coins || rewardData.stars || rewardData.tickets || rewardData.diamonds || 0).toLocaleString();
+      const unitIcon = PASS_CURRENCY_STICKER_MAP[rType] || PASS_CURRENCY_STICKER_MAP.coins;
+      const cardIdAttr = isFree ? '' : `id="pass-card-${tier}" `;
+      const trackCls = isFree ? 'card-free' : `card-pass${(isReached && isPassActive && !isClaimed) ? ' card-claimable' : ''}`;
+      const rewardBottomPill = isClaimed
+        ? `<div class="pass-reward-pill inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 max-w-full font-display text-[13px] sm:text-sm text-white text-outline-xs leading-none">
+             +${amt} <img src="${unitIcon}" alt="${rType}" width="16" height="16" class="w-4 h-4 object-contain flex-shrink-0 pointer-events-none select-none" style="background:transparent;border:none;" decoding="async" />
+           </div>`
+        : `<div class="pass-reward-pill pass-reward-hidden-pill inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full bg-white/15 border border-white/25 max-w-full font-display text-[11px] text-white/90 text-outline-xs leading-none">
+             ${isReached && (isFree || isPassActive) ? '🎁 Tap Claim' : '🎁 Gift'}
+           </div>`;
+      const cardTitle = isClaimed
+        ? `Tier ${tier} ${isFree ? 'Free' : 'Pass'}: ${rewardData.title}`
+        : `Tier ${tier} ${isFree ? 'Free' : 'Pass'} Gift (Claim to reveal reward)`;
+      return `
+          <div ${cardIdAttr}onclick="handleCardClick(${tier}, '${track}')" class="reward-card ${trackCls} ${valMeta.cardClass} min-h-[96px] sm:min-h-[104px] p-1.5 flex flex-col items-center justify-center gap-1.5 relative" title="${cardTitle}">
+            <div class="flex-1 flex items-center justify-center">
+              ${getPassRewardSvg(track, rewardData, tier, isClaimed)}
+            </div>
+            ${rewardBottomPill}
+          </div>`;
+    }
+
+    function buildPassTierRowHtml(t, currentLvl, passActivated, claimedMap) {
+      const data = getTierReward(t);
+      const reached = t <= currentLvl;
+      const isCurrent = t === currentLvl;
+
+      const freeClaimed = !!claimedMap[t + "_free"];
+      const passClaimed = !!claimedMap[t + "_pass"];
+
+      const rewardType = (data.pass && data.pass.type) || 'coins';
+      const isCentury = (t % 100 === 0);
+      const isMilestone = (t % 10 === 0);
+      const badgeLogoSrc = isCentury
+        ? '../../assets/stickers/sticker-crown.png'
+        : (isMilestone
+            ? '../../assets/stickers/sticker-star.png'
+            : (PASS_CURRENCY_STICKER_MAP[rewardType] || PASS_CURRENCY_STICKER_MAP.coins));
+      const badgeLogoLoad = t <= 14 ? 'eager' : 'lazy';
+      const badgeLogoHtml = `<img src="${badgeLogoSrc}" alt="" width="11" height="11" loading="${badgeLogoLoad}" class="w-[11px] h-[11px] object-contain pointer-events-none select-none flex-shrink-0" style="background:transparent;border:none;" decoding="async" />`;
+
+      const badgeBg = reached
+        ? "bg-white/20 border-white/50 shadow-md"
+        : "bg-[#0d1838] border-white/25";
+
+      const freeVal = getRewardValueTier('free', data.free, t);
+      const passVal = getRewardValueTier('pass', data.pass, t);
+
+      return `
+        <div class="tier-row grid grid-cols-[1fr_auto_1fr] items-center gap-2${isCurrent ? ' current' : ''}" id="tier-row-${t}" data-tier="${t}" data-reached="${reached}">
+          ${buildPassTrackCardHtml('free', t, data.free, freeVal, freeClaimed, reached, passActivated)}
+
+          <div class="tier-badge relative z-20 w-11 h-10 ${badgeBg} border rounded-xl flex flex-col items-center justify-center leading-none" id="badge-${t}" title="Level ${t} • ${rewardType.toUpperCase()}">
+            ${badgeLogoHtml}
+            <span class="font-display text-[13px] text-white text-outline-xs leading-none mt-0.5">${t}</span>
+          </div>
+
+          ${buildPassTrackCardHtml('pass', t, data.pass, passVal, passClaimed, reached, passActivated)}
+        </div>`;
+    }
+
+    const PASS_SYNC_BASE_TIERS = 25;
+    const PASS_ACTIVE_WINDOW_RADIUS = 8;
+    const PASS_RAF_BATCH_SIZE = 50;
     let _lastTiersRenderKey = "";
+    let _tiersRafId = 0;
+    let _tiersRenderGen = 0;
+    let _tiersPendingState = null;
+
+    function cancelPendingPassTiers() {
+      if (_tiersRafId && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(_tiersRafId);
+      }
+      _tiersRafId = 0;
+      _tiersPendingState = null;
+    }
+
+    function insertPassHtmlBeforeAnchor(container, anchor, html) {
+      if (anchor && anchor.parentNode === container) {
+        const scrollYBefore = (typeof window !== 'undefined' && (window.scrollY || window.pageYOffset)) || 0;
+        const anchorTopBefore = (scrollYBefore > 0 && typeof anchor.getBoundingClientRect === 'function')
+          ? anchor.getBoundingClientRect().top
+          : 0;
+        if (typeof anchor.insertAdjacentHTML === 'function') {
+          anchor.insertAdjacentHTML('beforebegin', html);
+        } else if (typeof document.createElement === 'function') {
+          const tpl = document.createElement('template');
+          tpl.innerHTML = html;
+          container.insertBefore(tpl.content || tpl, anchor);
+        }
+        if (scrollYBefore > 0 && anchorTopBefore < ((typeof window !== 'undefined' && window.innerHeight) || 900) && typeof anchor.getBoundingClientRect === 'function' && typeof window.scrollBy === 'function') {
+          const dy = anchor.getBoundingClientRect().top - anchorTopBefore;
+          if (Math.abs(dy) > 1) window.scrollBy(0, dy);
+        }
+        return;
+      }
+      if (typeof container.insertAdjacentHTML === 'function') {
+        container.insertAdjacentHTML('beforeend', html);
+      } else {
+        container.innerHTML += html;
+      }
+    }
+
+    function drainPendingPassTiersBatch(pending, limit) {
+      const container = pending && pending.container;
+      if (!container) return true;
+      let remaining = limit;
+      let gapInserted = false;
+
+      if (pending.gapCursor <= pending.gapEnd && remaining > 0) {
+        const end = Math.min(pending.gapEnd, pending.gapCursor + remaining - 1);
+        const parts = new Array(end - pending.gapCursor + 1);
+        for (let t = pending.gapCursor, idx = 0; t <= end; t++, idx++) {
+          parts[idx] = buildPassTierRowHtml(t, pending.currentLvl, pending.passActivated, pending.claimedMap);
+        }
+        const anchor = pending.gapAnchorId ? document.getElementById(pending.gapAnchorId) : null;
+        insertPassHtmlBeforeAnchor(container, anchor, parts.join(''));
+        remaining -= (end - pending.gapCursor + 1);
+        pending.gapCursor = end + 1;
+        gapInserted = true;
+      }
+
+      if (pending.tailCursor <= pending.tailEnd && remaining > 0) {
+        const end = Math.min(pending.tailEnd, pending.tailCursor + remaining - 1);
+        const parts = new Array(end - pending.tailCursor + 1);
+        for (let t = pending.tailCursor, idx = 0; t <= end; t++, idx++) {
+          parts[idx] = buildPassTierRowHtml(t, pending.currentLvl, pending.passActivated, pending.claimedMap);
+        }
+        const html = parts.join('');
+        if (typeof container.insertAdjacentHTML === 'function') {
+          container.insertAdjacentHTML('beforeend', html);
+        } else {
+          container.innerHTML += html;
+        }
+        pending.tailCursor = end + 1;
+      }
+
+      const done = pending.gapCursor > pending.gapEnd && pending.tailCursor > pending.tailEnd;
+      if (gapInserted && !done) {
+        scheduleAlignRail();
+      }
+      return done;
+    }
+
+    function schedulePassTiersBatch() {
+      if (!_tiersPendingState || typeof requestAnimationFrame !== 'function') return;
+      const gen = _tiersRenderGen;
+      _tiersRafId = requestAnimationFrame(() => {
+        _tiersRafId = 0;
+        if (!_tiersPendingState || _tiersPendingState.gen !== gen) return;
+        const done = drainPendingPassTiersBatch(_tiersPendingState, PASS_RAF_BATCH_SIZE);
+        if (done) {
+          _tiersPendingState = null;
+          scheduleAlignRail();
+        } else {
+          schedulePassTiersBatch();
+        }
+      });
+    }
+
+    /** Immediately flush all deferred Pass tier rows into the DOM. */
+    function flushPassTiers() {
+      const container = document.getElementById("tiersContainer");
+      if (!container) return 0;
+      if (_tiersRafId && typeof cancelAnimationFrame === 'function') {
+        cancelAnimationFrame(_tiersRafId);
+        _tiersRafId = 0;
+      }
+      if (!_tiersPendingState && (!container.children || container.children.length < MAX_TIERS)) {
+        renderTiers(true);
+        if (_tiersRafId && typeof cancelAnimationFrame === 'function') {
+          cancelAnimationFrame(_tiersRafId);
+          _tiersRafId = 0;
+        }
+      }
+      const pending = _tiersPendingState;
+      if (pending && pending.container === container && pending.gen === _tiersRenderGen) {
+        drainPendingPassTiersBatch(pending, MAX_TIERS);
+        _tiersPendingState = null;
+        alignRail();
+      }
+      return container.children ? container.children.length : MAX_TIERS;
+    }
+    window.flushPassTiers = flushPassTiers;
+
     function renderTiers(forceRender) {
       const container = document.getElementById("tiersContainer");
       if (!container) return;
 
-      const currentLvl = state.currentLevel;
+      const currentLvl = Math.max(0, Math.min(MAX_TIERS, parseInt(state.currentLevel || 0, 10) || 0));
+      const passActivated = !!state.passActivated;
+      const claimedMap = { ...(state.claimed || {}) };
       const renderKey = JSON.stringify({
         lvl: currentLvl,
-        act: !!state.passActivated,
+        act: passActivated,
         sid: state.seasonId,
-        c: state.claimed || {}
+        c: claimedMap
       });
-      if (!forceRender && renderKey === _lastTiersRenderKey && container.children && container.children.length === MAX_TIERS) {
+      if (!forceRender && renderKey === _lastTiersRenderKey && container.children && container.children.length > 0 && (_tiersPendingState !== null || container.children.length === MAX_TIERS)) {
         scheduleAlignRail();
         return;
       }
       _lastTiersRenderKey = renderKey;
-
       visibleMaxTier = MAX_TIERS;
-      const renderLimit = MAX_TIERS;
 
-      const CURRENCY_STICKER_MAP = {
-        coins: '../../assets/stickers/sticker-coin.png',
-        stars: '../../assets/stickers/sticker-star.png',
-        tickets: '../../assets/stickers/sticker-ticket.png',
-        diamonds: '../../assets/stickers/sticker-diamond.png'
-      };
-      const buildTrackCard = (track, tier, rewardData, valMeta, isClaimed, isReached, isPassActive) => {
-        const isFree = track === 'free';
-        const rType = (rewardData && rewardData.type) || 'coins';
-        const amt = (rewardData.coins || rewardData.stars || rewardData.tickets || rewardData.diamonds || 0).toLocaleString();
-        const unitIcon = CURRENCY_STICKER_MAP[rType] || CURRENCY_STICKER_MAP.coins;
-        const cardIdAttr = isFree ? '' : `id="pass-card-${tier}" `;
-        const trackCls = isFree ? 'card-free' : `card-pass${(isReached && isPassActive && !isClaimed) ? ' card-claimable' : ''}`;
-        const rewardBottomPill = isClaimed
-          ? `<div class="pass-reward-pill inline-flex items-center justify-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 max-w-full font-display text-[13px] sm:text-sm text-white text-outline-xs leading-none">
-               +${amt} <img src="${unitIcon}" alt="${rType}" width="16" height="16" class="w-4 h-4 object-contain flex-shrink-0 pointer-events-none select-none" style="background:transparent;border:none;" decoding="async" />
-             </div>`
-          : `<div class="pass-reward-pill pass-reward-hidden-pill inline-flex items-center justify-center gap-1 px-2 py-0.5 rounded-full bg-white/15 border border-white/25 max-w-full font-display text-[11px] text-white/90 text-outline-xs leading-none">
-               ${isReached && (isFree || isPassActive) ? '🎁 Tap Claim' : '🎁 Gift'}
-             </div>`;
-        const cardTitle = isClaimed
-          ? `Tier ${tier} ${isFree ? 'Free' : 'Pass'}: ${rewardData.title}`
-          : `Tier ${tier} ${isFree ? 'Free' : 'Pass'} Gift (Claim to reveal reward)`;
-        return `
-            <div ${cardIdAttr}onclick="handleCardClick(${tier}, '${track}')" class="reward-card ${trackCls} ${valMeta.cardClass} min-h-[96px] sm:min-h-[104px] p-1.5 flex flex-col items-center justify-center gap-1.5 relative" title="${cardTitle}">
-              <div class="flex-1 flex items-center justify-center">
-                ${getPassRewardSvg(track, rewardData, tier, isClaimed)}
-              </div>
-              ${rewardBottomPill}
-            </div>`;
-      };
+      cancelPendingPassTiers();
+      _tiersRenderGen += 1;
 
-      const rows = new Array(renderLimit);
-      for (let t = 1; t <= renderLimit; t++) {
-        const data = getTierReward(t);
-        const reached = t <= currentLvl;
-        const isCurrent = t === currentLvl;
-
-        const freeClaimed = !!state.claimed[t + "_free"];
-        const passClaimed = !!state.claimed[t + "_pass"];
-
-        const rewardType = (data.pass && data.pass.type) || 'coins';
-        const isCentury = (t % 100 === 0);
-        const isMilestone = (t % 10 === 0);
-        const badgeLogoSrc = isCentury
-          ? '../../assets/stickers/sticker-crown.png'
-          : (isMilestone
-              ? '../../assets/stickers/sticker-star.png'
-              : (CURRENCY_STICKER_MAP[rewardType] || CURRENCY_STICKER_MAP.coins));
-        const badgeLogoLoad = t <= 14 ? 'eager' : 'lazy';
-        const badgeLogoHtml = `<img src="${badgeLogoSrc}" alt="" width="11" height="11" loading="${badgeLogoLoad}" class="w-[11px] h-[11px] object-contain pointer-events-none select-none flex-shrink-0" style="background:transparent;border:none;" decoding="async" />`;
-
-        const badgeBg = reached
-          ? "bg-white/20 border-white/50 shadow-md"
-          : "bg-[#0d1838] border-white/25";
-
-        const freeVal = getRewardValueTier('free', data.free, t);
-        const passVal = getRewardValueTier('pass', data.pass, t);
-
-        rows[t - 1] = `
-          <div class="tier-row grid grid-cols-[1fr_auto_1fr] items-center gap-2${isCurrent ? ' current' : ''}" id="tier-row-${t}" data-tier="${t}" data-reached="${reached}">
-            ${buildTrackCard('free', t, data.free, freeVal, freeClaimed, reached, state.passActivated)}
-
-            <div class="tier-badge relative z-20 w-11 h-10 ${badgeBg} border rounded-xl flex flex-col items-center justify-center leading-none" id="badge-${t}" title="Level ${t} • ${rewardType.toUpperCase()}">
-              ${badgeLogoHtml}
-              <span class="font-display text-[13px] text-white text-outline-xs leading-none mt-0.5">${t}</span>
-            </div>
-
-            ${buildTrackCard('pass', t, data.pass, passVal, passClaimed, reached, state.passActivated)}
-          </div>`;
+      const canProgressive = typeof requestAnimationFrame === 'function' && typeof container.insertAdjacentHTML === 'function';
+      if (!canProgressive) {
+        const rows = new Array(MAX_TIERS);
+        for (let t = 1; t <= MAX_TIERS; t++) {
+          rows[t - 1] = buildPassTierRowHtml(t, currentLvl, passActivated, claimedMap);
+        }
+        container.innerHTML = rows.join('');
+        scheduleAlignRail();
+        return;
       }
 
-      container.innerHTML = rows.join('');
+      const syncBaseMax = Math.min(MAX_TIERS, PASS_SYNC_BASE_TIERS);
+      let syncPrefixEnd = syncBaseMax;
+      let winStart = 0;
+      let winEnd = 0;
+
+      if (currentLvl > PASS_SYNC_BASE_TIERS) {
+        const rawStart = Math.max(1, currentLvl - PASS_ACTIVE_WINDOW_RADIUS);
+        const rawEnd = Math.min(MAX_TIERS, currentLvl + PASS_ACTIVE_WINDOW_RADIUS);
+        if (rawStart <= syncBaseMax + 1) {
+          syncPrefixEnd = Math.max(syncBaseMax, rawEnd);
+        } else {
+          winStart = rawStart;
+          winEnd = rawEnd;
+        }
+      }
+
+      const syncRows = [];
+      for (let t = 1; t <= syncPrefixEnd; t++) {
+        syncRows.push(buildPassTierRowHtml(t, currentLvl, passActivated, claimedMap));
+      }
+      if (winStart > syncPrefixEnd + 1) {
+        for (let t = winStart; t <= winEnd; t++) {
+          syncRows.push(buildPassTierRowHtml(t, currentLvl, passActivated, claimedMap));
+        }
+      }
+
+      container.innerHTML = syncRows.join('');
+
+      const hasGap = winStart > syncPrefixEnd + 1;
+      const tailStart = (winEnd > syncPrefixEnd ? winEnd : syncPrefixEnd) + 1;
+      const hasTail = tailStart <= MAX_TIERS;
+
+      if (hasGap || hasTail) {
+        _tiersPendingState = {
+          gen: _tiersRenderGen,
+          container,
+          currentLvl,
+          passActivated,
+          claimedMap,
+          gapCursor: hasGap ? (syncPrefixEnd + 1) : 1,
+          gapEnd: hasGap ? (winStart - 1) : 0,
+          gapAnchorId: hasGap ? ('tier-row-' + winStart) : '',
+          tailCursor: tailStart,
+          tailEnd: MAX_TIERS
+        };
+        schedulePassTiersBatch();
+      }
       scheduleAlignRail();
     }
 
@@ -4589,6 +4773,7 @@
         updateHUD();
         updateClaimAllBanner();
         renderTiers(true);
+        if (!document.getElementById("tier-row-" + tier)) flushPassTiers();
         renderHorizontalLevelTrack();
         showToast("🎉 Claimed " + reward.title + "!");
 
@@ -4685,6 +4870,10 @@
       if (tier > visibleMaxTier) {
         visibleMaxTier = Math.min(MAX_TIERS, Math.ceil(tier / 50) * 50);
         renderTiers();
+      }
+      if (!document.getElementById("tier-row-" + tier) ||
+          (_tiersPendingState && _tiersPendingState.gapCursor <= _tiersPendingState.gapEnd && tier > _tiersPendingState.gapEnd)) {
+        flushPassTiers();
       }
       const el = document.getElementById("tier-row-" + tier);
       if (el) {
@@ -4928,6 +5117,8 @@
     window.openMegaGiftTaskLink = openMegaGiftTaskLink;
     window.closePreviewModal = closePreviewModal;
     window.claimMegaPrizeGiftCard = claimMegaPrizeGiftCard;
+    window.renderTiers = renderTiers;
+    window.flushPassTiers = flushPassTiers;
     window.convertEventCreditsToCoins = convertEventCreditsToCoins;
     window.updateConvertCreditsPreview = updateConvertCreditsPreview;
     window.setMaxConvertCredits = setMaxConvertCredits;

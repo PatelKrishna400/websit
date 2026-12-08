@@ -138,6 +138,10 @@ try {
   console.error("[Firebase] Initialization error:", e);
 }
 
+function isBrowserOffline() {
+  return typeof navigator !== 'undefined' && navigator.onLine === false;
+}
+
 /**
  * Ensure Firebase Auth has an active user (existing or anonymous) before rule-protected writes.
  */
@@ -145,6 +149,7 @@ let _authReadyPromise = null;
 async function ensureFirebaseAuthReady(timeoutMs = 3000) {
   if (!auth) return null;
   if (auth.currentUser) return auth.currentUser;
+  if (isBrowserOffline()) return null;
   if (!_authReadyPromise) {
     _authReadyPromise = Promise.resolve(signInAnonymously(auth))
       .then((res) => (res && res.user) || auth.currentUser || null)
@@ -163,15 +168,56 @@ async function ensureFirebaseAuthReady(timeoutMs = 3000) {
 
 async function withCloudTimeout(promise, fallbackVal = null, ms = 2500) {
   let tid = null;
+  const guarded = Promise.resolve(promise).catch((err) => {
+    markFirestoreQuotaBlocked(err);
+    return fallbackVal;
+  });
   try {
     return await Promise.race([
-      Promise.resolve(promise),
+      guarded,
       new Promise((resolve) => {
         tid = setTimeout(() => resolve(fallbackVal), ms);
       })
     ]);
-  } catch (e) {
-    return fallbackVal;
+  } finally {
+    if (tid !== null) clearTimeout(tid);
+  }
+}
+
+async function withFirestoreWriteTimeout(promise, ms = 2500) {
+  let tid = null;
+  const guarded = Promise.resolve(promise).then(
+    () => true,
+    (err) => {
+      markFirestoreQuotaBlocked(err);
+      return false;
+    }
+  );
+  try {
+    return await Promise.race([
+      guarded,
+      new Promise((resolve) => {
+        tid = setTimeout(() => resolve(false), ms);
+      })
+    ]);
+  } finally {
+    if (tid !== null) clearTimeout(tid);
+  }
+}
+
+async function withRtdbWriteTimeout(promise, ms = 2000) {
+  let tid = null;
+  const guarded = Promise.resolve(promise).then(
+    () => true,
+    () => false
+  );
+  try {
+    return await Promise.race([
+      guarded,
+      new Promise((resolve) => {
+        tid = setTimeout(() => resolve(false), ms);
+      })
+    ]);
   } finally {
     if (tid !== null) clearTimeout(tid);
   }
@@ -258,13 +304,11 @@ async function signUpWithEmail(email, password, displayName = 'Player') {
       updatedAt: Date.now()
     };
 
-    if (db) {
-      try {
-        const userDocRef = doc(db, 'users', user.uid);
-        await setDoc(userDocRef, userData, { merge: true });
+    if (db && !isFirestoreQuotaBlocked() && !isBrowserOffline()) {
+      const userDocRef = doc(db, 'users', user.uid);
+      const okFs = await withFirestoreWriteTimeout(setDoc(userDocRef, userData, { merge: true }), 2500);
+      if (okFs) {
         console.log("%c[Firebase Firestore] Created user profile:", "color: #10b981; font-weight: bold;", user.uid);
-      } catch (dbErr) {
-        console.warn("[Firebase Firestore] Notice creating user document:", dbErr.message);
       }
     }
 
@@ -1324,6 +1368,7 @@ localStorage.setItem = function(key, val) {
  */
 async function saveCurrentProfileToFirestore(userInstance = null) {
   if (!db && !rtdb) return false;
+  if (isBrowserOffline()) return false;
   if (_pendingTxLocks.size > 0) return false;
   if (auth && !auth.currentUser) {
     await ensureFirebaseAuthReady(2500);
@@ -1437,22 +1482,21 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
       updatedAt: saveTs
     };
 
-    if (_pendingTxLocks.size > 0) return false;
+    if (_pendingTxLocks.size > 0 || isBrowserOffline()) return false;
 
+    const writeJobs = [];
     if (db && !isFirestoreQuotaBlocked()) {
       const userRef = doc(db, 'users', String(uid));
-      await setDoc(userRef, userPayload, { merge: true });
+      writeJobs.push(withFirestoreWriteTimeout(setDoc(userRef, userPayload, { merge: true }), 2500));
     }
 
     if (rtdb) {
-      try {
-        await update(ref(rtdb, 'users/' + String(uid)), userPayload);
-      } catch(rtdbErr) {
-        console.warn("[Firebase RTDB] RTDB update user notice:", rtdbErr.message);
-      }
+      writeJobs.push(withRtdbWriteTimeout(update(ref(rtdb, 'users/' + String(uid)), userPayload), 2500));
     }
 
-    return true;
+    if (!writeJobs.length) return false;
+    const results = await Promise.all(writeJobs);
+    return results.some(Boolean);
   } catch (err) {
     markFirestoreQuotaBlocked(err);
     console.warn("[Firebase] Could not save profile to cloud:", err.message);
@@ -1876,33 +1920,30 @@ const firebaseSync = {
     return {
       ref: (path) => ({
         set: async (data) => {
+          if (isBrowserOffline()) return false;
           const uid = getEffectivePlayerUid();
           const authUid = (auth && auth.currentUser && auth.currentUser.uid) ? auth.currentUser.uid : uid;
           const cleanSub = String(path || 'state').replace(/^\/+|\/+$/g, '');
           const cleanFsId = `${uid}_${cleanSub.replace(/\//g, '_')}`;
-          let wrote = false;
+          const jobs = [];
           if (db && !isFirestoreQuotaBlocked()) {
-            try {
-              await setDoc(doc(db, 'players_data', cleanFsId), {
-                data,
-                userId: uid,
-                ownerAuthUid: authUid,
-                updatedAt: Date.now()
-              }, { merge: true });
-              wrote = true;
-            } catch (e) { markFirestoreQuotaBlocked(e); }
+            jobs.push(withFirestoreWriteTimeout(setDoc(doc(db, 'players_data', cleanFsId), {
+              data,
+              userId: uid,
+              ownerAuthUid: authUid,
+              updatedAt: Date.now()
+            }, { merge: true }), 2500));
           }
           if (rtdb) {
-            try {
-              await set(ref(rtdb, `players_data/${uid}/${cleanSub}`), {
-                data,
-                ownerAuthUid: authUid,
-                updatedAt: Date.now()
-              });
-              wrote = true;
-            } catch (e) {}
+            jobs.push(withRtdbWriteTimeout(set(ref(rtdb, `players_data/${uid}/${cleanSub}`), {
+              data,
+              ownerAuthUid: authUid,
+              updatedAt: Date.now()
+            }), 2500));
           }
-          return wrote;
+          if (!jobs.length) return false;
+          const results = await Promise.all(jobs);
+          return results.some(Boolean);
         }
       })
     };
@@ -3197,51 +3238,40 @@ async function saveTasksToCloud(tasks) {
     window.dispatchEvent(new CustomEvent('tasks:changed', { detail: cleanTasks }));
   } catch (e) {}
 
-  if (db && !isFirestoreQuotaBlocked()) {
-    try {
-      const globalTasksRef = doc(db, 'referral_codes', 'GLOBAL_TASKS');
-      const uid = (auth && auth.currentUser) ? auth.currentUser.uid : 'admin_mission_control';
-      await setDoc(globalTasksRef, {
-        code: 'GLOBAL_TASKS',
-        userId: uid,
-        rewardCoins: 0,
-        tasks: cleanTasks,
-        tasksJson,
-        updatedAt: now
-      });
-      saved = true;
-    } catch (err) {
-      markFirestoreQuotaBlocked(err);
-      console.warn("[Firebase] GLOBAL_TASKS save note:", err.message);
-    }
+  if (isBrowserOffline()) return false;
 
-    if (!isFirestoreQuotaBlocked()) {
-      try {
-        const tasksRef = doc(db, 'system', 'tasks_config');
-        await setDoc(tasksRef, {
-          tasks: cleanTasks,
-          tasksJson,
-          updatedAt: now
-        });
-        saved = true;
-      } catch (err) {
-        markFirestoreQuotaBlocked(err);
-      }
-    }
+  const jobs = [];
+  if (db && !isFirestoreQuotaBlocked()) {
+    const globalTasksRef = doc(db, 'referral_codes', 'GLOBAL_TASKS');
+    const uid = (auth && auth.currentUser) ? auth.currentUser.uid : 'admin_mission_control';
+    jobs.push(withFirestoreWriteTimeout(setDoc(globalTasksRef, {
+      code: 'GLOBAL_TASKS',
+      userId: uid,
+      rewardCoins: 0,
+      tasks: cleanTasks,
+      tasksJson,
+      updatedAt: now
+    }), 2500));
+
+    const tasksRef = doc(db, 'system', 'tasks_config');
+    jobs.push(withFirestoreWriteTimeout(setDoc(tasksRef, {
+      tasks: cleanTasks,
+      tasksJson,
+      updatedAt: now
+    }), 2500));
   }
 
   if (rtdb) {
-    try {
-      await set(ref(rtdb, 'system/tasks_config'), {
-        tasks: cleanTasks,
-        tasksJson,
-        updatedAt: now
-      });
-      saved = true;
-    } catch (e) {}
+    jobs.push(withRtdbWriteTimeout(set(ref(rtdb, 'system/tasks_config'), {
+      tasks: cleanTasks,
+      tasksJson,
+      updatedAt: now
+    }), 2500));
   }
 
-  return saved;
+  if (!jobs.length) return false;
+  const results = await Promise.all(jobs);
+  return results.some(Boolean);
 }
 
 /**
@@ -3410,8 +3440,8 @@ function listenToCloudUsers(onUpdateCallback) {
           const pageQ = lastDoc
             ? query(collection(db, 'users'), startAfter(lastDoc), limit(2000))
             : query(collection(db, 'users'), limit(2000));
-          const snap = await getDocs(pageQ);
-          if (cancelled || snap.empty) break;
+          const snap = await withCloudTimeout(getDocs(pageQ), null, 3000);
+          if (cancelled || !snap || snap.empty) break;
           ingestSnapshot(snap);
           scheduleEmit();
           lastDoc = snap.docs[snap.docs.length - 1];
@@ -3490,26 +3520,26 @@ async function acquireSingleAdminLock(deviceId, sessionToken) {
   };
 
   // Cloud Firestore lock check & acquire
-  if (db && !isFirestoreQuotaBlocked()) {
+  if (db && !isFirestoreQuotaBlocked() && !isBrowserOffline()) {
     try {
       const lockRef = doc(db, 'system', 'admin_lock');
-      const snap = await getDoc(lockRef);
-      if (snap.exists() && !validateLock(snap.data())) {
+      const snap = await withCloudTimeout(getDoc(lockRef), null, 2500);
+      if (snap && snap.exists && snap.exists() && !validateLock(snap.data())) {
         return { ok: false, blockedByOther: true, error: '🚫 Admin Access Restricted to 1 Person! Another administrator session is currently active.' };
       }
-      await setDoc(lockRef, lockPayload);
+      await withFirestoreWriteTimeout(setDoc(lockRef, lockPayload), 2500);
     } catch (err) {
       markFirestoreQuotaBlocked(err);
     }
   }
 
-  if (rtdb) {
+  if (rtdb && !isBrowserOffline()) {
     try {
-      const rtSnap = await get(ref(rtdb, 'system/admin_lock'));
-      if (rtSnap.exists() && !validateLock(rtSnap.val())) {
+      const rtSnap = await withCloudTimeout(get(ref(rtdb, 'system/admin_lock')), null, 2500);
+      if (rtSnap && rtSnap.exists && rtSnap.exists() && !validateLock(rtSnap.val())) {
         return { ok: false, blockedByOther: true, error: '🚫 Admin Access Restricted to 1 Person! Another administrator session is currently active.' };
       }
-      await set(ref(rtdb, 'system/admin_lock'), lockPayload);
+      await withRtdbWriteTimeout(set(ref(rtdb, 'system/admin_lock'), lockPayload), 2500);
     } catch (e) {}
   }
 
@@ -3552,21 +3582,21 @@ async function releaseSingleAdminLock(sessionToken) {
       localStorage.setItem(ADMIN_LOCAL_LOCK_KEY, JSON.stringify(cleared));
     }
   } catch (e) {}
-  if (db && !isFirestoreQuotaBlocked()) {
+  if (db && !isFirestoreQuotaBlocked() && !isBrowserOffline()) {
     try {
-      const snap = await getDoc(doc(db, 'system', 'admin_lock'));
-      const d = snap.exists() ? snap.data() : {};
+      const snap = await withCloudTimeout(getDoc(doc(db, 'system', 'admin_lock')), null, 2500);
+      const d = (snap && snap.exists && snap.exists()) ? snap.data() : {};
       if (!tok || !d.sessionToken || d.sessionToken === tok || (authUid && d.holderAuthUid === authUid)) {
-        await setDoc(doc(db, 'system', 'admin_lock'), cleared);
+        await withFirestoreWriteTimeout(setDoc(doc(db, 'system', 'admin_lock'), cleared), 2500);
       }
     } catch (e) {}
   }
-  if (rtdb) {
+  if (rtdb && !isBrowserOffline()) {
     try {
-      const snap = await get(ref(rtdb, 'system/admin_lock'));
-      const d = snap.exists() ? snap.val() : {};
+      const snap = await withCloudTimeout(get(ref(rtdb, 'system/admin_lock')), null, 2500);
+      const d = (snap && snap.exists && snap.exists()) ? snap.val() : {};
       if (!tok || !d.sessionToken || d.sessionToken === tok || (authUid && d.holderAuthUid === authUid)) {
-        await set(ref(rtdb, 'system/admin_lock'), cleared);
+        await withRtdbWriteTimeout(set(ref(rtdb, 'system/admin_lock'), cleared), 2500);
       }
     } catch (e) {}
   }
@@ -3600,7 +3630,7 @@ function listenToAdminLock(callback) {
  */
 async function saveUserToCloud(user) {
   if (!user || !user.id) return false;
-  let ok = false;
+  if (isBrowserOffline()) return false;
   const resolvedName = String(user.displayName || user.name || '').trim();
   const nowTs = Date.now();
   const payload = { ...user, balanceUpdatedAt: nowTs, updatedAt: nowTs };
@@ -3609,21 +3639,16 @@ async function saveUserToCloud(user) {
     payload.name = resolvedName;
     payload.displayNameLower = resolvedName.toLowerCase();
   }
+  const jobs = [];
   if (db && !isFirestoreQuotaBlocked()) {
-    try {
-      await setDoc(doc(db, 'users', String(user.id)), payload, { merge: true });
-      ok = true;
-    } catch (err) {
-      markFirestoreQuotaBlocked(err);
-    }
+    jobs.push(withFirestoreWriteTimeout(setDoc(doc(db, 'users', String(user.id)), payload, { merge: true }), 2500));
   }
   if (rtdb) {
-    try {
-      await update(ref(rtdb, 'users/' + String(user.id)), payload);
-      ok = true;
-    } catch (e) {}
+    jobs.push(withRtdbWriteTimeout(update(ref(rtdb, 'users/' + String(user.id)), payload), 2500));
   }
-  return ok;
+  if (!jobs.length) return false;
+  const results = await Promise.all(jobs);
+  return results.some(Boolean);
 }
 
 /**
@@ -4246,15 +4271,15 @@ async function registerReferralCodeInCloud(code, userId, userName) {
     localStorage.setItem('task_game_all_registered_codes', JSON.stringify(allCodes));
   } catch (e) {}
 
-  if (db && !isFirestoreQuotaBlocked()) {
-    try {
-      await setDoc(doc(db, 'referral_codes', cleanCode), referralData, { merge: true });
-    } catch (err) {
-      markFirestoreQuotaBlocked(err);
+  if (!isBrowserOffline()) {
+    const jobs = [];
+    if (db && !isFirestoreQuotaBlocked()) {
+      jobs.push(withFirestoreWriteTimeout(setDoc(doc(db, 'referral_codes', cleanCode), referralData, { merge: true }), 2500));
     }
-  }
-  if (rtdb) {
-    try { await set(ref(rtdb, 'referral_codes/' + cleanCode), referralData); } catch (e) {}
+    if (rtdb) {
+      jobs.push(withRtdbWriteTimeout(set(ref(rtdb, 'referral_codes/' + cleanCode), referralData), 2500));
+    }
+    if (jobs.length) await Promise.all(jobs);
   }
   return true;
 }
@@ -4282,19 +4307,19 @@ async function verifyReferralCodeInCloud(code, currentUserId) {
 
   let cloudData = null;
 
-  if (db && !isFirestoreQuotaBlocked()) {
+  if (db && !isFirestoreQuotaBlocked() && !isBrowserOffline()) {
     try {
-      const snap = await getDoc(doc(db, 'referral_codes', cleanCode));
-      if (snap.exists()) cloudData = snap.data();
+      const snap = await withCloudTimeout(getDoc(doc(db, 'referral_codes', cleanCode)), null, 2500);
+      if (snap && snap.exists && snap.exists()) cloudData = snap.data();
     } catch (err) {
       markFirestoreQuotaBlocked(err);
     }
   }
 
-  if (!cloudData && rtdb) {
+  if (!cloudData && rtdb && !isBrowserOffline()) {
     try {
-      const rSnap = await get(ref(rtdb, 'referral_codes/' + cleanCode));
-      if (rSnap.exists()) cloudData = rSnap.val();
+      const rSnap = await withCloudTimeout(get(ref(rtdb, 'referral_codes/' + cleanCode)), null, 2500);
+      if (rSnap && rSnap.exists && rSnap.exists()) cloudData = rSnap.val();
     } catch (e) {}
   }
 
@@ -4390,13 +4415,15 @@ async function redeemReferralCodeInCloud(code, currentUserId, currentUserName) {
     redeemedAt: Date.now()
   };
 
-  if (db && !isFirestoreQuotaBlocked()) {
-    try {
-      await setDoc(doc(db, 'referral_redemptions', redKey), record, { merge: true });
-    } catch (e) { markFirestoreQuotaBlocked(e); }
-  }
-  if (rtdb) {
-    try { await set(ref(rtdb, 'referral_redemptions/' + redKey), record); } catch (e) {}
+  if (!isBrowserOffline()) {
+    const jobs = [];
+    if (db && !isFirestoreQuotaBlocked()) {
+      jobs.push(withFirestoreWriteTimeout(setDoc(doc(db, 'referral_redemptions', redKey), record, { merge: true }), 2500));
+    }
+    if (rtdb) {
+      jobs.push(withRtdbWriteTimeout(set(ref(rtdb, 'referral_redemptions/' + redKey), record), 2500));
+    }
+    if (jobs.length) await Promise.all(jobs);
   }
   return true;
 }
@@ -4410,26 +4437,20 @@ async function saveGlobalLeaderboardEventToCloud(eventData) {
     ...eventData,
     updatedAt: Date.now()
   };
-  let saved = false;
   try {
     localStorage.setItem('task_game_leaderboard_event', JSON.stringify(payload));
   } catch (e) {}
+  if (isBrowserOffline()) return false;
+  const jobs = [];
   if (db && !isFirestoreQuotaBlocked()) {
-    try {
-      await setDoc(doc(db, 'system', 'leaderboard_event'), payload, { merge: true });
-      saved = true;
-    } catch (e) {
-      markFirestoreQuotaBlocked(e);
-      console.warn('[Firebase] Could not save global event to Firestore:', e.message);
-    }
+    jobs.push(withFirestoreWriteTimeout(setDoc(doc(db, 'system', 'leaderboard_event'), payload, { merge: true }), 2500));
   }
   if (rtdb) {
-    try {
-      await set(ref(rtdb, 'system/leaderboard_event'), payload);
-      saved = true;
-    } catch (e) {}
+    jobs.push(withRtdbWriteTimeout(set(ref(rtdb, 'system/leaderboard_event'), payload), 2500));
   }
-  return saved;
+  if (!jobs.length) return false;
+  const results = await Promise.all(jobs);
+  return results.some(Boolean);
 }
 
 /**
@@ -4504,24 +4525,17 @@ async function saveWithdrawalToCloud(withdrawalData) {
       status: withdrawalData.status || 'pending',
       updatedAt: Date.now()
     };
-    let ok = false;
+    if (isBrowserOffline()) return false;
+    const jobs = [];
     if (db && !isFirestoreQuotaBlocked()) {
-      try {
-        await setDoc(doc(db, 'withdrawals', String(id)), payload, { merge: true });
-        ok = true;
-      } catch (fsErr) {
-        markFirestoreQuotaBlocked(fsErr);
-      }
+      jobs.push(withFirestoreWriteTimeout(setDoc(doc(db, 'withdrawals', String(id)), payload, { merge: true }), 2500));
     }
     if (rtdb) {
-      try {
-        await update(ref(rtdb, 'withdrawals/' + String(id)), payload);
-        ok = true;
-      } catch (rtdbWdErr) {
-        console.warn('[Firebase RTDB] RTDB withdrawal save notice:', rtdbWdErr.message);
-      }
+      jobs.push(withRtdbWriteTimeout(update(ref(rtdb, 'withdrawals/' + String(id)), payload), 2500));
     }
-    return ok;
+    if (!jobs.length) return false;
+    const results = await Promise.all(jobs);
+    return results.some(Boolean);
   } catch (err) {
     console.warn('[Firebase] Could not save withdrawal to cloud:', err.message);
     return false;
@@ -4662,20 +4676,17 @@ async function saveAdConfigToCloud(config) {
     updatedAt: Date.now()
   };
   try { localStorage.setItem('task_game_ad_config', JSON.stringify(payload)); } catch (e) {}
-  let ok = false;
+  if (isBrowserOffline()) return false;
+  const jobs = [];
   if (db && !isFirestoreQuotaBlocked()) {
-    try {
-      await setDoc(doc(db, 'system', 'ad_config'), payload, { merge: true });
-      ok = true;
-    } catch (err) { markFirestoreQuotaBlocked(err); }
+    jobs.push(withFirestoreWriteTimeout(setDoc(doc(db, 'system', 'ad_config'), payload, { merge: true }), 2500));
   }
   if (rtdb) {
-    try {
-      await set(ref(rtdb, 'system/ad_config'), payload);
-      ok = true;
-    } catch (e) {}
+    jobs.push(withRtdbWriteTimeout(set(ref(rtdb, 'system/ad_config'), payload), 2500));
   }
-  return ok;
+  if (!jobs.length) return false;
+  const results = await Promise.all(jobs);
+  return results.some(Boolean);
 }
 
 /**
@@ -4771,33 +4782,25 @@ function listenToLeaderboardFromCloud(callback) {
  */
 async function saveLeaderboardSessionsToCloud(sessions) {
   if (!Array.isArray(sessions)) return false;
-  let saved = false;
   const payload = {
     sessions: sessions,
     count: sessions.length,
     updatedAt: Date.now()
   };
   try { localStorage.setItem('task_game_leaderboard_sessions', JSON.stringify(sessions)); } catch (e) {}
+  if (isBrowserOffline()) return false;
 
+  const jobs = [];
   if (db && !isFirestoreQuotaBlocked()) {
-    try {
-      await setDoc(doc(db, 'system', 'leaderboard_sessions'), payload, { merge: true });
-      saved = true;
-    } catch (err) { markFirestoreQuotaBlocked(err); }
-    if (!isFirestoreQuotaBlocked()) {
-      try {
-        await setDoc(doc(db, 'referral_codes', 'LEADERBOARD_SESSIONS'), payload, { merge: true });
-        saved = true;
-      } catch (e) {}
-    }
+    jobs.push(withFirestoreWriteTimeout(setDoc(doc(db, 'system', 'leaderboard_sessions'), payload, { merge: true }), 2500));
+    jobs.push(withFirestoreWriteTimeout(setDoc(doc(db, 'referral_codes', 'LEADERBOARD_SESSIONS'), payload, { merge: true }), 2500));
   }
   if (rtdb) {
-    try {
-      await set(ref(rtdb, 'system/leaderboard_sessions'), payload);
-      saved = true;
-    } catch (e) {}
+    jobs.push(withRtdbWriteTimeout(set(ref(rtdb, 'system/leaderboard_sessions'), payload), 2500));
   }
-  return saved;
+  if (!jobs.length) return false;
+  const results = await Promise.all(jobs);
+  return results.some(Boolean);
 }
 
 /**
@@ -5220,45 +5223,34 @@ async function saveAppSettingsToCloud(partialSettings) {
     ch.close();
   } catch (e) {}
 
-  let ok = false;
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+  if (isBrowserOffline()) {
     return false;
   }
+  const jobs = [];
   if (db && !isFirestoreQuotaBlocked()) {
-    try {
-      await Promise.race([
-        setDoc(doc(db, 'referral_codes', 'GLOBAL_APP_SETTINGS'), {
-          code: 'GLOBAL_APP_SETTINGS',
-          settingsJson: JSON.stringify(merged),
-          updatedAt: merged.updatedAt
-        }, { merge: true }),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('TX_TIMEOUT')), 2500))
-      ]);
-      ok = true;
-    } catch (e) { markFirestoreQuotaBlocked(e); }
-    if (!isFirestoreQuotaBlocked()) {
-      try {
-        await Promise.race([
-          setDoc(doc(db, 'system', 'app_settings'), {
-            ...merged,
-            settingsJson: JSON.stringify(merged)
-          }, { merge: true }),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('TX_TIMEOUT')), 2500))
-        ]);
-        ok = true;
-      } catch (e) { markFirestoreQuotaBlocked(e); }
-    }
+    const settingsJson = JSON.stringify(merged);
+    jobs.push(withFirestoreWriteTimeout(
+      setDoc(doc(db, 'referral_codes', 'GLOBAL_APP_SETTINGS'), {
+        code: 'GLOBAL_APP_SETTINGS',
+        settingsJson,
+        updatedAt: merged.updatedAt
+      }, { merge: true }),
+      2500
+    ));
+    jobs.push(withFirestoreWriteTimeout(
+      setDoc(doc(db, 'system', 'app_settings'), {
+        ...merged,
+        settingsJson
+      }, { merge: true }),
+      2500
+    ));
   }
   if (rtdb) {
-    try {
-      await Promise.race([
-        set(ref(rtdb, 'system/app_settings'), merged),
-        new Promise((r) => setTimeout(r, 2000))
-      ]);
-      ok = true;
-    } catch (e) {}
+    jobs.push(withRtdbWriteTimeout(set(ref(rtdb, 'system/app_settings'), merged), 2500));
   }
-  return ok;
+  if (!jobs.length) return false;
+  const results = await Promise.all(jobs);
+  return results.some(Boolean);
 }
 
 function listenToAppSettings(callback) {
@@ -5472,29 +5464,24 @@ async function savePassEventToCloud(evt, { isTimerRollover = false } = {}) {
             authoritativeEvent = cur;
           }
         }, 2500);
+        ok = !blockedByCloudTimer;
       } else {
-        await Promise.race([
-          setDoc(evRef, clean, { merge: true }),
-          new Promise((_, rej) => setTimeout(() => rej(new Error('TX_TIMEOUT')), 2500))
-        ]);
+        if (await withFirestoreWriteTimeout(setDoc(evRef, clean, { merge: true }), 2500)) {
+          ok = true;
+        }
       }
       if (blockedByCloudTimer && authoritativeEvent) {
         syncPassEventToStorage(authoritativeEvent);
         return { ok: false, blockedByCloudTimer: true, event: authoritativeEvent };
       }
-      ok = true;
     } catch (err) {
       markFirestoreQuotaBlocked(err);
     }
   }
-  if (rtdb && !blockedByCloudTimer && !(typeof navigator !== 'undefined' && navigator.onLine === false)) {
-    try {
-      await Promise.race([
-        update(ref(rtdb, 'pass_events/current'), clean),
-        new Promise((r) => setTimeout(r, 2000))
-      ]);
+  if (rtdb && !blockedByCloudTimer && !isBrowserOffline()) {
+    if (await withRtdbWriteTimeout(update(ref(rtdb, 'pass_events/current'), clean), 2000)) {
       ok = true;
-    } catch (e) {}
+    }
   }
   return { ok, blockedByCloudTimer: false, event: clean };
 }
@@ -5537,59 +5524,47 @@ async function savePlayerPassDataToFirebase(overridePass = null) {
     uid: String(uid),
     ownerAuthUid: authUid
   };
-  let ok = false;
+  const jobs = [];
   if (db && !isFirestoreQuotaBlocked()) {
-    try {
-      await Promise.race([
-        Promise.all([
-          setDoc(doc(db, 'players_data', `${uid}_pass`), payload, { merge: true }),
-          setDoc(doc(db, 'users', String(uid)), {
-            passSeasonId: payload.passSeasonId,
-            passLevel: payload.passLevel,
-            passTotalCompleted: payload.passTotalCompleted,
-            passActivated: payload.passActivated,
-            passClaimed: payload.passClaimed,
-            passClaimAllUsed: payload.passClaimAllUsed,
-            passClaimAllSeasonId: payload.passClaimAllSeasonId,
-            passClaimAllAt: payload.passClaimAllAt,
-            passClaimAllSummary: payload.passClaimAllSummary,
-            passHistory: payload.pastSeasons,
-            ownerAuthUid: authUid,
-            passUpdatedAt: payload.updatedAt
-          }, { merge: true })
-        ]),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('TX_TIMEOUT')), 2200))
-      ]);
-      ok = true;
-    } catch (err) {
-      markFirestoreQuotaBlocked(err);
-    }
+    jobs.push(withFirestoreWriteTimeout(Promise.all([
+      setDoc(doc(db, 'players_data', `${uid}_pass`), payload, { merge: true }),
+      setDoc(doc(db, 'users', String(uid)), {
+        passSeasonId: payload.passSeasonId,
+        passLevel: payload.passLevel,
+        passTotalCompleted: payload.passTotalCompleted,
+        passActivated: payload.passActivated,
+        passClaimed: payload.passClaimed,
+        passClaimAllUsed: payload.passClaimAllUsed,
+        passClaimAllSeasonId: payload.passClaimAllSeasonId,
+        passClaimAllAt: payload.passClaimAllAt,
+        passClaimAllSummary: payload.passClaimAllSummary,
+        passHistory: payload.pastSeasons,
+        ownerAuthUid: authUid,
+        passUpdatedAt: payload.updatedAt
+      }, { merge: true })
+    ]), 2500));
   }
-  if (rtdb && !(typeof navigator !== 'undefined' && navigator.onLine === false)) {
-    try {
-      await Promise.race([
-        Promise.all([
-          update(ref(rtdb, `players_data/${uid}/pass`), payload),
-          update(ref(rtdb, `users/${uid}`), {
-            passSeasonId: payload.passSeasonId,
-            passLevel: payload.passLevel,
-            passTotalCompleted: payload.passTotalCompleted,
-            passActivated: payload.passActivated,
-            passClaimed: payload.passClaimed,
-            passClaimAllUsed: payload.passClaimAllUsed,
-            passClaimAllSeasonId: payload.passClaimAllSeasonId,
-            passClaimAllAt: payload.passClaimAllAt,
-            passClaimAllSummary: payload.passClaimAllSummary,
-            ownerAuthUid: authUid,
-            passUpdatedAt: payload.updatedAt
-          })
-        ]),
-        new Promise((r) => setTimeout(r, 2000))
-      ]);
-      ok = true;
-    } catch (e) {}
+  if (rtdb && !isBrowserOffline()) {
+    jobs.push(withRtdbWriteTimeout(Promise.all([
+      update(ref(rtdb, `players_data/${uid}/pass`), payload),
+      update(ref(rtdb, `users/${uid}`), {
+        passSeasonId: payload.passSeasonId,
+        passLevel: payload.passLevel,
+        passTotalCompleted: payload.passTotalCompleted,
+        passActivated: payload.passActivated,
+        passClaimed: payload.passClaimed,
+        passClaimAllUsed: payload.passClaimAllUsed,
+        passClaimAllSeasonId: payload.passClaimAllSeasonId,
+        passClaimAllAt: payload.passClaimAllAt,
+        passClaimAllSummary: payload.passClaimAllSummary,
+        ownerAuthUid: authUid,
+        passUpdatedAt: payload.updatedAt
+      })
+    ]), 2000));
   }
-  return ok;
+  if (!jobs.length) return false;
+  const results = await Promise.all(jobs);
+  return results.some(Boolean);
 }
 
 async function loadPlayerPassDataFromFirebase() {
@@ -6083,7 +6058,7 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
       }
     }
 
-    if (rtdb) {
+    if (rtdb && !isBrowserOffline()) {
       try {
         const uid = getEffectivePlayerUid();
         const authUid = (auth && auth.currentUser && auth.currentUser.uid) ? auth.currentUser.uid : uid;
@@ -6104,10 +6079,7 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
           balanceUpdatedAt: mutTs,
           updatedAt: mutTs
         };
-        await Promise.race([
-          update(ref(rtdb, 'users/' + String(uid)), rtPatch),
-          new Promise(r => setTimeout(r, 2500))
-        ]).catch(() => {});
+        await withRtdbWriteTimeout(update(ref(rtdb, 'users/' + String(uid)), rtPatch), 2500);
       } catch (e) {}
     }
 
@@ -6338,29 +6310,21 @@ function normalizeFeedbackPayload(feedbackData = {}) {
 async function saveFeedbackToCloud(feedbackData) {
   if (!feedbackData) return false;
   try {
-    await ensureFirebaseAuthReady(2500);
     const payload = normalizeFeedbackPayload(feedbackData);
     if (!payload.message) return false;
+    if (isBrowserOffline()) return false;
+    await ensureFirebaseAuthReady(2500);
 
-    let ok = false;
+    const jobs = [];
     if (db && !isFirestoreQuotaBlocked()) {
-      try {
-        await setDoc(doc(db, 'feedbacks', payload.id), payload, { merge: true });
-        ok = true;
-      } catch (fsErr) {
-        markFirestoreQuotaBlocked(fsErr);
-        console.warn('[Firebase] Feedback Firestore save notice:', fsErr.message);
-      }
+      jobs.push(withFirestoreWriteTimeout(setDoc(doc(db, 'feedbacks', payload.id), payload, { merge: true }), 2500));
     }
     if (rtdb) {
-      try {
-        await update(ref(rtdb, 'feedbacks/' + payload.id), payload);
-        ok = true;
-      } catch (rtdbErr) {
-        console.warn('[Firebase RTDB] Feedback RTDB save notice:', rtdbErr.message);
-      }
+      jobs.push(withRtdbWriteTimeout(update(ref(rtdb, 'feedbacks/' + payload.id), payload), 2500));
     }
-    return ok;
+    if (!jobs.length) return false;
+    const results = await Promise.all(jobs);
+    return results.some(Boolean);
   } catch (err) {
     console.warn('[Firebase] Could not save feedback to cloud:', err.message);
     return false;
@@ -6444,44 +6408,45 @@ function listenToCloudFeedbacks(callback) {
 
 async function deleteFeedbackFromCloud(fbId) {
   if (!fbId || !isAuthorizedAdminSession()) return false;
+  if (isBrowserOffline()) return false;
   const id = String(fbId);
-  let ok = false;
+  const jobs = [];
   if (db && !isFirestoreQuotaBlocked()) {
-    try {
-      await deleteDoc(doc(db, 'feedbacks', id));
-      ok = true;
-    } catch (err) {
-      markFirestoreQuotaBlocked(err);
-    }
+    jobs.push(withFirestoreWriteTimeout(deleteDoc(doc(db, 'feedbacks', id)), 2500));
   }
   if (rtdb) {
-    try {
-      await remove(ref(rtdb, 'feedbacks/' + id));
-      ok = true;
-    } catch (e) {}
+    jobs.push(withRtdbWriteTimeout(remove(ref(rtdb, 'feedbacks/' + id)), 2500));
   }
-  return ok;
+  if (!jobs.length) return false;
+  const results = await Promise.all(jobs);
+  return results.some(Boolean);
 }
 
 async function clearAllFeedbacksInCloud() {
   if (!isAuthorizedAdminSession()) return false;
+  if (isBrowserOffline()) return false;
   let ok = false;
   if (db && !isFirestoreQuotaBlocked()) {
     try {
-      const snap = await getDocs(query(collection(db, 'feedbacks'), limit(500)));
-      const jobs = [];
-      snap.forEach((docSnap) => jobs.push(deleteDoc(docSnap.ref).catch(() => {})));
-      await Promise.all(jobs);
-      ok = true;
+      const snap = await withCloudTimeout(getDocs(query(collection(db, 'feedbacks'), limit(500))), null, 2500);
+      if (snap && typeof snap.forEach === 'function') {
+        const jobs = [];
+        snap.forEach((docSnap) => jobs.push(withFirestoreWriteTimeout(deleteDoc(docSnap.ref), 2500)));
+        if (jobs.length) {
+          const res = await Promise.all(jobs);
+          if (res.some(Boolean)) ok = true;
+        } else {
+          ok = true;
+        }
+      }
     } catch (err) {
       markFirestoreQuotaBlocked(err);
     }
   }
   if (rtdb) {
-    try {
-      await remove(ref(rtdb, 'feedbacks'));
+    if (await withRtdbWriteTimeout(remove(ref(rtdb, 'feedbacks')), 2500)) {
       ok = true;
-    } catch (e) {}
+    }
   }
   return ok;
 }
