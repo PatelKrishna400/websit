@@ -455,18 +455,23 @@ body {
   color: #ffffff;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.4rem;
+  min-width: 0;
   margin-bottom: 0.15rem;
 }
 
 .shop-section-badge {
-  font-size: 0.65rem;
-  background: rgba(168, 85, 247, 0.2);
-  border: 1px solid #a855f7;
-  color: #c084fc;
-  padding: 1px 6px;
+  font-size: 0.68rem;
+  background: rgba(168, 85, 247, 0.22);
+  border: 1px solid rgba(192, 132, 252, 0.6);
+  color: #f3e8ff;
+  padding: 2px 8px;
   border-radius: 999px;
-  font-weight: 700;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .shop-section-desc {
@@ -1493,6 +1498,17 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
   gap: 4px;
 }
 
+.shop-section-badge.ticket-store-pill {
+  background: rgba(168, 85, 247, 0.24);
+  border-color: rgba(232, 121, 249, 0.62);
+  color: #f3e8ff;
+}
+
+.shop-section-badge.ticket-store-pill .ticket-value {
+  color: #f9a8d4;
+  font-weight: 900;
+}
+
 .shop-free-tab {
   position: relative !important;
   overflow: hidden !important;
@@ -1570,6 +1586,14 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
   background: linear-gradient(135deg, #a855f7 0%, #ec4899 100%) !important;
   color: #ffffff !important;
   border: none !important;
+}
+
+#freeCoinsBadgeAmt,
+.shop-free-tab .ad-badge.coin-badge {
+  background: rgba(250, 204, 21, 0.18) !important;
+  color: #fde047 !important;
+  border: 1px solid rgba(245, 158, 11, 0.68) !important;
+  box-shadow: 0 1px 6px rgba(250, 204, 21, 0.18);
 }
 
 .shop-free-desc {

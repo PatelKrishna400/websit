@@ -743,7 +743,7 @@ function updateAdminCounters() {
 }
 
 // -----------------------------------------------------------------------------
-// 1. ADMIN TASK CATEGORY CONTROLLER (COMMON, COIN, STAR, PRO, ULTRA)
+// 1. ADMIN TASK CATEGORY CONTROLLER (ALL 10 CATEGORIES)
 // -----------------------------------------------------------------------------
 
 let currentAdminTaskCategoryFilter = 'common';
@@ -759,9 +759,9 @@ const ADMIN_CATEGORY_META = {
   ultra: { icon: '⚡', shortName: 'Ultra', name: 'Ultra Tasks', editorTitle: 'Ultra Task Editor', color: '#facc15', border: 'rgba(250, 204, 21, 0.72)', bgImg: 'bg-ultra.png', scrim: 'linear-gradient(95deg, rgba(41, 18, 4, 0.92) 0%, rgba(66, 32, 6, 0.74) 55%, rgba(202, 138, 4, 0.25) 100%)' },
   quiz: { icon: '🧠', shortName: 'Quiz', name: 'Quiz Tasks', editorTitle: 'Quiz Task Editor', color: '#34d399', border: 'rgba(52, 211, 153, 0.68)', bgImg: 'bg-quiz.png', scrim: 'linear-gradient(95deg, rgba(4, 34, 28, 0.92) 0%, rgba(6, 78, 59, 0.74) 55%, rgba(16, 185, 129, 0.25) 100%)' },
   diamond: { icon: '💎', shortName: 'Diamond', name: 'Diamond Tasks', editorTitle: 'Diamond Task Editor', color: '#22d3ee', border: 'rgba(103, 232, 249, 0.72)', bgImg: 'bg-diamond.png', scrim: 'linear-gradient(95deg, rgba(6, 24, 48, 0.92) 0%, rgba(8, 51, 68, 0.74) 55%, rgba(34, 211, 238, 0.25) 100%)' },
-  story: { icon: '🎧', shortName: 'Story', name: 'Story Tasks (Audio)', editorTitle: 'Story Task Editor', color: '#818cf8', border: 'rgba(129, 140, 248, 0.72)', bgImg: 'bg-common.png', scrim: 'linear-gradient(95deg, rgba(24, 16, 56, 0.92) 0%, rgba(49, 46, 129, 0.74) 55%, rgba(99, 102, 241, 0.25) 100%)' },
-  video: { icon: '🎬', shortName: 'Video', name: 'Video Tasks', editorTitle: 'Video Task Editor', color: '#fb7185', border: 'rgba(251, 113, 133, 0.72)', bgImg: 'bg-pro.png', scrim: 'linear-gradient(95deg, rgba(50, 12, 28, 0.92) 0%, rgba(136, 19, 55, 0.74) 55%, rgba(244, 63, 94, 0.25) 100%)' },
-  ultra_pro: { icon: '👑', shortName: 'Ultra Pro', name: 'Ultra Pro Tasks (+1 Credit)', editorTitle: 'Ultra Pro Editor', color: '#e879f9', border: 'rgba(232, 121, 249, 0.74)', bgImg: 'bg-ultra.png', scrim: 'linear-gradient(95deg, rgba(46, 16, 101, 0.92) 0%, rgba(88, 28, 135, 0.74) 55%, rgba(192, 132, 252, 0.25) 100%)' }
+  story: { icon: '🎧', shortName: 'Story', name: 'Story Tasks (Audio)', editorTitle: 'Story Task Editor', color: '#818cf8', border: 'rgba(129, 140, 248, 0.72)', bgImg: 'bg-story.png', scrim: 'linear-gradient(95deg, rgba(24, 16, 56, 0.92) 0%, rgba(49, 46, 129, 0.74) 55%, rgba(99, 102, 241, 0.25) 100%)' },
+  video: { icon: '🎬', shortName: 'Video', name: 'Video Tasks', editorTitle: 'Video Task Editor', color: '#fb7185', border: 'rgba(251, 113, 133, 0.72)', bgImg: 'bg-video.png', scrim: 'linear-gradient(95deg, rgba(50, 12, 28, 0.92) 0%, rgba(136, 19, 55, 0.74) 55%, rgba(244, 63, 94, 0.25) 100%)' },
+  ultra_pro: { icon: '👑', shortName: 'Ultra Pro', name: 'Ultra Pro Tasks (+1 Credit)', editorTitle: 'Ultra Pro Editor', color: '#e879f9', border: 'rgba(232, 121, 249, 0.74)', bgImg: 'bg-ultrapro.png', scrim: 'linear-gradient(95deg, rgba(46, 16, 101, 0.92) 0%, rgba(88, 28, 135, 0.74) 55%, rgba(192, 132, 252, 0.25) 100%)' }
 };
 
 function renderAdminCategorySwitchTabs(containerId, activeCat, clickFnName) {
@@ -1299,7 +1299,7 @@ function openAddCategoryTaskPopup() {
     if (f) {
       f.reset();
       const s = (window.TapEmpireUtils && window.TapEmpireUtils.getAppSettings && window.TapEmpireUtils.getAppSettings()) || {};
-      const defSilver = Math.max(0, parseInt((s.storyVideoSilverRule && s.storyVideoSilverRule.ultraProSilverCost) ?? '5', 10) || 0);
+      const defSilver = Math.max(0, parseInt((s.storyVideoSilverRule && (s.storyVideoSilverRule.ultraProDefaultSilverCost ?? s.storyVideoSilverRule.ultraProSilverCost)) ?? '5', 10) || 0);
       if (document.getElementById('popupUltraProEditId')) document.getElementById('popupUltraProEditId').value = '';
       if (document.getElementById('popupUltraProTitle')) document.getElementById('popupUltraProTitle').value = 'Ultra Pro Mission';
       if (document.getElementById('popupUltraProUrl')) document.getElementById('popupUltraProUrl').value = 'https://google.com/';
@@ -1569,7 +1569,7 @@ function openAdminAllTasksEditorPage(catArg) {
     const diamondExtraVal = Math.max(0, parseInt(t.rewardDiamonds ?? t.diamondReward ?? '1', 10) || 0);
     const codeVal = String(t.verificationCode || t.code || t.secretCode || '').trim() || '123456';
     const timerVal = Number(t.timerDuration ?? t.timerSeconds ?? t.timer ?? (cat === 'quiz' ? (t.countdownSeconds ?? 300) : 0));
-    const defSilverCost = Math.max(0, parseInt((_cfg.storyVideoSilverRule && _cfg.storyVideoSilverRule.ultraProSilverCost) ?? '5', 10) || 0);
+    const defSilverCost = Math.max(0, parseInt((_cfg.storyVideoSilverRule && (_cfg.storyVideoSilverRule.ultraProDefaultSilverCost ?? _cfg.storyVideoSilverRule.ultraProSilverCost)) ?? '5', 10) || 0);
     const defStarDiaCost = Math.max(0, parseInt((_cfg.starUnlock && _cfg.starUnlock.diamondCostPerTask) ?? '1', 10) || 0);
     const costVal = cat === 'ultra'
       ? Math.max(0, parseInt(t.starCost ?? t.unlockCost ?? '1000', 10) || 0)
@@ -2129,8 +2129,8 @@ function loadTaskIntoSlideUpForm(taskId) {
     if (document.getElementById('popupCoinLevel')) document.getElementById('popupCoinLevel').value = (task.level || 1).toString();
     document.getElementById('popupCoinTitle').value = task.title || 'Webtask';
     document.getElementById('popupCoinUrl').value = task.url || task.link || '';
-    const coinCurr = task.unlockCurrency || (Number(task.coinCost || 0) > 0 ? 'coins' : (Number(task.starCost || 0) > 0 ? 'stars' : 'tickets'));
-    const coinAmt = task.unlockCost !== undefined ? task.unlockCost : (coinCurr === 'coins' ? task.coinCost : (coinCurr === 'stars' ? task.starCost : (task.ticketCost !== undefined ? task.ticketCost : 100)));
+    const coinCurr = task.unlockCurrency || (Number(task.coinCost || 0) > 0 ? 'coins' : (Number(task.starCost || 0) > 0 ? 'stars' : (Number(task.diamondCost || 0) > 0 ? 'diamonds' : 'tickets')));
+    const coinAmt = task.unlockCost !== undefined ? task.unlockCost : (coinCurr === 'coins' ? task.coinCost : (coinCurr === 'stars' ? task.starCost : (coinCurr === 'diamonds' ? task.diamondCost : (task.ticketCost !== undefined ? task.ticketCost : 100))));
     if (document.getElementById('popupCoinUnlockCurrency')) document.getElementById('popupCoinUnlockCurrency').value = coinCurr;
     document.getElementById('popupCoinTicketCost').value = String(coinAmt ?? 0);
     document.getElementById('popupCoinRewardCoins').value = String(task.rewardCoins ?? task.reward ?? task.coins ?? 150);
@@ -2249,7 +2249,7 @@ function loadTaskIntoSlideUpForm(taskId) {
     if (document.getElementById('btnSavePopupVideo')) document.getElementById('btnSavePopupVideo').textContent = 'Update Video Task ✓';
   } else if (cat === 'ultra_pro') {
     const s = (window.TapEmpireUtils && window.TapEmpireUtils.getAppSettings && window.TapEmpireUtils.getAppSettings()) || {};
-    const defSilver = Math.max(0, parseInt((s.storyVideoSilverRule && s.storyVideoSilverRule.ultraProSilverCost) ?? '5', 10) || 0);
+    const defSilver = Math.max(0, parseInt((s.storyVideoSilverRule && (s.storyVideoSilverRule.ultraProDefaultSilverCost ?? s.storyVideoSilverRule.ultraProSilverCost)) ?? '5', 10) || 0);
     if (document.getElementById('popupUltraProEditId')) document.getElementById('popupUltraProEditId').value = task.id;
     if (document.getElementById('popupUltraProTitle')) document.getElementById('popupUltraProTitle').value = task.title || 'Ultra Pro Mission';
     if (document.getElementById('popupUltraProUrl')) document.getElementById('popupUltraProUrl').value = task.url || task.link || '';
@@ -2397,10 +2397,12 @@ function updatePopupCommonBulkCounter() {
   const badgeCodes = document.getElementById('badgeCommonBulkCodes');
   if (badgeCodes) badgeCodes.textContent = `${codes.length} Code${codes.length === 1 ? '' : 's'}`;
 
+  const rawTkPreview = parseInt(document.getElementById('popupCommonRewardTickets')?.value ?? '50', 10);
+  const rewardTkPreview = isNaN(rawTkPreview) ? 50 : Math.max(0, rawTkPreview);
   const summary = document.getElementById('textCommonBulkSummary');
   if (summary) {
     summary.textContent = urls.length > 0
-      ? `Ready to create ${urls.length} Common missions with ${codes.length} verification codes (Win: 50 Tickets).`
+      ? `Ready to create ${urls.length} Common missions with ${codes.length} verification codes (Win: ${rewardTkPreview} Tickets).`
       : 'Paste links above (one per line) to batch create Common Tasks.';
   }
 
@@ -2618,7 +2620,7 @@ function handleSavePopupCoinTask(e) {
 window.handleSavePopupCoinTask = handleSavePopupCoinTask;
 
 // -----------------------------------------------------------------------------
-// 7. STAR TASK POPUP LOGIC (GOOGLE FORM UNLOCK RULE, WINNING: 20 STARS DEFAULT)
+// 7. STAR TASK POPUP LOGIC (DIAMOND UNLOCK RULE, WINNING: 20 STARS DEFAULT)
 // -----------------------------------------------------------------------------
 
 function handleSavePopupStarTask(e) {
@@ -2693,13 +2695,18 @@ window.handleSavePopupStarTask = handleSavePopupStarTask;
 // -----------------------------------------------------------------------------
 
 function setProEventDurationHours(hours) {
-  const now = new Date();
-  const end = new Date(Date.now() + hours * 3600 * 1000);
+  const formatLocalDt = (ms) => {
+    const d = new Date(ms);
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  };
+  const nowMs = Date.now();
+  const endMs = nowMs + hours * 3600 * 1000;
 
   const startInput = document.getElementById('popupProStartTime');
   const endInput = document.getElementById('popupProEndTime');
-  if (startInput) startInput.value = now.toISOString().slice(0, 16);
-  if (endInput) endInput.value = end.toISOString().slice(0, 16);
+  if (startInput) startInput.value = formatLocalDt(nowMs);
+  if (endInput) endInput.value = formatLocalDt(endMs);
 
   updateProEventStatusPreview();
 }
@@ -3274,7 +3281,7 @@ function renderAdminTasksList() {
 
     let catBadge = '📋 Common Task';
     let borderColor = '#38bdf8';
-    let rewardLabel = `+${task.rewardTickets || 50} 🎟️`;
+    let rewardLabel = `+${task.rewardTickets ?? 50} 🎟️`;
     let costLabel = '';
     const normCat = normalizeAdminTaskCategory(task.category, task);
     const showLevel = !['common', 'pro', 'ultra', 'quiz', 'diamond', 'story', 'video', 'ultra_pro'].includes(normCat);
@@ -3332,7 +3339,7 @@ function renderAdminTasksList() {
     } else if (normCat === 'premium') {
       catBadge = '⭐ Star Task';
       borderColor = '#a855f7';
-      rewardLabel = `+${task.rewardStars || 20} ⭐`;
+      rewardLabel = `+${task.rewardStars ?? 20} ⭐`;
       const _cfgS = (window.TapEmpireUtils && window.TapEmpireUtils.getAppSettings && window.TapEmpireUtils.getAppSettings()) || {};
       const _diaDef = Math.max(0, parseInt((_cfgS.starUnlock && _cfgS.starUnlock.diamondCostPerTask) ?? '1', 10) || 0);
       const sCost = task.diamondCost !== undefined ? Number(task.diamondCost) : (task.unlockCost !== undefined ? Number(task.unlockCost) : _diaDef);
@@ -3340,7 +3347,7 @@ function renderAdminTasksList() {
     } else if (normCat === 'simple') {
       catBadge = '🪙 Coin Task';
       borderColor = '#fbbf24';
-      rewardLabel = `+${task.rewardCoins || 150} 🪙`;
+      rewardLabel = `+${task.rewardCoins ?? 150} 🪙`;
       const cCost = task.unlockCost !== undefined ? Number(task.unlockCost) : Number(task.ticketCost !== undefined ? task.ticketCost : 100);
       costLabel = `Cost: ${cCost} ${currIconMap[task.unlockCurrency || 'tickets'] || '🎟️'}`;
     }
@@ -3714,12 +3721,12 @@ function renderAdminUsersList() {
   container.innerHTML = pageSlice.map(user => {
     const isSusp = user.status === 'suspended';
     return `
-      <div class="admin-user-card" style="display: flex; flex-direction: row; justify-content: space-between; align-items: center; flex-wrap: wrap; background: #0a1738; border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 12px; padding: 0.65rem 0.85rem; margin-bottom: 0.5rem; gap: 0.55rem; width: 100%; box-sizing: border-box;">
-        <div style="display: flex; align-items: center; gap: 0.55rem; min-width: 170px; flex: 1;">
+      <div class="admin-user-card" style="display: flex; flex-direction: column; align-items: stretch; background: #0a1738; border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 12px; padding: 0.65rem 0.85rem; margin-bottom: 0.5rem; gap: 0.55rem; width: 100%; box-sizing: border-box;">
+        <div style="display: flex; align-items: center; gap: 0.55rem; min-width: 0; width: 100%;">
           <span style="display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;">${getAdminUserAvatarImgHtml(user.avatar, 36)}</span>
-          <div style="display: flex; flex-direction: column; min-width: 0;">
+          <div style="display: flex; flex-direction: column; min-width: 0; flex: 1;">
             <div style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap;">
-              <span style="font-size: 0.9rem; font-weight: 800; color: #ffffff;">${escapeHtml(user.name || 'Player')}</span>
+              <span style="font-size: 0.9rem; font-weight: 800; color: #ffffff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%;">${escapeHtml(user.name || 'Player')}</span>
               ${user.id === 'usr_1' ? '<span style="font-size: 0.62rem; background: #0284c7; color: #fff; font-weight: 800; padding: 1px 4px; border-radius: 4px;">YOU</span>' : ''}
               ${isSusp ? '<span style="font-size: 0.62rem; background: #ef4444; color: #fff; font-weight: 800; padding: 1px 4px; border-radius: 4px;">SUSPENDED</span>' : ''}
             </div>
@@ -3736,14 +3743,14 @@ function renderAdminUsersList() {
           </div>
         </div>
 
-        <div class="admin-user-actions" style="display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap;">
-          <button type="button" class="btn-card-action" onclick="openEditUserModal('${escapeHtml(user.id)}')" title="Edit player name, tasks, balances" style="display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; font-size: 0.74rem; font-weight: 800; background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.5); color: #38bdf8; border-radius: 8px; cursor: pointer;">
+        <div class="admin-user-actions" style="display: flex; flex-direction: row; gap: 0.42rem; align-items: center; flex-wrap: nowrap; width: 100%;">
+          <button type="button" class="btn-card-action" onclick="openEditUserModal('${escapeHtml(user.id)}')" title="Edit player name, tasks, balances" style="flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 6px 8px; font-size: 0.74rem; font-weight: 800; background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.5); color: #38bdf8; border-radius: 8px; cursor: pointer; white-space: nowrap;">
             <span>✏️ Edit</span>
           </button>
-          <button type="button" class="btn-card-action" onclick="directResetUser('${escapeHtml(user.id)}')" title="Reset all account data to zero" style="display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; font-size: 0.74rem; font-weight: 800; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); color: #fbbf24; border-radius: 8px; cursor: pointer;">
+          <button type="button" class="btn-card-action" onclick="directResetUser('${escapeHtml(user.id)}')" title="Reset all account data to zero" style="flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 6px 8px; font-size: 0.74rem; font-weight: 800; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); color: #fbbf24; border-radius: 8px; cursor: pointer; white-space: nowrap;">
             <span>🔄 Reset</span>
           </button>
-          <button type="button" class="btn-card-action" onclick="directDeleteUser('${escapeHtml(user.id)}')" title="Permanently delete player" style="display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; font-size: 0.74rem; font-weight: 800; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #f87171; border-radius: 8px; cursor: pointer;">
+          <button type="button" class="btn-card-action" onclick="directDeleteUser('${escapeHtml(user.id)}')" title="Permanently delete player" style="flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 6px 8px; font-size: 0.74rem; font-weight: 800; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #f87171; border-radius: 8px; cursor: pointer; white-space: nowrap;">
             <span>🗑️ Delete</span>
           </button>
         </div>
@@ -5903,17 +5910,17 @@ window.updateProfilePackageTotalPrice = function() {
 };
 
 window.handleAdminTaskCategoryChange = function(val) {
+  const norm = String(val || '').toLowerCase();
   const builder = document.getElementById('profileEventPackBuilder');
   const levelGroup = document.getElementById('profileTaskLevelGroup');
-  const singleUrlGroup = document.getElementById('taskSingleUrlGroup');
-  const singleCodeGroup = document.getElementById('taskSingleSecretGroup');
+  const hideLevel = ['common', 'pro', 'ultra', 'quiz', 'diamond', 'story', 'video', 'ultra_pro'].includes(norm);
 
-  if (val === 'event') {
+  if (norm === 'event') {
     if (builder) builder.style.display = 'block';
     if (levelGroup) levelGroup.style.display = 'none';
   } else {
     if (builder) builder.style.display = 'none';
-    if (levelGroup) levelGroup.style.display = 'block';
+    if (levelGroup) levelGroup.style.display = hideLevel ? 'none' : 'block';
   }
 };
 
@@ -6592,7 +6599,7 @@ async function saveAdminSeasonTimer() {
   if (cfgSeasonInput) cfgSeasonInput.value = String(seasonNum);
 
   if (window.TapEmpireUtils && typeof window.TapEmpireUtils.saveAppSettingsToCloud === 'function') {
-    await window.TapEmpireUtils.saveAppSettingsToCloud({
+    await runCloudSaveWithTimeout(() => window.TapEmpireUtils.saveAppSettingsToCloud({
       seasonPass: {
         seasonNumber: seasonNum,
         startTime: startTimestamp,
@@ -6600,17 +6607,17 @@ async function saveAdminSeasonTimer() {
         cycleDurationMs,
         forceSeasonSync: true
       }
-    }).catch(() => {});
+    }), 2500);
   }
   if (window.TapEmpireUtils && typeof window.TapEmpireUtils.savePassEventToCloud === 'function') {
-    await window.TapEmpireUtils.savePassEventToCloud({
+    await runCloudSaveWithTimeout(() => window.TapEmpireUtils.savePassEventToCloud({
       seasonNumber: seasonNum,
       startTime: startTimestamp,
       endTime: targetTimestamp,
       cycleDurationMs,
       lastRestartReason: 'admin_season_edit',
       forceSeasonSync: true
-    }, { isTimerRollover: false }).catch(() => {});
+    }, { isTimerRollover: false }), 2500);
   }
 
   try {
@@ -6817,14 +6824,14 @@ function loadAdminAppSettingsUI() {
   setVal('cfgShopFreeTickets', (s.shopConfig && s.shopConfig.freeTicketsAdReward) ?? 1);
 
   const svRule = s.storyVideoSilverRule || {};
-  setVal('cfgStoryCountReq', svRule.storyRequired ?? 3);
-  setVal('cfgVideoCountReq', svRule.videoRequired ?? 3);
-  setVal('cfgSilverReward', svRule.silverReward ?? 5);
-  setVal('cfgUltraProSilverCost', svRule.ultraProSilverCost ?? 5);
+  setVal('cfgStoryCountReq', svRule.storyCountRequired ?? svRule.storyRequired ?? 3);
+  setVal('cfgVideoCountReq', svRule.videoCountRequired ?? svRule.videoRequired ?? 3);
+  setVal('cfgSilverReward', svRule.silverCoinsReward ?? svRule.silverReward ?? 5);
+  setVal('cfgUltraProSilverCost', svRule.ultraProDefaultSilverCost ?? svRule.ultraProSilverCost ?? 5);
 
   const qExch = s.quizDiamondExchange || {};
-  setVal('cfgQuizDiaCost', qExch.diamondCost ?? 1);
-  setVal('cfgQuizBronzeGain', qExch.bronzeGain ?? 1);
+  setVal('cfgQuizDiaCost', qExch.diamondsCost ?? qExch.diamondCost ?? 1);
+  setVal('cfgQuizBronzeGain', qExch.bronzeCoinsGain ?? qExch.bronzeGain ?? 1);
   setChk('cfgQuizDiaEnabled', qExch.enabled !== false);
   const activeSeasonVal = Math.max(
     1,
@@ -6859,10 +6866,14 @@ function loadAdminAppSettingsUI() {
   setVal('cfgOtoHours', oto.timerHours ?? 48);
   setChk('cfgOtoEnabled', oto.enabled !== false);
   const endInput = document.getElementById('cfgOtoEndDateTime');
-  if (endInput && oto.countdownEndMs && Number(oto.countdownEndMs) > 0) {
-    const dt = new Date(Number(oto.countdownEndMs));
-    const localIso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-    endInput.value = localIso;
+  if (endInput) {
+    if (oto.countdownEndMs && Number(oto.countdownEndMs) > 0) {
+      const dt = new Date(Number(oto.countdownEndMs));
+      const localIso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      endInput.value = localIso;
+    } else {
+      endInput.value = '';
+    }
   }
 
   _adminUltraMilestonesDraft = null;
@@ -6952,23 +6963,79 @@ function collectPassMegaEventsFromAdminInputs() {
   };
 }
 
+function persistAppSettingsLocally(partialSettings) {
+  try {
+    const base = (window.TapEmpireUtils && typeof window.TapEmpireUtils.getAppSettings === 'function')
+      ? window.TapEmpireUtils.getAppSettings()
+      : JSON.parse(localStorage.getItem('tap_empire_app_settings') || '{}');
+    const safeBase = (base && typeof base === 'object') ? base : {};
+    const inc = (partialSettings && typeof partialSettings === 'object') ? partialSettings : {};
+    const next = { ...safeBase, ...inc, updatedAt: Date.now() };
+    if (inc.walletOffers && typeof inc.walletOffers === 'object') {
+      const baseWo = (safeBase.walletOffers && typeof safeBase.walletOffers === 'object') ? safeBase.walletOffers : {};
+      next.walletOffers = {
+        ...baseWo,
+        ...inc.walletOffers,
+        ultraMilestones: Array.isArray(inc.walletOffers.ultraMilestones)
+          ? inc.walletOffers.ultraMilestones
+          : baseWo.ultraMilestones
+      };
+    }
+    localStorage.setItem('tap_empire_app_settings', JSON.stringify(next));
+  } catch (e) {}
+}
+
+async function runCloudSaveWithTimeout(promiseFactory, timeoutMs = 2500) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    return { ok: false, offline: true };
+  }
+  let timerId = null;
+  try {
+    const res = await Promise.race([
+      Promise.resolve().then(promiseFactory),
+      new Promise((_, reject) => {
+        timerId = setTimeout(() => reject(new Error('CLOUD_SAVE_TIMEOUT')), timeoutMs);
+      })
+    ]);
+    return { ok: res !== false, offline: res === false };
+  } catch (err) {
+    if (err && err.message === 'CLOUD_SAVE_TIMEOUT') {
+      return { ok: false, timedOut: true };
+    }
+    return { ok: false, error: err };
+  } finally {
+    if (timerId) clearTimeout(timerId);
+  }
+}
+
 async function saveAdminMegaEventsConfig() {
   const btn = document.getElementById('btnSaveAdminMegaEvents');
   const statusEl = document.getElementById('adminMegaEventsStatusMsg');
   const passMegaEvents = collectPassMegaEventsFromAdminInputs();
   if (btn) btn.disabled = true;
   try {
+    persistAppSettingsLocally({ passMegaEvents });
+    let saveRes = { ok: false, offline: true };
     if (window.TapEmpireUtils && typeof window.TapEmpireUtils.saveAppSettingsToCloud === 'function') {
-      await window.TapEmpireUtils.saveAppSettingsToCloud({ passMegaEvents });
+      saveRes = await runCloudSaveWithTimeout(() => window.TapEmpireUtils.saveAppSettingsToCloud({ passMegaEvents }), 2500);
     }
+    if (saveRes.error && !saveRes.offline && !saveRes.timedOut) {
+      throw saveRes.error;
+    }
+    const offlineSuffix = (saveRes.offline || saveRes.timedOut) ? ' (saved locally; cloud sync pending)' : '';
     if (statusEl) {
       statusEl.style.display = 'block';
-      statusEl.textContent = `✓ Saved "${passMegaEvents.megaTitle}" & 3 Circle Event Gifts!`;
+      statusEl.textContent = `✓ Saved "${passMegaEvents.megaTitle}" & 3 Circle Event Gifts!${offlineSuffix}`;
       setTimeout(() => { if (statusEl) statusEl.style.display = 'none'; }, 4000);
     }
-    showToast(`✓ Saved Mega Prize & Circle Event Gifts!`, 3000);
+    showToast(`✓ Saved Mega Prize & Circle Event Gifts!${offlineSuffix}`, 3000);
   } catch (err) {
-    showToast('❌ Failed to save Mega Prize settings.');
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.textContent = '✓ Saved locally (cloud sync failed).';
+      setTimeout(() => { if (statusEl) statusEl.style.display = 'none'; }, 4000);
+    }
+    showToast('⚠️ Saved Mega Prize locally; cloud sync failed.');
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -7016,14 +7083,14 @@ async function handleSaveAdminAppSettings(e) {
       freeTicketsAdReward: Math.max(1, getNum('cfgShopFreeTickets', 1))
     },
     storyVideoSilverRule: {
-      storyRequired: Math.max(1, getNum('cfgStoryCountReq', 3)),
-      videoRequired: Math.max(1, getNum('cfgVideoCountReq', 3)),
-      silverReward: Math.max(1, getNum('cfgSilverReward', 5)),
-      ultraProSilverCost: Math.max(0, getNum('cfgUltraProSilverCost', 5))
+      storyCountRequired: Math.max(1, getNum('cfgStoryCountReq', 3)),
+      videoCountRequired: Math.max(1, getNum('cfgVideoCountReq', 3)),
+      silverCoinsReward: Math.max(1, getNum('cfgSilverReward', 5)),
+      ultraProDefaultSilverCost: Math.max(0, getNum('cfgUltraProSilverCost', 5))
     },
     quizDiamondExchange: {
-      diamondCost: Math.max(1, getNum('cfgQuizDiaCost', 1)),
-      bronzeGain: Math.max(1, getNum('cfgQuizBronzeGain', 1)),
+      diamondsCost: Math.max(1, getNum('cfgQuizDiaCost', 1)),
+      bronzeCoinsGain: Math.max(1, getNum('cfgQuizBronzeGain', 1)),
       enabled: document.getElementById('cfgQuizDiaEnabled')?.checked !== false
     },
     seasonPass: {
@@ -7070,25 +7137,31 @@ async function handleSaveAdminAppSettings(e) {
     if (passInputEl) passInputEl.value = String(seasonNumberCfg);
     const titleEl = document.getElementById('passDetailSeasonTitle');
     if (titleEl) titleEl.textContent = `Season ${seasonNumberCfg}: Light the Fuse`;
+    persistAppSettingsLocally(payload);
+    let settingsSaveRes = { ok: false, offline: true };
     if (window.TapEmpireUtils && typeof window.TapEmpireUtils.saveAppSettingsToCloud === 'function') {
-      await window.TapEmpireUtils.saveAppSettingsToCloud(payload);
+      settingsSaveRes = await runCloudSaveWithTimeout(() => window.TapEmpireUtils.saveAppSettingsToCloud(payload), 2500);
     }
     if (window.TapEmpireUtils && typeof window.TapEmpireUtils.savePassEventToCloud === 'function') {
-      await window.TapEmpireUtils.savePassEventToCloud({
+      await runCloudSaveWithTimeout(() => window.TapEmpireUtils.savePassEventToCloud({
         seasonNumber: seasonNumberCfg,
         startTime: passStartTs,
         endTime: passEndTs,
         cycleDurationMs: passCycleMs,
         lastRestartReason: 'admin_season_edit',
         forceSeasonSync: true
-      }, { isTimerRollover: false }).catch(() => {});
+      }, { isTimerRollover: false }), 2500);
     }
+    if (settingsSaveRes.error && !settingsSaveRes.offline && !settingsSaveRes.timedOut) {
+      throw settingsSaveRes.error;
+    }
+    const syncNote = (settingsSaveRes.offline || settingsSaveRes.timedOut) ? ' (saved locally; cloud sync pending)' : '';
     if (msgEl) {
       msgEl.style.display = 'block';
       msgEl.style.color = '#34d399';
-      msgEl.textContent = '✓ Limits, Star Unlock Rule & Pro settings saved to Firebase!';
+      msgEl.textContent = `✓ Limits, Star Unlock Rule & Pro settings saved!${syncNote}`;
     }
-    showToast('✓ All App Settings saved & synced to Firebase!');
+    showToast(`✓ All App Settings saved!${syncNote}`);
   } catch (err) {
     if (msgEl) {
       msgEl.style.display = 'block';

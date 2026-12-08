@@ -22,12 +22,12 @@
 <body class="admin-standalone-body">
   <div class="mobile-container admin-panel-wrapper">
     <!-- Top Sticky Header Bar (Matches Home Page Image 2 Layout) -->
-    <header class="home-header" id="adminTopHeaderBar">
-      <div class="header-user">
-        <div class="user-avatar" style="background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 10px;">🛡️</div>
-        <div class="user-meta">
-          <span class="user-name" id="adminActivePageTitle">Admin Panel</span>
-          <span class="user-level">ADMIN CONTROL</span>
+    <header class="home-header" id="adminTopHeaderBar" style="gap: 0.45rem;">
+      <div class="header-user" style="min-width: 0; flex: 1; overflow: hidden;">
+        <div class="user-avatar" style="background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 10px; flex-shrink: 0;">🛡️</div>
+        <div class="user-meta" style="min-width: 0; flex: 1; overflow: hidden;">
+          <span class="user-name" id="adminActivePageTitle" style="display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Admin Panel</span>
+          <span class="user-level" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">ADMIN CONTROL</span>
         </div>
       </div>
       <div class="header-pills" style="gap: 0.32rem; align-items: center; flex-wrap: nowrap; flex-shrink: 0;">
@@ -99,7 +99,7 @@
         <!-- 1. SUBVIEW: EDIT TASK (Matches Home Page Image 2 Layout 1:1) -->
         <div class="admin-sub-view" id="adminSubTasks">
 
-          <!-- Vertical Task Category Hub Cards (6 Categories matching Image 2) -->
+          <!-- Vertical Task Category Hub Cards (10 Categories) -->
           <div class="task-category-hub" id="adminTaskCategoryHub">
             
             <!-- 1. Common Tasks Card (At Top) -->
@@ -1403,7 +1403,7 @@
                   <div style="font-size: 0.72rem; font-weight: 900; color: #fda4af; margin-bottom: 4px;">🎈 Circle 2 (Balloon)</div>
                   <label class="admin-form-label" for="cfgEvtBalloonName" style="font-size: 0.6rem;">Label</label>
                   <input type="text" id="cfgEvtBalloonName" class="admin-form-input" value="Balloon" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
-                  <label class="admin-form-label" for="cfgEvtBalloonCost" style="font-size: 0.6rem;">Credits = 1 Coin</label>
+                  <label class="admin-form-label" for="cfgEvtBalloonCost" style="font-size: 0.6rem;">Credits = 1 Balloon</label>
                   <input type="number" id="cfgEvtBalloonCost" class="admin-form-input" min="1" value="5" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
                   <label class="admin-form-label" for="cfgEvtBalloonTimerMin" style="font-size: 0.6rem;">Gift Timer (Min)</label>
                   <input type="number" id="cfgEvtBalloonTimerMin" class="admin-form-input" min="1" value="60" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
@@ -1425,7 +1425,7 @@
                   <div style="font-size: 0.72rem; font-weight: 900; color: #fde047; margin-bottom: 4px;">🪁 Circle 3 (Kite)</div>
                   <label class="admin-form-label" for="cfgEvtKiteName" style="font-size: 0.6rem;">Label</label>
                   <input type="text" id="cfgEvtKiteName" class="admin-form-input" value="Kite" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
-                  <label class="admin-form-label" for="cfgEvtKiteCost" style="font-size: 0.6rem;">Credits = 1 Scis</label>
+                  <label class="admin-form-label" for="cfgEvtKiteCost" style="font-size: 0.6rem;">Credits = 1 Kite</label>
                   <input type="number" id="cfgEvtKiteCost" class="admin-form-input" min="1" value="5" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
                   <label class="admin-form-label" for="cfgEvtKiteTimerMin" style="font-size: 0.6rem;">Gift Timer (Min)</label>
                   <input type="number" id="cfgEvtKiteTimerMin" class="admin-form-input" min="1" value="60" style="font-size: 0.72rem; padding: 4px 6px; margin-bottom: 4px;">
@@ -1757,7 +1757,7 @@
         <input type="hidden" id="taskEditId" value="" />
         <input type="hidden" id="taskCreationMode" value="single" />
 
-        <!-- Mission Category (Simple Task vs Premium Task Only) -->
+        <!-- Mission Category (All 10 Categories) -->
         <div class="admin-form-group">
           <label class="admin-form-label" for="taskInputCategory">Task Category / Type *</label>
           <select id="taskInputCategory" class="admin-form-input" onchange="handleAdminTaskCategoryChange(this.value)" style="font-weight: 800;">
