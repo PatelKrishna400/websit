@@ -332,6 +332,50 @@ button:disabled {
   padding: 0.48rem 0.75rem;
 }
 
+/* Step Rows (Live Task Categories & Rules) */
+.steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.step-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.18);
+  border-radius: 10px;
+  padding: 0.52rem 0.65rem;
+}
+
+.step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #7dd3fc;
+  font-size: 0.72rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.step-text {
+  font-size: 0.74rem;
+  color: #cbd5e1;
+  line-height: 1.4;
+  min-width: 0;
+}
+
+.step-text b {
+  color: #ffffff;
+}
+
 /* Step Cards */
 .step-card {
   background: rgba(15, 23, 42, 0.75);
@@ -411,7 +455,8 @@ button:disabled {
   background: rgba(15, 23, 42, 0.95);
 }
 
-.faq-summary {
+.faq-summary,
+.faq-question {
   font-size: 0.78rem;
   font-weight: 800;
   color: #f1f5f9;
@@ -420,10 +465,12 @@ button:disabled {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
   user-select: none;
 }
 
-.faq-summary::-webkit-details-marker {
+.faq-summary::-webkit-details-marker,
+.faq-question::-webkit-details-marker {
   display: none;
 }
 

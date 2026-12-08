@@ -1,6 +1,6 @@
 /**
  * help/script.js — Live Data-Driven Help & Support Controller
- * Pulls live category limits, VIP Star plans, Wallet milestones, Pass status,
+ * Pulls live category limits, Economy & Conversion Rules, Wallet milestones, Pass status,
  * player balances, and syncs support tickets with local history + Admin feedback desk.
  */
 
@@ -31,18 +31,18 @@
     } catch (e) {}
     return {
       categoryLimits: { common: 10, simple: 10, star: 10, pro: 3, ultra: 5, quiz: 30, diamond: 10, story: 10, video: 10, ultra_pro: 5 },
-      vipPlans: [
-        { id: 'vip_500', title: 'VIP Starter', costStars: 500, dailyTasksLimit: 10, durationDays: 15, enabled: true },
-        { id: 'vip_1000', title: 'VIP Popular', costStars: 1000, dailyTasksLimit: 15, durationDays: 30, enabled: true },
-        { id: 'vip_5000', title: 'VIP Max Pass', costStars: 5000, dailyTasksLimit: 30, durationDays: 90, enabled: true }
-      ],
+      shopConfig: { freeCoinsAdReward: 10, freeTicketsAdReward: 1 },
+      starUnlock: { diamondCostPerTask: 1 },
+      storyVideoSilverRule: { storyCountRequired: 3, videoCountRequired: 3, silverCoinsReward: 5, ultraProDefaultSilverCost: 5 },
+      quizDiamondExchange: { diamondsCost: 1, bronzeCoinsGain: 1, enabled: true },
       proGroup: { costAmount: 5000, costCurrency: 'coins', timerMinutes: 1440, dailyLimit: 3 },
+      passMegaEvents: { creditsPerPassLevel: 1, coinsPerCredit: 100 },
       walletOffers: {
         oneTimeOffer: { enabled: true, title: '₹50 Amazon Shopping Voucher', giftAmountInr: 50, starCost: 0, requiredUltraTasks: 1 },
         ultraMilestones: [
-          { title: '₹1,000 Amazon Shopping Voucher', requiredUltraTasks: 3, starCost: 0, enabled: true },
-          { title: '₹5,000 Amazon Shopping Voucher', requiredUltraTasks: 8, starCost: 0, enabled: true },
-          { title: '₹10,000 Amazon Shopping Voucher', requiredUltraTasks: 10, starCost: 0, enabled: true }
+          { title: '₹1,000 Amazon Shopping Voucher', giftAmountInr: 1000, requiredUltraTasks: 3, starCost: 0, enabled: true },
+          { title: '₹5,000 Amazon Shopping Voucher', giftAmountInr: 5000, requiredUltraTasks: 8, starCost: 0, enabled: true },
+          { title: '₹10,000 Amazon Shopping Voucher', giftAmountInr: 10000, requiredUltraTasks: 10, starCost: 0, enabled: true }
         ]
       }
     };
@@ -51,8 +51,8 @@
   function updateHeaderBalances() {
     const coins = parseInt(localStorage.getItem('user_coins') || localStorage.getItem('task_game_coins') || '0', 10) || 0;
     const stars = parseInt(localStorage.getItem('user_stars') || localStorage.getItem('task_game_stars') || '0', 10) || 0;
-    const tickets = parseInt(localStorage.getItem('user_tickets') || '0', 10) || 0;
-    const diamonds = parseInt(localStorage.getItem('user_diamonds') || '0', 10) || 0;
+    const tickets = parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || localStorage.getItem('task_game_tickets') || '0', 10) || 0;
+    const diamonds = parseInt(localStorage.getItem('task_user_diamonds') || localStorage.getItem('user_diamonds') || '0', 10) || 0;
     const passLvl = parseInt(localStorage.getItem('task_pass_level') || '0', 10) || 0;
 
     const topCoinEl = document.getElementById('helpBalanceTop');
@@ -104,17 +104,67 @@
       `).join('');
     }
 
-    // 2. VIP Plans (3 Tiers)
-    const vipEl = document.getElementById('helpVipPlansData');
-    if (vipEl) {
-      const plans = Array.isArray(settings.vipPlans) ? settings.vipPlans : [];
-      vipEl.innerHTML = plans.map((p) => `
+    // 2. Live Economy & Conversion Rules (replaces obsolete VIP Plans section)
+    const ecoEl = document.getElementById('helpEconomyRulesData');
+    if (ecoEl) {
+      const shopCfg = settings.shopConfig || {};
+      const freeCoinsAd = Math.max(1, parseInt(shopCfg.freeCoinsAdReward ?? 10, 10) || 10);
+      const freeTicketsAd = Math.max(1, parseInt(shopCfg.freeTicketsAdReward ?? 1, 10) || 1);
+      const starDiaCost = Math.max(0, parseInt((settings.starUnlock || {}).diamondCostPerTask ?? 1, 10) || 1);
+      const quizEx = settings.quizDiamondExchange || {};
+      const exDiaCost = Math.max(1, parseInt(quizEx.diamondsCost ?? 1, 10) || 1);
+      const exBronzeGain = Math.max(1, parseInt(quizEx.bronzeCoinsGain ?? 1, 10) || 1);
+      const svRule = settings.storyVideoSilverRule || {};
+      const reqStory = Math.max(1, parseInt(svRule.storyCountRequired ?? 3, 10) || 3);
+      const reqVideo = Math.max(1, parseInt(svRule.videoCountRequired ?? 3, 10) || 3);
+      const silverGain = Math.max(1, parseInt(svRule.silverCoinsReward ?? 5, 10) || 5);
+      const ultraProSilverCost = Math.max(1, parseInt(svRule.ultraProDefaultSilverCost ?? 5, 10) || 5);
+      const proCfg = settings.proGroup || {};
+      const proCost = Number(proCfg.costAmount || 5000).toLocaleString();
+      const proCurr = escapeHtml(proCfg.costCurrency || 'coins');
+      const passMega = settings.passMegaEvents || {};
+      const creditsPerLvl = Math.max(1, parseInt(passMega.creditsPerPassLevel ?? 1, 10) || 1);
+
+      const ecoRows = [
+        {
+          color: '#fde047',
+          title: '📺 Shop Free Ad Rewards',
+          meta: `Watch 1 short Ad in Shop for +${freeCoinsAd.toLocaleString()} Free Coins or +${freeTicketsAd.toLocaleString()} Free Ticket${freeTicketsAd === 1 ? '' : 's'}`,
+          pill: `+${freeCoinsAd} 🪙 / +${freeTicketsAd} 🎟️`
+        },
+        {
+          color: '#38bdf8',
+          title: '💎 Diamond → Bronze & Star Unlock',
+          meta: `Convert ${exDiaCost} 💎 → +${exBronzeGain} 🥉 Bronze (Quiz Tasks page only) • Unlock Star Tasks with ${starDiaCost} 💎`,
+          pill: `${exDiaCost} 💎 → ${exBronzeGain} 🥉`
+        },
+        {
+          color: '#e2e8f0',
+          title: '🎧🎬 Story & Video → Silver → Ultra Pro',
+          meta: `Complete ${reqStory} Story + ${reqVideo} Video tasks to win +${silverGain} 🥈 Silver • Unlock Ultra Pro (${ultraProSilverCost} 🥈) for +1 Wallet Credit`,
+          pill: `${reqStory}+${reqVideo} → +${silverGain} 🥈`
+        },
+        {
+          color: '#c084fc',
+          title: '📦 Pro Pack & Ultra Tasks',
+          meta: `Pro Pack unlocks 3 tasks (${proCost} ${proCurr}) • Ultra Tasks unlock with Stars (⭐) to earn more Stars (not Wallet Credits)`,
+          pill: 'Pro / Ultra'
+        },
+        {
+          color: '#34d399',
+          title: '🎫 Pass 0/10 Tasks Cycle & 3-Circle Events',
+          meta: `Every task adds +1 Pass Level (up to 500), fills the 0/10 Tasks bar (+${creditsPerLvl} Event Credit/Lvl), and unlocks Gift Boxes & Snow/Balloon/Kite events`,
+          pill: '0/10 Tasks'
+        }
+      ];
+
+      ecoEl.innerHTML = ecoRows.map((r) => `
         <div class="help-data-row">
           <div>
-            <b style="color:#fde047;">👑 ${escapeHtml(p.title || 'VIP Plan')}</b>
-            <span class="help-row-meta">${Number(p.dailyTasksLimit || 10)} Star Tasks/day • ${Number(p.durationDays || 15)} Days</span>
+            <b style="color:${r.color};">${r.title}</b>
+            <span class="help-row-meta">${r.meta}</span>
           </div>
-          <span class="help-row-pill">${Number(p.costStars || 500).toLocaleString()} ⭐</span>
+          <span class="help-row-pill">${r.pill}</span>
         </div>
       `).join('');
     }
@@ -145,7 +195,7 @@
       const oto = wOffers.oneTimeOffer || {};
       const milestones = Array.isArray(wOffers.ultraMilestones) ? wOffers.ultraMilestones.filter(m => m.enabled !== false) : [];
       const rows = [
-        `<div class="help-data-row"><div><b style="color:#38bdf8;">🎫 Battle Pass (Fixed Track)</b><span class="help-row-meta">500 Levels • 1 Task Completed = 1 Level Up</span></div><span class="help-row-pill">3,000 ⭐</span></div>`
+        `<div class="help-data-row"><div><b style="color:#38bdf8;">🎫 Battle Pass (500 Levels)</b><span class="help-row-meta">0/10 Tasks cycle • Gift Boxes + 3-Circle Snow/Balloon/Kite Events</span></div><span class="help-row-pill">3,000 ⭐</span></div>`
       ];
       if (oto.enabled !== false) {
         rows.push(`<div class="help-data-row"><div><b style="color:#fb7185;">⏱️ ${escapeHtml(oto.title || '₹50 Amazon Voucher')}</b><span class="help-row-meta">Needs ${Number(oto.requiredUltraTasks || 1)} Ultra Pro Credit${Number(oto.starCost || 0) > 0 ? ` + ${Number(oto.starCost || 0).toLocaleString()} ⭐` : ''}</span></div><span class="help-row-pill">₹${Number(oto.giftAmountInr || 50)}</span></div>`);
@@ -153,7 +203,7 @@
       milestones.forEach((m) => {
         rows.push(`<div class="help-data-row"><div><b style="color:#34d399;">🎁 ${escapeHtml(m.title || 'Amazon Gift Card')}</b><span class="help-row-meta">${Number(m.requiredUltraTasks || 3)} Ultra Pro Credits${Number(m.starCost || 0) > 0 ? ` + ${Number(m.starCost || 0).toLocaleString()} ⭐` : ''}</span></div><span class="help-row-pill">₹${Number(m.giftAmountInr || 500).toLocaleString()}</span></div>`);
       });
-      rows.push(`<div class="help-data-row"><div><b style="color:#4ade80;">✅ Approved Payout Voucher</b><span class="help-row-meta">Instant status &amp; Amazon Gift Card (₹500) approval tracking</span></div><span class="help-row-pill">Wallet</span></div>`);
+      rows.push(`<div class="help-data-row"><div><b style="color:#4ade80;">✅ Approved Payout Voucher</b><span class="help-row-meta">Instant status &amp; Amazon Gift Card (₹50 / ₹1,000 / ₹5,000 / ₹10,000) tracking</span></div><span class="help-row-pill">Wallet</span></div>`);
       pwEl.innerHTML = rows.join('');
     }
   }
