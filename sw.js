@@ -1,5 +1,5 @@
 /* Tap Empire Service Worker — Instant Cache & Fast Cross-Page App Shell */
-const CACHE_NAME = 'tap-empire-v2';
+const CACHE_NAME = 'tap-empire-v3';
 const MEDIA_EXT_RE = /\.(?:png|jpe?g|webp|webm|gif|ico|svg)$/i;
 const SHELL_EXT_RE = /\.(?:html|css|js)$/i;
 
@@ -21,7 +21,20 @@ const CORE_PRECACHE_URLS = [
   './frontend/page/profile/index.html',
   './frontend/page/profile/style.css',
   './frontend/page/profile/script.js',
+  './frontend/page/help/index.html',
+  './frontend/page/help/style.css',
+  './frontend/page/help/script.js',
   './frontend/page/leaderboard/index.html',
+  './frontend/page/leaderboard/script.js',
+  './frontend/page/leaderboard/assets/hero-berserker-sticker.png',
+  './frontend/page/leaderboard/assets/gift-coin-closed.png',
+  './frontend/page/leaderboard/assets/gift-coin-open.png',
+  './frontend/page/leaderboard/assets/gift-ticket-closed.png',
+  './frontend/page/leaderboard/assets/gift-ticket-open.png',
+  './frontend/page/leaderboard/assets/gift-diamond-closed.png',
+  './frontend/page/leaderboard/assets/gift-diamond-open.png',
+  './frontend/page/leaderboard/assets/gift-star-closed.png',
+  './frontend/page/leaderboard/assets/gift-star-open.png',
   './frontend/page/tasks/index.html',
   './frontend/page/tasks/script.js'
 ];
