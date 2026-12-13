@@ -4930,9 +4930,12 @@ body {
    FEEDBACK TAB & STAR RATING STYLES
    ========================================================================== */
 .profile-link-item.highlight-feedback {
-  background: linear-gradient(135deg, #241604 0%, #100a02 100%) !important;
-  border: 1.5px solid rgba(245, 158, 11, 0.35) !important;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5) !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  background-image: none !important;
+  backdrop-filter: blur(18px) saturate(110%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(110%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.20) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
   padding: 0.85rem 1rem !important;
   display: flex !important;
   align-items: center !important;
@@ -4943,9 +4946,11 @@ body {
 }
 
 .profile-link-item.highlight-feedback:hover {
-  border-color: #fbbf24 !important;
+  background: rgba(255, 255, 255, 0.13) !important;
+  background-image: none !important;
+  border-color: rgba(255, 255, 255, 0.36) !important;
   transform: translateY(-2px) !important;
-  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.25) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
 }
 
 .star-rating-item {

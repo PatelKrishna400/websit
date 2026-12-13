@@ -12,6 +12,7 @@ try {
   syncChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
   syncChannel.onmessage = () => {
     if (typeof updateAdminLiveDisplays === 'function') updateAdminLiveDisplays();
+    if (typeof renderTgProfileUI === 'function') renderTgProfileUI();
     if (typeof updateProfileOverviewStats === 'function') updateProfileOverviewStats();
   };
 } catch (e) {}
@@ -2421,14 +2422,17 @@ function saveTgProfile(profile) {
 function renderTgProfileUI() {
   const p = getTgProfile();
 
-  // Name
+  // Name: prefer player_username when tg_user_profile holds only default/empty names
   const nameEl = document.getElementById('tgProfileDisplayName');
-  const fullName = [p.firstName, p.lastName].filter(Boolean).join(' ') || 'Task Earner';
+  const storedPlayerName = (localStorage.getItem('player_username') || '').trim();
+  const tgCombinedName = [p.firstName, p.lastName].filter(Boolean).join(' ').trim();
+  const isDefaultTgName = !tgCombinedName || tgCombinedName === 'Task' || tgCombinedName === 'Earner' || tgCombinedName === 'Task Earner';
+  const fullName = (isDefaultTgName && storedPlayerName) ? storedPlayerName : (tgCombinedName || storedPlayerName || 'Player');
   if (nameEl) nameEl.textContent = fullName;
 
-  // Big 3D Borderless Avatar
+  // Big 3D Borderless Avatar: prefer localStorage player_avatar over stale p.avatar
   const bigAvatar = document.getElementById('tgProfileBigAvatar');
-  const savedAvatar = p.avatar || localStorage.getItem('player_avatar') || 'avatar-1.png';
+  const savedAvatar = (localStorage.getItem('player_avatar') || '').trim() || p.avatar || 'avatar-1.png';
   renderBorderless3DAvatar(bigAvatar, savedAvatar, 72);
   renderBorderless3DAvatar(document.getElementById('headerUserAvatar'), savedAvatar, 36);
 
@@ -2449,6 +2453,7 @@ function renderTgProfileUI() {
     el.style.display = 'none';
   });
 }
+window.renderTgProfileUI = renderTgProfileUI;
 
 function applyTgProfileAccentColor(color, save = true) {
   const heroCard = document.getElementById('tgProfileHeroCard');
@@ -2533,15 +2538,26 @@ let selectedEditAvatar = "avatar-1.png";
 
 function openEditTgProfileModal() {
   const p = getTgProfile();
-  selectedEditAvatar = resolveAvatarFileName(p.avatar || localStorage.getItem('player_avatar') || "avatar-1.png");
+  selectedEditAvatar = resolveAvatarFileName((localStorage.getItem('player_avatar') || '').trim() || p.avatar || "avatar-1.png");
 
   const firstNameIn = document.getElementById('inputTgFirstName');
   const lastNameIn = document.getElementById('inputTgLastName');
   const usernameIn = document.getElementById('inputTgUsername');
   const bioIn = document.getElementById('inputTgBio');
 
-  if (firstNameIn) firstNameIn.value = (p.firstName && p.firstName !== 'Nova') ? p.firstName : "Task";
-  if (lastNameIn) lastNameIn.value = p.lastName || "Earner";
+  const storedPlayerName = (localStorage.getItem('player_username') || '').trim();
+  const tgCombinedName = [p.firstName, p.lastName].filter(Boolean).join(' ').trim();
+  const isDefaultTgName = !tgCombinedName || tgCombinedName === 'Task' || tgCombinedName === 'Earner' || tgCombinedName === 'Task Earner';
+  let initFirst = (p.firstName && p.firstName !== 'Nova') ? p.firstName : "Task";
+  let initLast = p.lastName || "Earner";
+  if (isDefaultTgName && storedPlayerName && storedPlayerName !== 'Player') {
+    const parts = storedPlayerName.split(/\s+/);
+    initFirst = parts[0] || initFirst;
+    initLast = parts.slice(1).join(' ');
+  }
+
+  if (firstNameIn) firstNameIn.value = initFirst;
+  if (lastNameIn) lastNameIn.value = initLast;
   if (usernameIn) usernameIn.value = ((p.username && p.username !== 'nova_earner') ? p.username : "task_earner").replace('@', '');
   if (bioIn) bioIn.value = p.bio || "";
 
@@ -2729,8 +2745,8 @@ function updateProfileOverviewStats() {
   const streakEl = document.getElementById('profileStatStreak');
   if (tasksEl) tasksEl.textContent = tasksNum.toLocaleString();
   if (levelEl) {
-    const tier = Math.max(1, Math.floor(tasksNum / 10) + 1);
-    levelEl.textContent = tier.toString();
+    const passLevel = Math.max(0, parseInt(localStorage.getItem('task_pass_level') || '0', 10) || 0);
+    levelEl.textContent = String(passLevel);
   }
   if (streakEl) streakEl.textContent = String(streakNum);
 }
@@ -2738,11 +2754,13 @@ window.updateProfileOverviewStats = updateProfileOverviewStats;
 
 window.addEventListener('balance:changed', () => {
   updateAdminLiveDisplays();
+  renderTgProfileUI();
   updateProfileOverviewStats();
 });
 
 window.addEventListener('balance:synced', () => {
   updateAdminLiveDisplays();
+  renderTgProfileUI();
   updateProfileOverviewStats();
 });
 
@@ -2755,6 +2773,8 @@ window.addEventListener('tasks:changed', () => {
 });
 
 window.addEventListener('firebase:ready', () => {
+  updateAdminLiveDisplays();
+  renderTgProfileUI();
   updateProfileOverviewStats();
 });
 
@@ -2770,18 +2790,21 @@ window.addEventListener('storage', (e) => {
   if (e.key === 'task_game_coins' || e.key === 'task_game_stars') {
     updateAdminLiveDisplays();
   }
-  if (e.key === TG_PROFILE_KEY) {
+  if (e.key === TG_PROFILE_KEY || e.key === 'player_avatar') {
     renderTgProfileUI();
+    updateAdminLiveDisplays();
   }
   if (e.key === REFERRALS_LIST_KEY) {
     renderReferralStatsAndList();
   }
   if (e.key === 'player_username' || e.key === 'player_logged_in') {
     if (typeof updatePlayerSessionUI === 'function') updatePlayerSessionUI();
+    renderTgProfileUI();
     updateAdminLiveDisplays();
   }
   if (
     !e.key ||
+    e.key === 'task_pass_level' ||
     e.key === 'task_game_total_tasks_completed' ||
     e.key === 'completed_tasks_count' ||
     e.key === 'task_game_ads_watched_count' ||
@@ -3381,6 +3404,8 @@ window.addEventListener('profile:cloudSynced', () => {
     if (typeof updateProfileDisplays === 'function') updateProfileDisplays();
     if (typeof updateLiveBalanceDisplay === 'function') updateLiveBalanceDisplay();
     if (typeof renderReferralStatsAndList === 'function') renderReferralStatsAndList();
+    if (typeof updateAdminLiveDisplays === 'function') updateAdminLiveDisplays();
+    if (typeof renderTgProfileUI === 'function') renderTgProfileUI();
     if (typeof updateProfileOverviewStats === 'function') updateProfileOverviewStats();
   } catch (e) {}
 });
