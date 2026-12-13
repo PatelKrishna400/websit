@@ -5010,7 +5010,7 @@ function mergeWalletOffers(baseOffers, incomingOffers) {
   const inc = incomingOffers && typeof incomingOffers === 'object' ? incomingOffers : {};
   const base = baseOffers && typeof baseOffers === 'object' ? baseOffers : def;
   const mergedOto = { ...def.oneTimeOffer, enabled: false };
-  const milestones = Array.isArray(inc.ultraMilestones)
+  const milestones = (Array.isArray(inc.ultraMilestones) && inc.ultraMilestones.length > 0)
     ? inc.ultraMilestones
         .filter(m => m && Number(m.giftAmountInr || 0) !== 50)
         .map((m, idx) => {
@@ -5276,7 +5276,7 @@ function listenToAppSettings(callback) {
     if (typeof rawObj.settingsJson === 'string' && rawObj.settingsJson.trim()) {
       try { parsedFromJson = JSON.parse(rawObj.settingsJson) || {}; } catch (e) {}
     }
-    const structuredKeys = ['categoryLimits', 'shopConfig', 'starUnlock', 'storyVideoSilverRule', 'quizDiamondExchange', 'vipPlan', 'vipPlans', 'proGroup', 'dailyProgression', 'walletOffers', 'eventLevels', 'seasonPass', 'passMegaEvents', 'telegramBotLink', 'defaultTaskCode', 'adConfig', 'quizBank'];
+    const structuredKeys = ['categoryLimits', 'shopConfig', 'starUnlock', 'storyVideoSilverRule', 'quizDiamondExchange', 'vipPlan', 'vipPlans', 'proGroup', 'dailyProgression', 'walletOffers', 'walletWithdrawalRules', 'eventLevels', 'seasonPass', 'passMegaEvents', 'telegramBotLink', 'defaultTaskCode', 'adConfig', 'quizBank'];
     const structuredOverrides = {};
     structuredKeys.forEach((k) => {
       if (rawObj[k] !== undefined) structuredOverrides[k] = rawObj[k];
