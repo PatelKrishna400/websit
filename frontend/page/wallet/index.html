@@ -56,72 +56,24 @@
     <!-- Page Content -->
     <main class="page-content">
 
-      <!-- Wallet Vouchers Mode Switcher Tabs (Standard Vouchers / Time Offer) -->
-      <div class="wallet-nav-switcher" style="display: flex; gap: 6px; margin-bottom: 0;">
-        <button type="button" class="wallet-switcher-tab active" id="tabWalletStandard" onclick="switchWalletTab('standard')" style="flex: 1; padding: 0.48rem 0.75rem; font-size: 0.78rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
-          <img src="../../assets/stickers/sticker-gift.png" alt="" class="ui-3d-sticker-sm" decoding="async" />
-          <span>Vouchers &amp; Milestones</span>
-        </button>
-        <button type="button" class="wallet-switcher-tab" id="tabWalletOneTime" onclick="switchWalletTab('onetime')" style="flex: 1; padding: 0.48rem 0.75rem; font-size: 0.78rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
-          <img src="../../assets/stickers/sticker-timer.png" alt="" class="ui-3d-sticker-sm" decoding="async" />
-          <span>Time Offer</span>
-          <span id="tabTimeOfferBadge" style="font-size: 0.65rem; padding: 2px 7px; font-weight: 900;">₹50</span>
-        </button>
-      </div>
-
-      <!-- Wallet-Only Ultra Task Credits Strip (Independent of Pass Page) -->
+      <!-- Wallet-Only Ultra Task Credits Strip -->
       <div id="walletUltraCreditsStrip" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0.5rem 0.85rem;margin-bottom:0;flex-wrap:wrap;">
         <div style="font-size:0.78rem;font-weight:900;color:#f8fafc;display:flex;align-items:center;gap:6px;">
           <img src="../../assets/stickers/sticker-bolt.png" alt="" class="ui-3d-sticker-sm" decoding="async" />
-          <span>Available Ultra Pro Credits:</span>
+          <span>Available Ultra Credits:</span>
           <b id="walletUltraCreditsVal" style="color:#ffffff;font-size:0.9rem;">0</b>
         </div>
-        <div style="font-size:0.7rem;font-weight:700;color:#cbd5e1;">
-          Ultra Pro Completed: <b id="walletUltraTotalVal" style="color:#38bdf8;">0</b>
+        <div style="font-size:0.7rem;font-weight:700;color:#cbd5e1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span>Ultra Completed: <b id="walletUltraTotalVal" style="color:#38bdf8;">0</b></span>
         </div>
       </div>
 
-      <!-- VIEW 1: Unified Gift Card & Ultra Credit Offers (Admin-Configurable) -->
+      <!-- VIEW 1: Unified Gift Card & Ultra Credit Offers -->
       <div class="giftcard-list" id="walletViewStandard">
 
         <!-- Dynamic Gift Cards & Ultra Milestone Offers (Single unified non-duplicated list) -->
         <div id="walletUltraMilestonesContainer" style="display:flex;flex-direction:column;gap:0.38rem;"></div>
 
-      </div>
-
-      <!-- VIEW 2: Time Offer / One-Time Offer (Dynamic Admin-Configured) -->
-      <div class="giftcard-list" id="walletViewOneTime" style="display: none;">
-        <div id="walletOneTimeOfferContainer">
-          <div class="giftcard-card" id="cardOption50" style="border-color: rgba(244, 63, 94, 0.55); box-shadow: 0 0 25px rgba(244, 63, 94, 0.2);">
-            <div class="giftcard-media">
-              <img src="assets/amazon_50.jpg" alt="₹50 Amazon Shopping Voucher" class="giftcard-img" loading="eager" decoding="sync" />
-            </div>
-            <div class="giftcard-content">
-              <div class="giftcard-meta">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <span class="giftcard-brand wallet-brand-row" style="color: #f43f5e;">
-                    <img src="../../assets/stickers/sticker-timer.png" alt="" class="ui-3d-sticker-xs" decoding="async" />
-                    <span>TIME OFFER • 1-TIME UNLOCK</span>
-                  </span>
-                  <span id="oneTimeCountdownBadge" style="display:inline-flex;align-items:center;gap:4px;font-size:0.7rem;font-weight:900;color:#fbbf24;background:rgba(245,158,11,0.18);border:1px solid rgba(245,158,11,0.4);padding:2px 8px;border-radius:999px;"><img src="../../assets/stickers/sticker-timer.png" alt="" class="ui-3d-sticker-xs" decoding="async" /> Loading...</span>
-                </div>
-                <h3 class="giftcard-name" id="oneTimeOfferTitle">₹50 Amazon Shopping Voucher</h3>
-                <div id="oneTimeOfferReqStrip" style="font-size:0.72rem;color:#cbd5e1;margin-top:4px;font-weight:700;">Requires 1 Ultra Pro Credit • Uses 1 Credit</div>
-              </div>
-              <div class="giftcard-actions-bar">
-                <div class="giftcard-price">
-                  <span class="price-star"><img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-sm" decoding="async" /></span>
-                  <span class="price-val" id="oneTimeOfferStarsVal" style="color: #f43f5e;">0</span>
-                  <span class="price-unit">Stars</span>
-                </div>
-                <button class="btn-buy-giftcard" id="btnBuyOneTimeOffer" onclick="openConfiguredOneTimeOffer()">
-                  <img src="../../assets/stickers/sticker-unlock.png" alt="" class="ui-3d-sticker-xs" decoding="async" />
-                  <span>Unlock Offer</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
 
       <!-- Recent Transactions & Approved Requests -->

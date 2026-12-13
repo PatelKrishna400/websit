@@ -44,21 +44,33 @@ function getWalletSettings() {
   } catch (e) {}
   return {
     oneTimeOffer: {
-      enabled: true,
-      title: '₹50 Amazon Shopping Voucher',
-      giftAmountInr: 50,
-      starCost: 0,
-      requiredUltraTasks: 1,
-      deductUltraTasks: 1,
+      enabled: false,
+      title: '₹1,000 Amazon Shopping Voucher',
+      giftAmountInr: 1000,
+      starCost: 1000,
+      requiredUltraTasks: 90,
+      deductUltraTasks: 90,
       timerHours: 48,
       countdownEndMs: 0
     },
     ultraMilestones: [
-      { id: 'ultra_ms_3', title: '₹1,000 Amazon Shopping Voucher', requiredUltraTasks: 3, deductUltraTasks: 3, giftAmountInr: 1000, starCost: 0, enabled: true },
-      { id: 'ultra_ms_8', title: '₹5,000 Amazon Shopping Voucher', requiredUltraTasks: 8, deductUltraTasks: 8, giftAmountInr: 5000, starCost: 0, enabled: true },
-      { id: 'ultra_ms_10', title: '₹10,000 Amazon Shopping Voucher', requiredUltraTasks: 10, deductUltraTasks: 10, giftAmountInr: 10000, starCost: 0, enabled: true }
+      { id: 'ultra_ms_50', title: '₹1,000 Amazon Shopping Voucher', requiredUltraTasks: 50, deductUltraTasks: 50, giftAmountInr: 1000, starCost: 10000, enabled: true },
+      { id: 'ultra_ms_100', title: '₹5,000 Amazon Shopping Voucher', requiredUltraTasks: 100, deductUltraTasks: 100, giftAmountInr: 5000, starCost: 50000, enabled: true },
+      { id: 'ultra_ms_250', title: '₹10,000 Amazon Shopping Voucher', requiredUltraTasks: 250, deductUltraTasks: 250, giftAmountInr: 10000, starCost: 100000, enabled: true }
     ]
   };
+}
+
+const FOUR_MONTHS_MS = 120 * 24 * 60 * 60 * 1000;
+function getUltraCompletedLast4Months() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('wallet_ultra_completion_timestamps') || '[]');
+    if (Array.isArray(raw) && raw.length > 0) {
+      const cutoff = Date.now() - FOUR_MONTHS_MS;
+      return raw.filter(ts => Number(ts) >= cutoff).length;
+    }
+  } catch (e) {}
+  return getUltraTotalCompleted();
 }
 
 function getUltraCredits() {
@@ -85,18 +97,7 @@ function getClaimedWalletOffersMap() {
 }
 
 function getOneTimeOfferConfig() {
-  const w = getWalletSettings();
-  const def = {
-    enabled: true,
-    title: '₹50 Amazon Shopping Voucher',
-    giftAmountInr: 50,
-    starCost: 0,
-    requiredUltraTasks: 1,
-    deductUltraTasks: 1,
-    timerHours: 48,
-    countdownEndMs: 0
-  };
-  return { ...def, ...(w.oneTimeOffer || {}) };
+  return { enabled: false, giftAmountInr: 0 };
 }
 
 function getOneTimeOfferDeadlineMs(cfg) {
@@ -309,10 +310,12 @@ function renderWalletUltraMilestones() {
   if (!container) return;
 
   const w = getWalletSettings();
-  const list = Array.isArray(w.ultraMilestones) ? w.ultraMilestones.filter(m => m && m.enabled !== false) : [];
+  const rawList = Array.isArray(w.ultraMilestones) ? w.ultraMilestones : [];
+  // Remove ₹50 gift card offers; require both Stars and Ultra Task Credits on all gift cards
+  const list = rawList.filter(m => m && m.enabled !== false && Number(m.giftAmountInr || 0) !== 50);
   if (list.length === 0) {
     container.dataset.lastRenderedHtml = '';
-    container.innerHTML = `<div style="padding:1rem;text-align:center;color:#94a3b8;font-size:0.8rem;">No offers configured in Admin Panel yet.</div>`;
+    container.innerHTML = `<div style="padding:1rem;text-align:center;color:#94a3b8;font-size:0.8rem;">No offers configured yet.</div>`;
     return;
   }
 
@@ -321,10 +324,12 @@ function renderWalletUltraMilestones() {
 
   const nextHtml = list.map(m => {
     const id = String(m.id || `ultra_ms_${m.requiredUltraTasks}`);
-    const req = Math.max(1, parseInt(m.requiredUltraTasks || 20, 10) || 20);
-    const deduct = Math.max(0, parseInt(m.deductUltraTasks !== undefined ? m.deductUltraTasks : req, 10) || 0);
-    const gift = Math.max(1, parseInt(m.giftAmountInr || 1000, 10) || 1000);
-    const starCost = Math.max(0, parseInt(m.starCost || 0, 10) || 0);
+    const gift = Math.max(1000, parseInt(m.giftAmountInr || 1000, 10) || 1000);
+    const req = gift >= 10000 ? 250 : (gift >= 5000 ? 100 : 50);
+    const deduct = req;
+    const defaultStars = gift * 10;
+    const parsedStar = m.starCost !== undefined ? parseInt(m.starCost, 10) : defaultStars;
+    const starCost = (Number.isFinite(parsedStar) && parsedStar > 0) ? Math.max(defaultStars, parsedStar) : defaultStars;
     const shownProg = Math.min(credits, req);
     const pct = Math.min(100, Math.round((shownProg / req) * 100));
     const hasCredits = credits >= req && credits >= deduct;
@@ -341,14 +346,14 @@ function renderWalletUltraMilestones() {
         <div class="giftcard-content">
           <div class="giftcard-meta">
             <span class="giftcard-brand wallet-brand-row" style="color: #fde047;">
-              ${walletStickerHtml('sticker-ultrapro.png')}
-              <span>ULTRA PRO OFFER • ${req.toLocaleString()} CREDIT${req === 1 ? '' : 'S'}${starCost > 0 ? ` + ${starCost.toLocaleString()}` : ''}</span>
-              ${starCost > 0 ? walletStickerHtml('sticker-star.png') : ''}
+              ${walletStickerHtml('sticker-bolt.png')}
+              <span>ULTRA OFFER • ${req.toLocaleString()} CREDITS + ${starCost.toLocaleString()}</span>
+              ${walletStickerHtml('sticker-star.png')}
             </span>
             <h3 class="giftcard-name">${safeTitle}</h3>
             <div style="margin-top:5px;">
               <div style="display:flex;justify-content:space-between;font-size:0.68rem;font-weight:800;color:#cbd5e1;margin-bottom:3px;">
-                <span>Credits: ${shownProg.toLocaleString()} / ${req.toLocaleString()}</span>
+                <span>Ultra Tasks / Credits: ${shownProg.toLocaleString()} / ${req.toLocaleString()}</span>
                 <span style="color:#38bdf8;">Uses ${deduct.toLocaleString()} Credits</span>
               </div>
               <div style="height:7px;background:rgba(15,23,42,0.9);border-radius:999px;overflow:hidden;border:1px solid rgba(250,204,21,0.3);">
@@ -358,9 +363,9 @@ function renderWalletUltraMilestones() {
           </div>
           <div class="giftcard-actions-bar">
             <div class="giftcard-price">
-              <span class="price-star">${walletStickerHtml(starCost > 0 ? 'sticker-star.png' : 'sticker-bolt.png', '', 'ui-3d-sticker-sm')}</span>
-              <span class="price-val">${starCost > 0 ? starCost.toLocaleString() : deduct.toLocaleString()}</span>
-              <span class="price-unit">${starCost > 0 ? `Stars + ${deduct} Credits` : 'Credits'}</span>
+              <span class="price-star">${walletStickerHtml('sticker-star.png', '', 'ui-3d-sticker-sm')}</span>
+              <span class="price-val">${starCost.toLocaleString()}</span>
+              <span class="price-unit">Stars + ${deduct} Credits</span>
             </div>
             <button class="btn-buy-giftcard" data-claim-milestone="${escapeHtml(id)}" onclick='openConfiguredMilestoneOffer(${JSON.stringify(id)})' style="${canUnlock ? 'background:linear-gradient(135deg,#f59e0b,#d97706);color:#1e1b4b;' : ''}">${walletStickerHtml('sticker-unlock.png')}<span>Unlock Request</span></button>
           </div>
@@ -392,10 +397,12 @@ function openConfiguredMilestoneOffer(milestoneId) {
   const w = getWalletSettings();
   const m = (w.ultraMilestones || []).find(x => String(x.id) === String(milestoneId));
   if (!m) return;
-  const gift = Math.max(1, parseInt(m.giftAmountInr || 1000, 10) || 1000);
-  const starCost = Math.max(0, parseInt(m.starCost || 0, 10) || 0);
-  const reqUltra = Math.max(1, parseInt(m.requiredUltraTasks || 100, 10) || 100);
-  const deductUltra = Math.max(0, parseInt(m.deductUltraTasks !== undefined ? m.deductUltraTasks : reqUltra, 10) || 0);
+  const gift = Math.max(1000, parseInt(m.giftAmountInr || 1000, 10) || 1000);
+  const defaultStars = gift * 10;
+  const parsedStar = m.starCost !== undefined ? parseInt(m.starCost, 10) : defaultStars;
+  const starCost = (Number.isFinite(parsedStar) && parsedStar > 0) ? Math.max(defaultStars, parsedStar) : defaultStars;
+  const reqUltra = gift >= 10000 ? 250 : (gift >= 5000 ? 100 : 50);
+  const deductUltra = reqUltra;
   openBuyModal(gift, starCost, m.title || `₹${gift.toLocaleString()} Amazon Shopping Voucher`, getVoucherImageForInr(gift), {
     offerKey: String(m.id),
     reqUltra,
@@ -476,14 +483,15 @@ function openBuyModal(rsAmount, starCost, title, imgPath, offerOpts) {
 
   if (imgEl) imgEl.src = imgPath;
   if (titleEl) titleEl.textContent = title;
+  const effectiveStarCostEarly = Math.max(1, parseInt(starCost || 0, 10) || 1);
   if (costEl) {
     costEl.textContent = deductUltra > 0
-      ? `${starCost > 0 ? starCost.toLocaleString() + ' Stars + ' : ''}${deductUltra.toLocaleString()} Ultra Pro Credits`
-      : `${starCost.toLocaleString()} Stars`;
+      ? `${effectiveStarCostEarly.toLocaleString()} Stars + ${deductUltra.toLocaleString()} Ultra Credits`
+      : `${effectiveStarCostEarly.toLocaleString()} Stars`;
   }
 
   if (rsInput) rsInput.value = rsAmount;
-  if (starsInput) starsInput.value = starCost;
+  if (starsInput) starsInput.value = effectiveStarCostEarly;
   if (titleInput) titleInput.value = title;
   if (imgInput) imgInput.value = imgPath;
   if (offerKeyInput) offerKeyInput.value = offerKey;
@@ -510,7 +518,7 @@ function openBuyModal(rsAmount, starCost, title, imgPath, offerOpts) {
   const tasksSubEl = document.getElementById('buyReqTasksSub');
   if (tasksLabelEl) {
     tasksLabelEl.innerHTML = useUltraGate
-      ? `${walletStickerHtml('sticker-ultrapro.png')} <span>Ultra Pro Credits Required (Deducts ${deductUltra} Credits)</span>`
+      ? `${walletStickerHtml('sticker-bolt.png')} <span>Ultra Task Credits Required (Deducts ${deductUltra} Credits)</span>`
       : `${walletStickerHtml('sticker-web.png')} <span>Web Tasks Completed</span>`;
   }
   if (tasksValEl) tasksValEl.textContent = `${completedCount} / ${requiredTasks} (${tasksPct}%)`;
@@ -519,21 +527,20 @@ function openBuyModal(rsAmount, starCost, title, imgPath, offerOpts) {
 
   // 2. Loading Bar 2: Stars Balance
   userStars = parseInt(localStorage.getItem('task_game_stars') || '0', 10);
-  const starsPct = starCost > 0 ? Math.min(100, Math.round((userStars / starCost) * 100)) : 100;
+  const effectiveStarCost = Math.max(1, starCost);
+  const starsPct = Math.min(100, Math.round((userStars / effectiveStarCost) * 100));
 
   const starsValEl = document.getElementById('buyReqStarsVal');
   const starsBarEl = document.getElementById('buyReqStarsBar');
   const starsSubEl = document.getElementById('buyReqStarsSub');
   if (starsValEl) {
-    starsValEl.textContent = starCost > 0
-      ? `${userStars.toLocaleString()} / ${starCost.toLocaleString()} (${starsPct}%)`
-      : '0 Stars Needed (100% Free)';
+    starsValEl.textContent = `${userStars.toLocaleString()} / ${effectiveStarCost.toLocaleString()} (${starsPct}%)`;
   }
   if (starsBarEl) starsBarEl.style.width = `${starsPct}%`;
   if (starsSubEl) starsSubEl.remove();
 
-  // Check qualifications to enable "Proceed to Buy" button
-  const canBuy = (completedCount >= requiredTasks) && (completedCount >= deductUltra) && (userStars >= starCost);
+  // Check qualifications to enable "Proceed to Buy" button (Both Stars + Ultra Credits required)
+  const canBuy = (completedCount >= requiredTasks) && (completedCount >= deductUltra) && (userStars >= effectiveStarCost);
   const btnProceed = document.getElementById('btnProceedToStep2');
   if (btnProceed) {
     if (canBuy) {
@@ -550,7 +557,7 @@ function openBuyModal(rsAmount, starCost, title, imgPath, offerOpts) {
       btnProceed.style.background = '#334155';
     } else {
       btnProceed.disabled = true;
-      btnProceed.innerHTML = `${walletStickerHtml('sticker-star.png')}<span>Need ${starCost.toLocaleString()} Stars</span>`;
+      btnProceed.innerHTML = `${walletStickerHtml('sticker-star.png')}<span>Need ${effectiveStarCost.toLocaleString()} Stars</span>`;
       btnProceed.style.opacity = '0.5';
       btnProceed.style.cursor = 'not-allowed';
       btnProceed.style.background = '#334155';

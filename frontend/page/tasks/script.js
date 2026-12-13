@@ -19,8 +19,7 @@
     quiz: { title: 'Quiz Tasks', icon: '🧠' },
     diamond: { title: 'Diamond Tasks', icon: '💎' },
     story: { title: 'Story Tasks (Audio)', icon: '🎧' },
-    video: { title: 'Video Tasks', icon: '🎬' },
-    ultra_pro: { title: 'Ultra Pro Tasks', icon: '👑' }
+    video: { title: 'Video Tasks', icon: '🎬' }
   };
 
   function resolveInitialCategory() {
@@ -31,8 +30,8 @@
     if (raw === 'premium') return 'star';
     if (['story', 'audio', 'story_task', 'audio_task'].includes(raw)) return 'story';
     if (['video', 'video_task'].includes(raw)) return 'video';
-    if (['ultra_pro', 'ultrapro', 'ultra-pro'].includes(raw)) return 'ultra_pro';
-    if (['common', 'simple', 'star', 'pro', 'ultra', 'quiz', 'diamond', 'story', 'video', 'ultra_pro'].includes(raw)) return raw;
+    if (['ultra_pro', 'ultrapro', 'ultra-pro'].includes(raw)) return 'ultra';
+    if (['common', 'simple', 'star', 'pro', 'ultra', 'quiz', 'diamond', 'story', 'video'].includes(raw)) return raw;
     return 'common';
   }
 
@@ -87,7 +86,7 @@
     const k = window.TapEngine ? window.TapEngine.normalizeCategory(catKey) : catKey;
     const shell = document.querySelector('.mobile-container');
     if (shell) {
-      ['common', 'simple', 'star', 'pro', 'ultra', 'quiz', 'diamond', 'story', 'video', 'ultra_pro'].forEach(c => shell.classList.remove(`theme-${c}`));
+      ['common', 'simple', 'star', 'pro', 'ultra', 'quiz', 'diamond', 'story', 'video'].forEach(c => shell.classList.remove(`theme-${c}`));
       shell.classList.add(`theme-${k}`);
     }
   }
@@ -109,8 +108,7 @@
         quiz: 'banner-quiz',
         diamond: 'banner-diamond',
         story: 'banner-story',
-        video: 'banner-video',
-        ultra_pro: 'banner-ultra_pro'
+        video: 'banner-video'
       };
       const bCls = bannerClassMap[cat] || 'banner-common';
       const tix = parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || '0', 10) || 0;
@@ -125,8 +123,8 @@
         rightPillHtml = `<span class="cat-banner-stat-pill" id="diamondPill" title="Diamond Balance" style="cursor:pointer;" onclick="window.openBalanceManageModal && window.openBalanceManageModal('diamonds')"><img src="../../assets/stickers/sticker-diamond.png" alt="Diamonds" class="ui-3d-sticker-sm" style="width:16px;height:16px;object-fit:contain;display:block;" /><span id="hudDiamonds">${dm.toLocaleString()}</span></span>`;
       } else if (cat === 'quiz') {
         rightPillHtml = `<span class="cat-banner-stat-pill" id="bronzePill" title="Bronze Coins (Quiz Page Only)"><img src="../../assets/stickers/sticker-bronze-coin.png" alt="Bronze Coins" class="ui-3d-sticker-sm" style="width:16px;height:16px;object-fit:contain;display:block;" /><span id="catBannerBronzeVal">${br.toLocaleString()}</span></span>`;
-      } else if (cat === 'story' || cat === 'video' || cat === 'ultra_pro') {
-        rightPillHtml = `<span class="cat-banner-stat-pill" id="silverPill" title="Silver Coins (Story/Video/Ultra Pro)"><img src="../../assets/stickers/sticker-silver-coin.png" alt="Silver Coins" class="ui-3d-sticker-sm" style="width:16px;height:16px;object-fit:contain;display:block;" /><span id="catBannerSilverVal">${sv.toLocaleString()}</span></span>`;
+      } else if (cat === 'story' || cat === 'video') {
+        rightPillHtml = `<span class="cat-banner-stat-pill" id="silverPill" title="Silver Coins (Story & Video)"><img src="../../assets/stickers/sticker-silver-coin.png" alt="Silver Coins" class="ui-3d-sticker-sm" style="width:16px;height:16px;object-fit:contain;display:block;" /><span id="catBannerSilverVal">${sv.toLocaleString()}</span></span>`;
       } else if (cat === 'pro') {
         rightPillHtml = `<span class="cat-banner-stat-pill" id="proBannerCoinPill" title="Coin Balance" style="cursor:pointer;" onclick="window.openBalanceManageModal && window.openBalanceManageModal('coins')"><img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-sm" style="width:16px;height:16px;object-fit:contain;display:block;" /><span id="catBannerCoinVal">${coinsVal.toLocaleString()}</span></span>`;
       } else {
@@ -144,8 +142,7 @@
         quiz: '../../assets/stickers/sticker-brain.png',
         diamond: '../../assets/stickers/sticker-diamond.png',
         story: '../../assets/stickers/sticker-story.png',
-        video: '../../assets/stickers/sticker-video.png',
-        ultra_pro: '../../assets/stickers/sticker-ultrapro.png'
+        video: '../../assets/stickers/sticker-video.png'
       };
       const bannerLogoSrc = iconMap[cat] || '../../assets/stickers/sticker-ticket.png';
 

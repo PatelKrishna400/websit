@@ -36,13 +36,13 @@
   const USER_DIAMONDS_KEY = 'task_user_diamonds';
 
   const STREAK_REWARDS = [
-    { day: 1, tickets: 5, diamonds: 0, coins: 0, label: '5 Tickets', link: 'https://uplcm.com/4/12169313' },
-    { day: 2, tickets: 0, diamonds: 5, coins: 0, label: '5 Diamonds', link: 'https://uplcm.com/4/12169338' },
-    { day: 3, tickets: 10, diamonds: 0, coins: 0, label: '10 Tickets', link: 'https://uplcm.com/4/12169321' },
-    { day: 4, tickets: 0, diamonds: 10, coins: 0, label: '10 Diamonds', link: 'https://uplcm.com/4/12169324' },
-    { day: 5, tickets: 20, diamonds: 0, coins: 0, label: '20 Tickets', link: 'https://uplcm.com/4/12169336' },
-    { day: 6, tickets: 0, diamonds: 20, coins: 0, label: '20 Diamonds', link: 'https://uplcm.com/4/11834220' },
-    { day: 7, tickets: 30, diamonds: 30, coins: 0, label: '30 Tickets + 30 Diamonds', link: 'https://uplcm.com/4/12169323' }
+    { day: 1, tickets: 1, diamonds: 0, coins: 0, label: '1 Ticket', link: 'https://uplcm.com/4/12169313' },
+    { day: 2, tickets: 0, diamonds: 1, coins: 0, label: '1 Diamond', link: 'https://uplcm.com/4/12169338' },
+    { day: 3, tickets: 2, diamonds: 0, coins: 0, label: '2 Tickets', link: 'https://uplcm.com/4/12169321' },
+    { day: 4, tickets: 0, diamonds: 2, coins: 0, label: '2 Diamonds', link: 'https://uplcm.com/4/12169324' },
+    { day: 5, tickets: 4, diamonds: 0, coins: 0, label: '4 Tickets', link: 'https://uplcm.com/4/12169336' },
+    { day: 6, tickets: 0, diamonds: 4, coins: 0, label: '4 Diamonds', link: 'https://uplcm.com/4/11834220' },
+    { day: 7, tickets: 6, diamonds: 6, coins: 0, label: '6 Tickets + 6 Diamonds', link: 'https://uplcm.com/4/12169323' }
   ];
 
   function getStreakLocalDateString(offsetDays = 0) {
@@ -606,7 +606,7 @@
                 <div>
                   <div style="font-size:0.68rem; font-weight:800; color:#facc15; letter-spacing:0.06em;">DAY 7 • GRAND PRIZE</div>
                   <div style="font-size:0.84rem; font-weight:900; color:#ffffff; margin-top:2px; display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
-                    ${streakSticker('sticker-ticket.png', 'streak-3d-ico-xs')} 30 Tickets + ${streakSticker('sticker-diamond.png', 'streak-3d-ico-xs')} 30 Diamonds
+                    ${streakSticker('sticker-ticket.png', 'streak-3d-ico-xs')} ${r.tickets} Tickets + ${streakSticker('sticker-diamond.png', 'streak-3d-ico-xs')} ${r.diamonds} Diamonds
                   </div>
                 </div>
               </div>

@@ -33,7 +33,7 @@
   function updateHomeHubCounters() {
     if (!window.TapEngine) return;
     const tasks = window.TapEngine.getStoredTasks();
-    const counts = { common: 0, simple: 0, star: 0, pro: 0, ultra: 0, quiz: 0, diamond: 0, story: 0, video: 0, ultra_pro: 0 };
+    const counts = { common: 0, simple: 0, star: 0, pro: 0, ultra: 0, quiz: 0, diamond: 0, story: 0, video: 0 };
     tasks.forEach(t => {
       const k = window.TapEngine.normalizeCategory(t.category, t);
       if (counts[k] !== undefined) counts[k]++;
@@ -52,7 +52,12 @@
     setTxt('diamondTasksCount', counts.diamond);
     setTxt('storyTasksCount', counts.story);
     setTxt('videoTasksCount', counts.video);
-    setTxt('ultraProTasksCount', counts.ultra_pro);
+
+    const commonBadgeEl = document.getElementById('hubCommonLimitBadge');
+    if (commonBadgeEl && typeof window.TapEngine.getCategoryLimitInfo === 'function') {
+      const cLim = window.TapEngine.getCategoryLimitInfo('common');
+      commonBadgeEl.textContent = `${cLim.completedToday}/${cLim.limit} Today`;
+    }
 
     const proBadgeEl = document.getElementById('hubProTimerBadge');
     if (proBadgeEl) {

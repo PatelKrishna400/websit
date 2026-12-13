@@ -3335,11 +3335,13 @@ function listenToCloudTasks(onUpdateCallback) {
     }
   };
 
+  const tasksListenStartMs = Date.now();
   if (db && !isFirestoreQuotaBlocked()) {
     try {
       const globalRef = doc(db, 'referral_codes', 'GLOBAL_TASKS');
       unsubGlobal = onSnapshot(globalRef, (snapshot) => {
         if (snapshot.exists()) {
+          recordFirebaseReadTelemetry('firestore_global_tasks', tasksListenStartMs);
           handleIncomingTasks(snapshot.data());
         }
       }, (err) => {
@@ -3351,6 +3353,7 @@ function listenToCloudTasks(onUpdateCallback) {
       const sysRef = doc(db, 'system', 'tasks_config');
       unsubSys = onSnapshot(sysRef, (snapshot) => {
         if (snapshot.exists()) {
+          recordFirebaseReadTelemetry('firestore_tasks_config', tasksListenStartMs);
           handleIncomingTasks(snapshot.data());
         }
       }, (err) => { markFirestoreQuotaBlocked(err); });
@@ -3360,7 +3363,10 @@ function listenToCloudTasks(onUpdateCallback) {
   if (rtdb) {
     try {
       unsubRtdb = onValue(ref(rtdb, 'system/tasks_config'), (snap) => {
-        if (snap.exists()) handleIncomingTasks(snap.val());
+        if (snap.exists()) {
+          recordFirebaseReadTelemetry('rtdb_tasks_config', tasksListenStartMs);
+          handleIncomingTasks(snap.val());
+        }
       }, () => {});
     } catch (e) {}
   }
@@ -4856,13 +4862,14 @@ const DEFAULT_APP_SETTINGS = {
     simple: 10,
     star: 10,
     pro: 3,
-    ultra: 5,
+    ultra: 1,
     quiz: 30,
     diamond: 10,
     story: 10,
-    video: 10,
-    ultra_pro: 5
+    video: 10
   },
+  telegramBotLink: 'https://t.me/',
+  defaultTaskCode: 'TASK100',
   shopConfig: {
     freeCoinsAdReward: 10,
     freeTicketsAdReward: 1
@@ -4871,10 +4878,9 @@ const DEFAULT_APP_SETTINGS = {
     diamondCostPerTask: 1
   },
   storyVideoSilverRule: {
-    storyCountRequired: 3,
-    videoCountRequired: 3,
-    silverCoinsReward: 5,
-    ultraProDefaultSilverCost: 5
+    storyCountRequired: 5,
+    videoCountRequired: 5,
+    silverCoinsReward: 1
   },
   quizDiamondExchange: {
     diamondsCost: 1,
@@ -4934,21 +4940,21 @@ const DEFAULT_APP_SETTINGS = {
     adExtraTaskCount: 20
   },
   walletOffers: {
-    walletSchemaVersion: 2,
+    walletSchemaVersion: 4,
     oneTimeOffer: {
-      enabled: true,
-      title: '₹50 Amazon Shopping Voucher',
-      giftAmountInr: 50,
-      starCost: 0,
-      requiredUltraTasks: 1,
-      deductUltraTasks: 1,
+      enabled: false,
+      title: '₹1,000 Amazon Shopping Voucher',
+      giftAmountInr: 1000,
+      starCost: 10000,
+      requiredUltraTasks: 50,
+      deductUltraTasks: 50,
       timerHours: 48,
       countdownEndMs: 0
     },
     ultraMilestones: [
-      { id: 'ultra_ms_100', title: '₹1,000 Amazon Shopping Voucher', requiredUltraTasks: 3, deductUltraTasks: 3, giftAmountInr: 1000, starCost: 0, enabled: true },
-      { id: 'ultra_ms_500', title: '₹5,000 Amazon Shopping Voucher', requiredUltraTasks: 8, deductUltraTasks: 8, giftAmountInr: 5000, starCost: 0, enabled: true },
-      { id: 'ultra_ms_1000', title: '₹10,000 Amazon Shopping Voucher', requiredUltraTasks: 10, deductUltraTasks: 10, giftAmountInr: 10000, starCost: 0, enabled: true }
+      { id: 'ultra_ms_50', title: '₹1,000 Amazon Shopping Voucher', requiredUltraTasks: 50, deductUltraTasks: 50, giftAmountInr: 1000, starCost: 10000, enabled: true },
+      { id: 'ultra_ms_100', title: '₹5,000 Amazon Shopping Voucher', requiredUltraTasks: 100, deductUltraTasks: 100, giftAmountInr: 5000, starCost: 50000, enabled: true },
+      { id: 'ultra_ms_250', title: '₹10,000 Amazon Shopping Voucher', requiredUltraTasks: 250, deductUltraTasks: 250, giftAmountInr: 10000, starCost: 100000, enabled: true }
     ]
   },
   eventLevels: [
@@ -4965,21 +4971,17 @@ const DEFAULT_APP_SETTINGS = {
     endTime: 0
   },
   passMegaEvents: {
-    megaTitle: '₹1,000 Gift Card',
-    megaAmountInr: 1000,
+    megaTitle: '₹100 Gift Card',
+    megaAmountInr: 100,
     megaTargetLevel: 500,
-    megaSubtitle: 'Complete Pass Levels 1 to 500 to win this Mega Prize Gift Card!',
+    megaSubtitle: 'Complete Pass Levels 1 to 500 to win this ₹100 Gift Card!',
     megaCreditCost: 0,
     megaDurationMinutes: 60,
     megaTaskLink: 'https://t.me/TaskEarnChannel',
-    megaVerifyCode: 'GIFT1000',
+    megaVerifyCode: 'GIFT100',
     creditsPerPassLevel: 1,
     coinsPerCredit: 100,
-    events: [
-      { id: 'snow', name: 'Snow Event', shortLabel: 'Snow', icon: 'sticker-snow.png', targetLevel: 10, creditReward: 25, creditCost: 5, durationMinutes: 60, taskLink: 'https://t.me/TaskEarnChannel', verifyCode: 'SNOW250', rewardCoins: 250, rewardStars: 2, rewardTickets: 2, rewardDiamonds: 1, enabled: true },
-      { id: 'balloon', name: 'Balloon Event', shortLabel: 'Balloon', icon: 'sticker-balloon.png', targetLevel: 50, creditReward: 75, creditCost: 5, durationMinutes: 60, taskLink: 'https://t.me/TaskEarnChannel', verifyCode: 'BALLOON400', rewardCoins: 400, rewardStars: 0, rewardTickets: 3, rewardDiamonds: 2, enabled: true },
-      { id: 'kite', name: 'Kite Event', shortLabel: 'Kite', icon: 'sticker-kite.png', targetLevel: 100, creditReward: 150, creditCost: 5, durationMinutes: 60, taskLink: 'https://t.me/TaskEarnChannel', verifyCode: 'KITE600', rewardCoins: 600, rewardStars: 5, rewardTickets: 5, rewardDiamonds: 3, enabled: true }
-    ]
+    events: []
   },
   updatedAt: 0
 };
@@ -5007,38 +5009,32 @@ function mergeWalletOffers(baseOffers, incomingOffers) {
   const def = DEFAULT_APP_SETTINGS.walletOffers;
   const inc = incomingOffers && typeof incomingOffers === 'object' ? incomingOffers : {};
   const base = baseOffers && typeof baseOffers === 'object' ? baseOffers : def;
-  const hasV2 = Number(inc.walletSchemaVersion || 0) >= 2;
-  const mergedOto = { ...def.oneTimeOffer, ...(base.oneTimeOffer || {}), ...(inc.oneTimeOffer || {}) };
-  if (!hasV2 && Number(mergedOto.requiredUltraTasks) === 3 && Number(mergedOto.starCost) === 1500) {
-    mergedOto.requiredUltraTasks = 1;
-    mergedOto.deductUltraTasks = 1;
-    mergedOto.starCost = 0;
-  }
+  const mergedOto = { ...def.oneTimeOffer, enabled: false };
   const milestones = Array.isArray(inc.ultraMilestones)
-    ? inc.ultraMilestones.map((m, idx) => {
-        const defMs = def.ultraMilestones[idx] || def.ultraMilestones[0];
-        let reqVal = Math.max(1, parseInt(m.requiredUltraTasks !== undefined ? m.requiredUltraTasks : defMs.requiredUltraTasks, 10) || defMs.requiredUltraTasks);
-        let dedVal = Math.max(0, parseInt(m.deductUltraTasks !== undefined ? m.deductUltraTasks : reqVal, 10) || 0);
-        let rawStar = m.starCost !== undefined ? parseInt(m.starCost, 10) : defMs.starCost;
-        const inrVal = Math.max(1, parseInt(m.giftAmountInr || defMs.giftAmountInr, 10) || defMs.giftAmountInr);
-        if (!hasV2 && ((reqVal === 20 && inrVal === 1000) || (reqVal === 80 && inrVal === 5000) || (reqVal === 140 && inrVal === 10000))) {
-          reqVal = defMs.requiredUltraTasks;
-          dedVal = defMs.deductUltraTasks;
-          rawStar = 0;
-        }
-        return {
-          id: m.id || defMs.id || `ultra_ms_${idx + 1}`,
-          title: m.title || `₹${Number(inrVal).toLocaleString()} Amazon Shopping Voucher`,
-          requiredUltraTasks: reqVal,
-          deductUltraTasks: dedVal,
-          giftAmountInr: inrVal,
-          starCost: Math.max(0, Number.isFinite(rawStar) ? rawStar : defMs.starCost),
-          enabled: m.enabled !== false
-        };
-      })
+    ? inc.ultraMilestones
+        .filter(m => m && Number(m.giftAmountInr || 0) !== 50)
+        .map((m, idx) => {
+          const defMs = def.ultraMilestones[idx] || def.ultraMilestones[0];
+          const inrVal = Math.max(1000, parseInt(m.giftAmountInr || defMs.giftAmountInr, 10) || defMs.giftAmountInr);
+          const defReq = inrVal >= 10000 ? 250 : (inrVal >= 5000 ? 100 : 50);
+          const reqVal = defReq;
+          const dedVal = defReq;
+          const defaultStars = inrVal * 10;
+          const rawStar = m.starCost !== undefined ? parseInt(m.starCost, 10) : defaultStars;
+          const finalStars = (Number.isFinite(rawStar) && rawStar > 0) ? Math.max(defaultStars, rawStar) : defaultStars;
+          return {
+            id: m.id || defMs.id || `ultra_ms_${idx + 1}`,
+            title: m.title || `₹${Number(inrVal).toLocaleString()} Amazon Shopping Voucher`,
+            requiredUltraTasks: reqVal,
+            deductUltraTasks: dedVal,
+            giftAmountInr: inrVal,
+            starCost: finalStars,
+            enabled: m.enabled !== false
+          };
+        })
     : (Array.isArray(base.ultraMilestones) ? base.ultraMilestones : def.ultraMilestones).map(m => ({ ...m }));
   return {
-    walletSchemaVersion: 2,
+    walletSchemaVersion: 4,
     oneTimeOffer: mergedOto,
     ultraMilestones: milestones
   };
@@ -5253,15 +5249,34 @@ async function saveAppSettingsToCloud(partialSettings) {
   return results.some(Boolean);
 }
 
+const FIREBASE_READ_TELEMETRY_KEY = 'tap_empire_firebase_read_meta';
+function recordFirebaseReadTelemetry(source, startMs) {
+  const now = Date.now();
+  const durationMs = Math.max(1, Math.round(now - (startMs || now)));
+  let meta = { lastReadAt: now, lastSource: source, lastDurationMs: durationMs, sources: {} };
+  try {
+    const prev = JSON.parse(localStorage.getItem(FIREBASE_READ_TELEMETRY_KEY) || '{}');
+    if (prev && typeof prev === 'object') {
+      meta.sources = prev.sources && typeof prev.sources === 'object' ? prev.sources : {};
+    }
+  } catch (e) {}
+  meta.sources[source] = { at: now, durationMs };
+  try { localStorage.setItem(FIREBASE_READ_TELEMETRY_KEY, JSON.stringify(meta)); } catch (e) {}
+  window.FIREBASE_READ_TELEMETRY = meta;
+  try { window.dispatchEvent(new CustomEvent('firebase:read', { detail: meta })); } catch (e) {}
+}
+
 function listenToAppSettings(callback) {
+  const listenStartMs = Date.now();
   let lastSettingsTs = 0;
-  const applySettings = (rawObj) => {
+  const applySettings = (rawObj, sourceLabel = 'app_settings') => {
     if (!rawObj || typeof rawObj !== 'object') return;
+    recordFirebaseReadTelemetry(sourceLabel, listenStartMs);
     let parsedFromJson = {};
     if (typeof rawObj.settingsJson === 'string' && rawObj.settingsJson.trim()) {
       try { parsedFromJson = JSON.parse(rawObj.settingsJson) || {}; } catch (e) {}
     }
-    const structuredKeys = ['categoryLimits', 'shopConfig', 'starUnlock', 'storyVideoSilverRule', 'quizDiamondExchange', 'vipPlan', 'vipPlans', 'proGroup', 'dailyProgression', 'walletOffers', 'eventLevels', 'seasonPass', 'passMegaEvents'];
+    const structuredKeys = ['categoryLimits', 'shopConfig', 'starUnlock', 'storyVideoSilverRule', 'quizDiamondExchange', 'vipPlan', 'vipPlans', 'proGroup', 'dailyProgression', 'walletOffers', 'eventLevels', 'seasonPass', 'passMegaEvents', 'telegramBotLink', 'defaultTaskCode', 'adConfig', 'quizBank'];
     const structuredOverrides = {};
     structuredKeys.forEach((k) => {
       if (rawObj[k] !== undefined) structuredOverrides[k] = rawObj[k];
@@ -5292,19 +5307,19 @@ function listenToAppSettings(callback) {
   if (db && !isFirestoreQuotaBlocked()) {
     try {
       unsubGlobal = onSnapshot(doc(db, 'referral_codes', 'GLOBAL_APP_SETTINGS'), (snap) => {
-        if (snap.exists()) applySettings(snap.data());
+        if (snap.exists()) applySettings(snap.data(), 'firestore_global_settings');
       }, (err) => { markFirestoreQuotaBlocked(err); });
     } catch (e) {}
     try {
       unsubSys = onSnapshot(doc(db, 'system', 'app_settings'), (snap) => {
-        if (snap.exists()) applySettings(snap.data());
+        if (snap.exists()) applySettings(snap.data(), 'firestore_system_settings');
       }, (err) => { markFirestoreQuotaBlocked(err); });
     } catch (e) {}
   }
   if (rtdb) {
     try {
       unsubRtdb = onValue(ref(rtdb, 'system/app_settings'), (snap) => {
-        if (snap.exists()) applySettings(snap.val());
+        if (snap.exists()) applySettings(snap.val(), 'rtdb_app_settings');
       }, () => {});
     } catch (e) {}
   }

@@ -18,23 +18,6 @@
   <link rel="stylesheet" href="../../glass-theme.css">
   <link rel="dns-prefetch" href="https://telegram.org">
   <script async src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script>
-    (function() {
-      var p = new URLSearchParams(window.location.search);
-      var t = (p.get('tab') || p.get('open') || '').toLowerCase();
-      if (t === 'admin') {
-        window.location.replace('../../../admin/index.html');
-      }
-    })();
-    window.openAdminCompulsoryLock = function() {
-      window.location.href = '../../../admin/index.html';
-    };
-    window.switchProfileTab = function(tabKey) {
-      if (tabKey === 'admin') {
-        window.location.href = '../../../admin/index.html';
-      }
-    };
-  </script>
 </head>
 <body>
 
@@ -65,10 +48,6 @@
           <span class="streak-badge-dot" id="streakNotificationDot" style="display: none;"></span>
         </div>
       </div>
-      <button type="button" id="btnProfileAdminAccess" class="admin-header-pill" onclick="window.location.href='../../../admin/index.html'" title="Open Admin Control Portal">
-        <img src="../../assets/stickers/sticker-shield.png" alt="Admin" class="ui-3d-sticker-xs" decoding="async" />
-        <span>Admin</span>
-      </button>
     </header>
     <script>(function(){try{var a=localStorage.getItem('player_avatar')||'avatar-1.png';var m=String(a).match(/avatar-([1-8])\.png/i);var f=m?('avatar-'+m[1]+'.png'):'avatar-1.png';var s='../../assets/avatars/'+f;var img=document.querySelector('#headerUserAvatar img.sticker-3d-avatar-img');if(img&&img.getAttribute('src')!==s)img.setAttribute('src',s);if(typeof Image==='function'){var p=new Image();p.decoding='sync';p.src=s;}var u=localStorage.getItem('player_username');var n=document.getElementById('headerUserName');if(n&&u&&u.trim())n.textContent=u.trim();}catch(e){}})();</script>
 
@@ -587,13 +566,13 @@
         <div class="tg-auth-icon-wrap" style="background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.45); box-shadow: 0 0 20px rgba(245, 158, 11, 0.35);">
           <span style="font-size: 1.5rem;">🔥</span>
         </div>
-        <h3 class="tg-auth-title" id="tgAuthMainTitle">Firebase &amp; Player Auth</h3>
-        <p class="tg-auth-subtitle" id="tgAuthSubtitle">Firebase Auth (Email/Pass) &bull; Cloud Firestore: taskads-f894a</p>
+        <h3 class="tg-auth-title" id="tgAuthMainTitle">Player Account Auth</h3>
+        <p class="tg-auth-subtitle" id="tgAuthSubtitle">Sign in to save and sync your progress</p>
       </div>
 
-      <!-- Navigation Tabs (Firebase Email, Phone, QR, Passkey, Bot, Test DC) -->
+      <!-- Navigation Tabs (Email, Phone, QR, Passkey, Bot) -->
       <div class="tg-auth-tabs" id="tgAuthTabsRow">
-        <button type="button" class="tg-auth-tab-btn active" id="tabBtnTgFirebaseEmail" onclick="switchTgAuthTab('firebase_email')">🔥 Email / Pass</button>
+        <button type="button" class="tg-auth-tab-btn active" id="tabBtnTgFirebaseEmail" onclick="switchTgAuthTab('firebase_email')">📧 Email / Pass</button>
         <button type="button" class="tg-auth-tab-btn" id="tabBtnTgPhone" onclick="switchTgAuthTab('phone')">📱 Phone</button>
         <button type="button" class="tg-auth-tab-btn" id="tabBtnTgQr" onclick="switchTgAuthTab('qr')">📷 QR Code</button>
         <button type="button" class="tg-auth-tab-btn" id="tabBtnTgPasskey" onclick="switchTgAuthTab('passkey')">🔑 Passkey</button>
@@ -607,15 +586,6 @@
            VIEW 0: FIREBASE AUTHENTICATION (EMAIL & PASSWORD)
            ==================================================================== -->
       <div class="tg-auth-view" id="tgAuthViewFirebaseEmail">
-        <!-- Firebase Project & Cloud Info Banner -->
-        <div class="fb-project-badge-row">
-          <span class="fb-badge-icon">🔥</span>
-          <div class="fb-badge-info">
-            <span class="fb-badge-title">Firebase Email/Password Backend</span>
-            <span class="fb-badge-meta">Project: <b>taskads-f894a</b> &bull; App: <b>1:365573359165:web:...</b></span>
-          </div>
-        </div>
-
         <!-- Mode Toggle: Sign In vs Sign Up -->
         <div class="fb-auth-mode-switcher">
           <button type="button" class="fb-mode-btn active" id="btnFbModeSignIn" onclick="setFbAuthMode('signin')">Sign In</button>
@@ -626,16 +596,16 @@
         <div class="fb-logged-in-box" id="fbLoggedInBox" style="display: none;">
           <div class="fb-logged-in-header">
             <span class="fb-status-pulse">🟢</span>
-            <span style="font-weight: 700; color: #10b981; font-size: 0.8rem;">Authenticated with Firebase</span>
+            <span style="font-weight: 700; color: #10b981; font-size: 0.8rem;">Account Authenticated</span>
           </div>
           <div class="fb-user-details-card">
             <div class="fb-detail-row"><span class="fb-detail-lbl">Email:</span> <span class="fb-detail-val" id="fbUserDetailEmail">-</span></div>
             <div class="fb-detail-row"><span class="fb-detail-lbl">Username:</span> <span class="fb-detail-val" id="fbUserDetailName">-</span></div>
             <div class="fb-detail-row"><span class="fb-detail-lbl">User UID:</span> <span class="fb-detail-val code" id="fbUserDetailUid">-</span></div>
-            <div class="fb-detail-row"><span class="fb-detail-lbl">Firestore Sync:</span> <span class="fb-detail-val" style="color: #38bdf8;">users/{uid} Synced ☁️</span></div>
+            <div class="fb-detail-row"><span class="fb-detail-lbl">Account Sync:</span> <span class="fb-detail-val" style="color: #38bdf8;">Synced ☁️</span></div>
           </div>
           <button type="button" class="btn-fb-signout" onclick="handleFirebaseSignOut()">
-            <span>Sign Out of Firebase</span>
+            <span>Sign Out</span>
           </button>
         </div>
 

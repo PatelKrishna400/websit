@@ -33,12 +33,11 @@
     simple: { key: 'simple', title: 'Coin Tasks', icon: '🪙', color: '#60a5fa', emptyHint: 'Unlock with Tickets 🎟️! Ask Admin to add Coin Tasks.' },
     star: { key: 'star', title: 'Star Tasks', icon: '⭐', color: '#c084fc', emptyHint: 'Unlock with Diamonds 💎! Ask Admin to add Star Tasks.' },
     pro: { key: 'pro', title: 'Pro Tasks (3-Pack)', icon: '💎', color: '#34d399', emptyHint: 'Buy package with Coins 🪙! Ask Admin to publish a Pro 3-Task Pack.' },
-    ultra: { key: 'ultra', title: 'Ultra Tasks', icon: '⚡', color: '#facc15', emptyHint: 'Unlock 1 task with Stars ⭐! Ask Admin to add Ultra Tasks.' },
-    quiz: { key: 'quiz', title: 'Quiz Tasks', icon: '🧠', color: '#10b981', emptyHint: 'Unlock with Bronze Coins 🥉! Ask Admin to add Quiz Tasks.' },
+    ultra: { key: 'ultra', title: 'Ultra Tasks', icon: '⚡', color: '#facc15', emptyHint: 'Complete 5 Pro Tasks to open 1 Ultra Task! Unlock with Bronze Coins 🥉.' },
+    quiz: { key: 'quiz', title: 'Unlimited Quiz', icon: '🧠', color: '#10b981', emptyHint: 'Watch an Ad to play the 10-question Unlimited Quiz! Score 8/10 to win (5 Wins = +1 Bronze Coin 🥉).' },
     diamond: { key: 'diamond', title: 'Diamond Tasks', icon: '💎', color: '#22d3ee', emptyHint: 'Win Bronze Coins 🥉 & Diamonds 💎! Ask Admin to add Diamond Tasks.' },
-    story: { key: 'story', title: 'Story Tasks (Audio)', icon: '🎧', color: '#818cf8', emptyHint: 'Complete 3 Story (Audio) + 3 Video Tasks to win +5 Silver Coins!' },
-    video: { key: 'video', title: 'Video Tasks', icon: '🎬', color: '#f43f5e', emptyHint: 'Complete 3 Story (Audio) + 3 Video Tasks to win +5 Silver Coins!' },
-    ultra_pro: { key: 'ultra_pro', title: 'Ultra Pro Tasks', icon: '👑', color: '#a855f7', emptyHint: 'Unlock with Silver Coins 🥈 to earn +1 Wallet Credit!' }
+    story: { key: 'story', title: 'Story Tasks (Audio)', icon: '🎧', color: '#818cf8', emptyHint: 'Complete 5 Story (Audio) + 5 Video Tasks to win +1 Silver Coin!' },
+    video: { key: 'video', title: 'Video Tasks', icon: '🎬', color: '#f43f5e', emptyHint: 'Complete 5 Story (Audio) + 5 Video Tasks to win +1 Silver Coin!' }
   };
 
   // Image 8 Tab-Wise Color Palette (single source of truth across Tasks, Cards, Progress Bars)
@@ -123,15 +122,6 @@
       barBg: '#fb7185',
       pillBg: 'rgba(244, 63, 94, 0.22)',
       glow: '0 6px 20px rgba(0, 0, 0, 0.45)'
-    },
-    ultra_pro: {
-      accent: '#e879f9',
-      border: 'rgba(192, 132, 252, 0.68)',
-      cardBg: 'rgba(36, 14, 58, 0.94)',
-      btnBg: '#9333ea',
-      barBg: '#e879f9',
-      pillBg: 'rgba(168, 85, 247, 0.24)',
-      glow: '0 6px 22px rgba(0, 0, 0, 0.48)'
     }
   };
 
@@ -173,9 +163,9 @@
     }
     const raw = safeJsonParse(localStorage.getItem('tap_empire_app_settings'), {});
     return {
-      categoryLimits: { common: 10, simple: 10, star: 10, pro: 3, ultra: 5, quiz: 30, diamond: 10, story: 10, video: 10, ultra_pro: 5, ...(raw.categoryLimits || {}) },
+      categoryLimits: { common: 10, simple: 10, star: 10, pro: 3, ultra: 1, quiz: 30, diamond: 10, story: 10, video: 10, ...(raw.categoryLimits || {}) },
       starUnlock: { diamondCostPerTask: 1, ...(raw.starUnlock || {}) },
-      storyVideoSilverRule: { storyCountRequired: 3, videoCountRequired: 3, silverCoinsReward: 5, ultraProDefaultSilverCost: 5, ...(raw.storyVideoSilverRule || {}) },
+      storyVideoSilverRule: { storyCountRequired: 5, videoCountRequired: 5, silverCoinsReward: 1, ...(raw.storyVideoSilverRule || {}) },
       quizDiamondExchange: { diamondsCost: 1, bronzeCoinsGain: 1, enabled: true, ...(raw.quizDiamondExchange || {}) },
       vipPlan: { costStars: 1000, dailyTasksLimit: 10, durationDays: 30, enabled: true, restrictions: '1,000 Stars for 10 tasks/day.', ...(raw.vipPlan || {}) },
       proGroup: { costAmount: 5000, costCurrency: 'coins', timerMinutes: 1440, dailyLimit: 3, active: true, ...(raw.proGroup || {}) },
@@ -190,7 +180,7 @@
     if (c === 'simple' || c === 'coin' || c === 'coins') return 'simple';
     if (c === 'star' || c === 'premium' || c === 'vip' || c === 'shop_task' || (task && task.isShopTask)) return 'star';
     if (c === 'pro' || c === 'elite' || c === 'event') return 'pro';
-    if (c === 'ultra_pro' || c === 'ultrapro' || c === 'ultra-pro' || c === 'ultra pro') return 'ultra_pro';
+    if (c === 'ultra_pro' || c === 'ultrapro' || c === 'ultra-pro' || c === 'ultra pro') return 'ultra';
     if (c === 'ultra' || c === 'mega') return 'ultra';
     if (c === 'quiz') return 'quiz';
     if (c === 'diamond' || c === 'diamonds') return 'diamond';
@@ -239,11 +229,11 @@
   function getCategoryDailyState() {
     const today = getTodayKey();
     const stored = safeJsonParse(localStorage.getItem(CATEGORY_DAILY_COUNTS_KEY), {});
-    const emptyBuckets = () => ({ common: {}, simple: {}, star: {}, pro: {}, ultra: {}, quiz: {}, diamond: {}, story: {}, video: {}, ultra_pro: {} });
+    const emptyBuckets = () => ({ common: {}, simple: {}, star: {}, pro: {}, ultra: {}, quiz: {}, diamond: {}, story: {}, video: {} });
     if (!stored || stored.dateKey !== today) {
       const fresh = {
         dateKey: today,
-        counts: { common: 0, simple: 0, star: 0, pro: 0, ultra: 0, quiz: 0, diamond: 0, story: 0, video: 0, ultra_pro: 0 },
+        counts: { common: 0, simple: 0, star: 0, pro: 0, ultra: 0, quiz: 0, diamond: 0, story: 0, video: 0 },
         openedIds: emptyBuckets(),
         verifiedIds: emptyBuckets()
       };
@@ -252,7 +242,7 @@
     }
     return {
       dateKey: today,
-      counts: { common: 0, simple: 0, star: 0, pro: 0, ultra: 0, quiz: 0, diamond: 0, story: 0, video: 0, ultra_pro: 0, ...(stored.counts || {}) },
+      counts: { common: 0, simple: 0, star: 0, pro: 0, ultra: 0, quiz: 0, diamond: 0, story: 0, video: 0, ...(stored.counts || {}) },
       openedIds: { ...emptyBuckets(), ...(stored.openedIds || {}) },
       verifiedIds: { ...emptyBuckets(), ...(stored.verifiedIds || {}) }
     };
@@ -511,6 +501,9 @@
       limit = Math.max(1, parseInt((settings.proGroup && settings.proGroup.dailyLimit) || limit, 10) || 3);
     } else if (cat === 'quiz') {
       limit = Math.max(1, parseInt((settings.categoryLimits && settings.categoryLimits.quiz) || '30', 10) || 30);
+    } else if (cat === 'ultra') {
+      // Ultra Task strictly shows & allows 1 task per day
+      limit = 1;
     }
 
     const completedToday = parseInt(daily.counts[cat] || '0', 10) || 0;
@@ -613,9 +606,9 @@
   function getStoryVideoProgress(extraStory = 0, extraVideo = 0) {
     const settings = getSettings();
     const rule = settings.storyVideoSilverRule || {};
-    const reqStory = Math.max(1, parseInt(rule.storyCountRequired ?? 3, 10) || 3);
-    const reqVideo = Math.max(1, parseInt(rule.videoCountRequired ?? 3, 10) || 3);
-    const silverPerSet = Math.max(1, parseInt(rule.silverCoinsReward ?? 5, 10) || 5);
+    const reqStory = Math.max(1, parseInt(rule.storyCountRequired ?? 5, 10) || 5);
+    const reqVideo = Math.max(1, parseInt(rule.videoCountRequired ?? 5, 10) || 5);
+    const silverPerSet = Math.max(1, parseInt(rule.silverCoinsReward ?? 1, 10) || 1);
     const storyDone = getStoryCompletedIds().length + Math.max(0, extraStory);
     const videoDone = getVideoCompletedIds().length + Math.max(0, extraVideo);
     const awardedBundles = Math.max(0, parseInt(localStorage.getItem(SILVER_BUNDLES_AWARDED_KEY) || '0', 10) || 0);
@@ -709,16 +702,9 @@
     }
     if (cat === 'ultra') {
       const hasVal = (v) => v !== undefined && v !== null && v !== '';
-      const rawAmt = hasVal(task.starCost) ? task.starCost : (hasVal(task.unlockCost) ? task.unlockCost : ULTRA_UNLOCK_STARS);
-      const amt = Math.max(0, parseInt(rawAmt, 10) || 0);
-      return amt > 0 ? getCurrencyDisplay(task.unlockCurrency || 'stars', amt) : { currency: 'stars', icon: '⭐', label: 'Free', amount: 0 };
-    }
-    if (cat === 'ultra_pro') {
-      const defS = Math.max(0, parseInt((settings.storyVideoSilverRule && settings.storyVideoSilverRule.ultraProDefaultSilverCost) ?? 5, 10) || 0);
-      const hasVal = (v) => v !== undefined && v !== null && v !== '';
-      const rawAmt = hasVal(task.silverCost) ? task.silverCost : (hasVal(task.unlockCost) ? task.unlockCost : defS);
-      const amt = Math.max(0, parseInt(rawAmt, 10) || 0);
-      return amt > 0 ? getCurrencyDisplay(task.unlockCurrency || 'silver_coins', amt) : { currency: 'silver_coins', icon: '🥈', label: 'Free', amount: 0 };
+      const rawAmt = hasVal(task.bronzeCost) ? task.bronzeCost : (hasVal(task.unlockCost) ? task.unlockCost : 1);
+      const amt = Math.max(1, parseInt(rawAmt, 10) || 1);
+      return getCurrencyDisplay(task.unlockCurrency || 'bronze_coins', amt);
     }
     if (cat === 'quiz') {
       const hasVal = (v) => v !== undefined && v !== null && v !== '';
@@ -755,11 +741,6 @@
     if (cat === 'ultra') {
       const sRaw = hasVal(task.rewardStars) ? parseInt(task.rewardStars, 10) : ULTRA_REWARD_STARS;
       const cRaw = hasVal(task.rewardCoins) ? parseInt(task.rewardCoins, 10) : 0;
-      return { coins: Math.max(0, cRaw || 0), tickets: 0, stars: Math.max(0, sRaw || 0), diamonds: 0, bronzeCoins: 0, silverCoins: 0, walletCredits: 0, inr: 0 };
-    }
-    if (cat === 'ultra_pro') {
-      const cRaw = hasVal(task.rewardCoins) ? parseInt(task.rewardCoins, 10) : 0;
-      const sRaw = hasVal(task.rewardStars) ? parseInt(task.rewardStars, 10) : 0;
       const wcRaw = hasVal(task.walletCreditsReward) ? Math.max(1, parseInt(task.walletCreditsReward, 10) || 1) : 1;
       return { coins: Math.max(0, cRaw || 0), tickets: 0, stars: Math.max(0, sRaw || 0), diamonds: 0, bronzeCoins: 0, silverCoins: 0, walletCredits: wcRaw, inr: 0 };
     }
@@ -981,6 +962,26 @@
     return true;
   }
 
+  function getProCompletedCount() {
+    const completedMap = getCompletedMap();
+    const proTasks = getStoredTasks().filter(t => normalizeCategory(t.category, t) === 'pro');
+    const proIds = new Set();
+    proTasks.forEach(t => { if (completedMap[t.id]) proIds.add(t.id); });
+    Object.keys(completedMap).forEach(id => {
+      if (completedMap[id] && String(id).includes('_pro_')) proIds.add(id);
+    });
+    return proIds.size;
+  }
+
+  function getUltraUnlockedSlotCount() {
+    const unlockedMap = getUnlockedMap();
+    const completedMap = getCompletedMap();
+    const ultraTasks = getStoredTasks().filter(t => normalizeCategory(t.category, t) === 'ultra');
+    const ids = new Set();
+    ultraTasks.forEach(t => { if (unlockedMap[t.id] || completedMap[t.id]) ids.add(t.id); });
+    return ids.size;
+  }
+
   async function unlockSingleTask(taskId) {
     const task = getStoredTasks().find(t => t.id === taskId);
     if (!task) return false;
@@ -995,7 +996,16 @@
     }
     const cost = getTaskCostInfo(task);
     const unlockedMap = getUnlockedMap();
-    if (unlockedMap[taskId] || cost.amount <= 0) return true;
+    if (unlockedMap[taskId]) return true;
+    if (cat === 'ultra') {
+      const proDone = getProCompletedCount();
+      const neededPro = (getUltraUnlockedSlotCount() + 1) * 5;
+      if (proDone < neededPro) {
+        alert(`🔒 Complete ${neededPro} Pro Tasks to open this Ultra Task! (Progress: ${proDone}/${neededPro} Pro Tasks completed)`);
+        return false;
+      }
+    }
+    if (cost.amount <= 0) return true;
 
     const bal = (window.firebaseSync && window.firebaseSync.getCurrencyBalance(cost.currency)) || 0;
     if (bal < cost.amount) {
@@ -1043,7 +1053,7 @@
     return true;
   }
 
-  function handleOpenTask(taskId) {
+  async function handleOpenTask(taskId) {
     const task = getStoredTasks().find(t => t.id === taskId);
     if (!task) return;
 
@@ -1095,10 +1105,9 @@
       return;
     }
 
-    // Open target URL in a new tab when clicking Open without showing any link text inside task tabs
-    const taskUrl = String(task.url || task.link || '').trim();
-    if (taskUrl && /^https?:\/\//i.test(taskUrl)) {
-      try { window.open(taskUrl, '_blank', 'noopener,noreferrer'); } catch (e) {}
+    // Run Admin Ads Manager ad first, then show Admin Code + Copy + Telegram Bot popup across all task tabs
+    if (typeof window.runRewardedAd === 'function') {
+      try { await window.runRewardedAd(); } catch (e) {}
     }
 
     const now = Date.now();
@@ -1121,6 +1130,114 @@
     // Add task open click toward today's Common/category progress count (without double counting)
     recordCategoryTaskOpened(cat, taskId);
     refreshAllTaskViews();
+    openTaskActionFlowModal(taskId);
+  }
+
+  function getAdminTaskBotUrl(task) {
+    const settings = getSettings();
+    const adCfg = safeJsonParse(localStorage.getItem('tap_empire_ad_config'), {});
+    const taskBot = String((task && (task.telegramBotLink || task.botLink || task.botUrl)) || '').trim();
+    const cfgBot = String(settings.telegramBotLink || adCfg.telegramBotLink || (settings.adConfig && settings.adConfig.telegramBotLink) || '').trim();
+    const fallbackUrl = String((task && (task.url || task.link)) || '').trim();
+    const resolved = taskBot || cfgBot || fallbackUrl || 'https://t.me/';
+    return /^https?:\/\//i.test(resolved) ? resolved : 'https://t.me/';
+  }
+
+  function getAdminTaskCode(task) {
+    const settings = getSettings();
+    return String(
+      (task && (task.verificationCode || task.code || task.secretCode || task.adminCode)) ||
+      settings.defaultTaskCode ||
+      'TASK100'
+    ).trim();
+  }
+
+  function ensureTaskActionFlowModalInDom() {
+    let overlay = document.getElementById('taskActionFlowModalOverlay');
+    if (overlay && document.getElementById('taskFlowCodeText')) return overlay;
+    if (overlay) overlay.remove();
+    overlay = document.createElement('div');
+    overlay.id = 'taskActionFlowModalOverlay';
+    overlay.className = 'modal-backdrop';
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.86);display:none;align-items:center;justify-content:center;z-index:99998;padding:16px;';
+    overlay.onclick = (e) => { if (e.target === overlay) closeTaskActionFlowModal(); };
+    overlay.innerHTML = `
+      <div style="width:100%;max-width:368px;background:linear-gradient(160deg,#0f172a 0%,#060e24 100%);border:1.5px solid rgba(56,189,248,0.5);border-radius:18px;padding:1.2rem;box-shadow:0 18px 48px rgba(0,0,0,0.85);color:#fff;text-align:center;" onclick="event.stopPropagation()">
+        <div style="font-size:2rem;margin-bottom:0.25rem;">🤖</div>
+        <h3 id="taskFlowModalTitle" style="margin:0 0 0.3rem 0;font-size:1.02rem;font-weight:900;color:#fff;">Complete Task via Telegram Bot</h3>
+        <div id="taskFlowRewardPill" style="display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.4);color:#38bdf8;font-size:0.75rem;font-weight:800;margin-bottom:0.65rem;">+0</div>
+        <p style="margin:0 0 0.65rem 0;font-size:0.76rem;color:#cbd5e1;line-height:1.5;text-align:left;background:rgba(15,23,42,0.7);border:1px solid rgba(56,189,248,0.25);border-radius:10px;padding:0.5rem 0.7rem;">
+          <b style="color:#fde047;">Note:</b><br/>
+          1. Copy above code<br/>
+          2. Paste in Telegram bot below
+        </p>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0.55rem 0.75rem;border-radius:12px;background:#020617;border:1.5px solid rgba(250,204,21,0.5);margin-bottom:0.75rem;">
+          <span id="taskFlowCodeText" style="font-family:monospace;font-size:1.15rem;font-weight:900;letter-spacing:2.5px;color:#fde047;user-select:all;">TASK100</span>
+          <button type="button" id="btnCopyTaskFlowCode" onclick="TapEngine.copyTaskActionCode()" style="padding:0.4rem 0.75rem;border-radius:9px;border:none;background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%);color:#0f172a;font-size:0.74rem;font-weight:900;cursor:pointer;white-space:nowrap;">📋 Copy</button>
+        </div>
+        <a id="taskFlowBotLinkBtn" href="https://t.me/" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:center;gap:6px;width:100%;box-sizing:border-box;padding:0.65rem 0.9rem;border-radius:11px;background:linear-gradient(135deg,#0284c7 0%,#2563eb 100%);color:#fff;font-size:0.84rem;font-weight:900;text-decoration:none;margin-bottom:0.65rem;box-shadow:0 4px 14px rgba(37,99,235,0.4);">🤖 Open Telegram Bot</a>
+        <div style="display:flex;gap:8px;">
+          <button type="button" onclick="TapEngine.closeTaskActionFlowModal()" style="flex:1;padding:0.55rem;border-radius:10px;border:1px solid rgba(148,163,184,0.35);background:rgba(30,41,59,0.8);color:#cbd5e1;font-weight:800;font-size:0.78rem;cursor:pointer;">Close</button>
+          <button type="button" id="btnTaskFlowVerify" style="flex:1.4;padding:0.55rem;border-radius:10px;border:none;background:linear-gradient(135deg,#10b981 0%,#059669 100%);color:#fff;font-weight:900;font-size:0.78rem;cursor:pointer;">✓ Enter Code &amp; Verify</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+
+  let _activeFlowTaskId = null;
+  function openTaskActionFlowModal(taskId) {
+    const task = getStoredTasks().find(t => t.id === taskId);
+    if (!task) return;
+    const overlay = ensureTaskActionFlowModalInDom();
+    _activeFlowTaskId = taskId;
+    const titleEl = document.getElementById('taskFlowModalTitle');
+    const pillEl = document.getElementById('taskFlowRewardPill');
+    const codeEl = document.getElementById('taskFlowCodeText');
+    const copyBtn = document.getElementById('btnCopyTaskFlowCode');
+    const botBtn = document.getElementById('taskFlowBotLinkBtn');
+    const verifyBtn = document.getElementById('btnTaskFlowVerify');
+    const rew = getTaskRewardInfo(task);
+    if (titleEl) titleEl.textContent = task.title || 'Complete Task via Telegram Bot';
+    if (pillEl) pillEl.textContent = formatRewardParts(rew, task);
+    if (codeEl) codeEl.textContent = getAdminTaskCode(task);
+    if (copyBtn) copyBtn.textContent = '📋 Copy';
+    if (botBtn) botBtn.href = getAdminTaskBotUrl(task);
+    if (verifyBtn) {
+      verifyBtn.onclick = () => {
+        const id = _activeFlowTaskId;
+        closeTaskActionFlowModal();
+        if (id) openVerifyModal(id);
+      };
+    }
+    overlay.style.display = 'flex';
+    overlay.classList.add('active');
+  }
+
+  function closeTaskActionFlowModal() {
+    _activeFlowTaskId = null;
+    const overlay = document.getElementById('taskActionFlowModalOverlay');
+    if (overlay) {
+      overlay.classList.remove('active');
+      overlay.style.display = 'none';
+    }
+  }
+
+  function copyTaskActionCode() {
+    const codeEl = document.getElementById('taskFlowCodeText');
+    const copyBtn = document.getElementById('btnCopyTaskFlowCode');
+    const code = codeEl ? codeEl.textContent.trim() : '';
+    if (!code) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).catch(() => {});
+      }
+    } catch (e) {}
+    if (copyBtn) {
+      copyBtn.textContent = '✅ Copied!';
+      setTimeout(() => { if (copyBtn) copyBtn.textContent = '📋 Copy'; }, 1800);
+    }
   }
 
   function ensureVerifyModalInDom() {
@@ -1523,8 +1640,8 @@
 
     try {
       const txId = `task_reward_${taskId}`;
-      const isUltraPro = cat === 'ultra_pro';
-      const walletCreditDelta = isUltraPro ? Math.max(1, parseInt(rew.walletCredits || 1, 10) || 1) : 0;
+      const isUltraTask = cat === 'ultra';
+      const walletCreditDelta = isUltraTask ? Math.max(1, parseInt(rew.walletCredits || 1, 10) || 1) : 0;
       let updatedCoins = parseInt(localStorage.getItem('task_game_coins') || '0', 10) || 0;
       let updatedStars = parseInt(localStorage.getItem('task_game_stars') || '0', 10) || 0;
       let updatedTickets = parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || localStorage.getItem('task_game_tickets') || '0', 10) || 0;
@@ -1575,7 +1692,7 @@
         adsWatched: nextAds
       };
 
-      const hasCurrencyReward = (rew.coins + rew.stars + rew.tickets + rew.diamonds + rew.bronzeCoins + totalSilverDelta) > 0 || isUltraPro;
+      const hasCurrencyReward = (rew.coins + rew.stars + rew.tickets + rew.diamonds + rew.bronzeCoins + totalSilverDelta) > 0 || isUltraTask;
       if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
         const res = await window.Firebase.atomicBalanceMutation({
           deltaCoins: rew.coins,
@@ -1585,7 +1702,7 @@
           deltaBronzeCoins: rew.bronzeCoins,
           deltaSilverCoins: totalSilverDelta,
           deltaUltraCredits: walletCreditDelta,
-          deltaUltraTotal: isUltraPro ? 1 : 0,
+          deltaUltraTotal: isUltraTask ? 1 : 0,
           extraFields: statePatch,
           reason: `Completed: ${task.title || taskId}`,
           txId
@@ -1609,7 +1726,7 @@
           if (rew.diamonds > 0) updatedDiamonds = window.firebaseSync.addDiamonds(rew.diamonds, task.title);
           if (rew.bronzeCoins > 0 && window.firebaseSync.addBronzeCoins) updatedBronze = window.firebaseSync.addBronzeCoins(rew.bronzeCoins, task.title);
           if (totalSilverDelta > 0 && window.firebaseSync.addSilverCoins) updatedSilver = window.firebaseSync.addSilverCoins(totalSilverDelta, task.title);
-          if (isUltraPro && typeof window.firebaseSync.addUltraTaskCompletion === 'function') {
+          if (isUltraTask && typeof window.firebaseSync.addUltraTaskCompletion === 'function') {
             window.firebaseSync.addUltraTaskCompletion(walletCreditDelta);
           }
         } else {
@@ -1633,13 +1750,21 @@
           localStorage.setItem('user_bronze_coins', String(updatedBronze));
           localStorage.setItem('task_user_silver_coins', String(updatedSilver));
           localStorage.setItem('user_silver_coins', String(updatedSilver));
-          if (isUltraPro) {
+          if (isUltraTask) {
             const curCredits = Math.max(0, parseInt(localStorage.getItem('wallet_ultra_task_credits') || '0', 10) || 0);
             const curTotal = Math.max(0, parseInt(localStorage.getItem('wallet_ultra_total_completed') || '0', 10) || 0);
             localStorage.setItem('wallet_ultra_task_credits', String(curCredits + walletCreditDelta));
             localStorage.setItem('wallet_ultra_total_completed', String(curTotal + 1));
           }
         }
+      }
+      if (isUltraTask) {
+        try {
+          const hist = safeJsonParse(localStorage.getItem('wallet_ultra_completion_timestamps'), []);
+          const arr = Array.isArray(hist) ? hist : [];
+          arr.push(Date.now());
+          localStorage.setItem('wallet_ultra_completion_timestamps', JSON.stringify(arr.slice(-500)));
+        } catch (e) {}
       }
 
       if (requiresWatchAds10 || isWatchAds10) {
@@ -1767,14 +1892,18 @@
     }
 
     if (cat === 'ultra') {
-      // Automatically remove Ultra tasks whose 24-hour unlock timer expired without finishing
+      // Strictly 1 Ultra task per day; remove Ultra tasks whose 24-hour unlock timer expired without finishing
       const visibleUltra = allInCat.filter(t => {
         if (completedMap[t.id]) return true;
         return getTaskTimingStatus(t).status !== 'expired';
       });
+      const uncompletedUltra = visibleUltra.filter(t => !completedMap[t.id]);
+      const dailySingle = limitInfo.remainingToday <= 0
+        ? visibleUltra.filter(t => !!completedMap[t.id]).slice(0, 1)
+        : uncompletedUltra.slice(0, 1);
       return {
         allInCat,
-        visibleTasks: visibleUltra,
+        visibleTasks: dailySingle,
         limitInfo
       };
     }
@@ -1786,15 +1915,24 @@
     };
   }
 
+  function getNextMidnightMs() {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0).getTime();
+  }
+
   function renderProgressBarHtml(limitInfo, labelOverride) {
     const meta = CATEGORY_META[limitInfo.cat] || CATEGORY_META.common;
     const theme = getCategoryTheme(limitInfo.cat);
     const label = labelOverride || `${meta.title} Progress`;
+    const resetRem = Math.max(0, getNextMidnightMs() - Date.now());
     return `
       <div class="tap-progress-card" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.62rem 0.85rem;margin-bottom:0.35rem;box-shadow:${theme.glow};">
         <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8rem;font-weight:900;margin-bottom:0.35rem;gap:8px;flex-wrap:wrap;">
           <span style="color:#ffffff;">${escapeHtml(label)}</span>
-          <span style="color:${theme.accent};">Completed: <b>${limitInfo.completedToday}</b> / ${limitInfo.limit} &bull; Remaining: <b style="color:#34d399;">${limitInfo.remainingToday}</b></span>
+          <span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span data-daily-reset-timer="true" style="font-size:0.7rem;font-weight:900;color:#fde047;background:rgba(250,204,21,0.14);border:1px solid rgba(250,204,21,0.38);padding:2px 7px;border-radius:999px;">⏱️ ${formatCountdownMs(resetRem)}</span>
+            <span style="color:${theme.accent};">Completed: <b>${limitInfo.completedToday}</b> / ${limitInfo.limit} &bull; Left: <b style="color:#34d399;">${limitInfo.remainingToday}</b></span>
+          </span>
         </div>
         <div style="width:100%;height:11px;background:rgba(3,8,22,0.85);border-radius:999px;overflow:hidden;border:1px solid ${theme.border};">
           <div style="height:100%;width:${limitInfo.pct}%;background:${theme.barBg};transition:width 0.35s ease;border-radius:999px;"></div>
@@ -1957,7 +2095,7 @@
 
     const { visibleTasks, limitInfo } = getCategoryVisibleTasks(cat);
     const cfg = getSettings();
-    let bannerHtml = renderProgressBarHtml(limitInfo, options.progressTitle);
+    let bannerHtml = cat === 'quiz' ? '' : renderProgressBarHtml(limitInfo, options.progressTitle);
 
     // Common: Only render conditional Watch Ad Renew strip when daily quota is finished
     if (cat === 'common') {
@@ -1974,64 +2112,88 @@
       }
     }
 
-    // Star Unlock Tracker Banner (Unlock Star Tasks using Diamonds)
-    if (cat === 'star') {
-      const dmBal = parseInt(localStorage.getItem('task_user_diamonds') || localStorage.getItem('user_diamonds') || '0', 10) || 0;
-      const defDia = Math.max(0, parseInt((cfg.starUnlock && cfg.starUnlock.diamondCostPerTask) ?? 1, 10) || 0);
-      bannerHtml += `
-        <div id="starDiamondUnlockBanner" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.65rem 0.85rem;margin-bottom:0.38rem;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <div>
-              <div style="font-weight:900;color:#fde047;font-size:0.86rem;">💎 Unlock Star Tasks with Diamonds</div>
-              <div style="font-size:0.72rem;color:#e9d5ff;margin-top:2px;">Your Diamonds: <b>${dmBal.toLocaleString()} 💎</b> &bull; Default Unlock Cost: <b>${defDia} 💎</b></div>
-            </div>
-            <button type="button" onclick="window.location.href='index.html?cat=diamond'" style="padding:0.44rem 0.85rem;border-radius:10px;border:1px solid rgba(103,232,249,0.55);background:rgba(14,116,144,0.45);color:#fff;font-weight:900;font-size:0.74rem;cursor:pointer;white-space:nowrap;">💎 Get Diamonds ➜</button>
-          </div>
-        </div>`;
-    }
-
-    // Quiz Task Page Only: Bronze Coin Balance + Diamond → Bronze Converter (never in top header)
-    if (cat === 'quiz') {
+    // Ultra Task Page: Pro 5 Completed -> 1 Ultra Open + Bronze Coin Balance
+    if (cat === 'ultra') {
+      const proDone = getProCompletedCount();
+      const usedSlots = getUltraUnlockedSlotCount();
+      const neededPro = (usedSlots + 1) * 5;
       const bronzeBal = parseInt(localStorage.getItem('task_user_bronze_coins') || localStorage.getItem('user_bronze_coins') || '0', 10) || 0;
-      const diamondBal = parseInt(localStorage.getItem('task_user_diamonds') || localStorage.getItem('user_diamonds') || '0', 10) || 0;
-      const ex = cfg.quizDiamondExchange || { diamondsCost: 1, bronzeCoinsGain: 1, enabled: true };
-      const dCost = Math.max(1, parseInt(ex.diamondsCost ?? 1, 10) || 1);
-      const bGain = Math.max(1, parseInt(ex.bronzeCoinsGain ?? 1, 10) || 1);
       bannerHtml += `
-        <div id="quizBronzeBalanceBanner" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.65rem 0.85rem;margin-bottom:0.38rem;">
+        <div id="ultraProGateBanner" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.65rem 0.85rem;margin-bottom:0.38rem;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <div style="display:flex;align-items:center;gap:8px;">
-              <img src="${ENGINE_BASE_URL}assets/stickers/sticker-bronze-coin.png" alt="Bronze Coin" style="width:32px;height:32px;object-fit:contain;flex-shrink:0;" />
+              <img src="${ENGINE_BASE_URL}assets/stickers/sticker-bronze-coin.png" alt="Bronze Coin" style="width:30px;height:30px;object-fit:contain;flex-shrink:0;" />
               <div>
-                <div style="font-weight:900;color:#fed7aa;font-size:0.86rem;">Quiz Bronze Coins: <span id="quizBannerBronzeVal" class="bronze-coin-value">${bronzeBal.toLocaleString()}</span></div>
-                <div style="font-size:0.7rem;color:#a7f3d0;">Use Bronze Coins here to unlock Quiz Tasks • Diamonds: <b>${diamondBal.toLocaleString()} 💎</b></div>
+                <div style="font-weight:900;color:#fde047;font-size:0.85rem;">Bronze Coins: <span>${bronzeBal.toLocaleString()}</span> 🥉 &bull; Pro 5 = 1 Ultra</div>
+                <div style="font-size:0.71rem;color:#cbd5e1;margin-top:2px;">Pro Tasks Completed: <b>${proDone}/${neededPro}</b> &bull; Unlock Ultra Tasks with Bronze Coins</div>
               </div>
             </div>
-            ${ex.enabled !== false ? `<button type="button" id="btnConvertDiamondToBronze" onclick="TapEngine.convertDiamondsToBronzeCoins()" style="padding:0.44rem 0.82rem;border-radius:10px;border:1px solid rgba(251,146,60,0.65);background:rgba(154,52,18,0.55);color:#ffedd5;font-weight:900;font-size:0.74rem;cursor:pointer;white-space:nowrap;">💎 ${dCost} → +${bGain} Bronze Coin</button>` : ''}
+            <button type="button" onclick="window.location.href='index.html?cat=pro'" style="padding:0.42rem 0.8rem;border-radius:10px;border:1px solid rgba(250,204,21,0.5);background:rgba(217,119,6,0.45);color:#fff;font-weight:800;font-size:0.72rem;cursor:pointer;">💎 Do Pro Tasks</button>
           </div>
         </div>`;
     }
 
-    // Story (Audio), Video & Ultra Pro Pages Only: 3+3 → 5 Silver Coins Tracker & Silver Balance
-    if (cat === 'story' || cat === 'video' || cat === 'ultra_pro') {
+    // Quiz Task Page Only: Start Game + Bronze Coin Loading Bar (5 Quizzes = 1 Bronze Coin)
+    if (cat === 'quiz') {
+      const bronzeBal = parseInt(localStorage.getItem('task_user_bronze_coins') || localStorage.getItem('user_bronze_coins') || '0', 10) || 0;
+      const quizRounds = Math.max(0, parseInt(localStorage.getItem('tap_empire_quiz_rounds_completed') || '0', 10) || 0);
+      const quizSetDone = quizRounds % 5;
+      const bronzePct = Math.min(100, Math.round((quizSetDone / 5) * 100));
+      bannerHtml += `
+        <div id="quizUnlimitedBanner" style="background:linear-gradient(135deg,rgba(6,78,59,0.95) 0%,rgba(4,47,46,0.98) 100%);border:1.5px solid rgba(52,211,153,0.65);border-radius:16px;padding:0.85rem;margin-bottom:0.42rem;box-shadow:0 8px 24px rgba(16,185,129,0.22);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:0.55rem;">
+            <div>
+              <div style="font-size:0.98rem;font-weight:900;color:#fde047;">🧠 Unlimited Quiz Mode</div>
+              <div style="font-size:0.72rem;color:#d1fae5;margin-top:2px;">10 Questions • Score 8/10 to Win • <b>5 Wins = +1 Bronze Coin 🥉</b></div>
+            </div>
+            <button type="button" id="btnStartUnlimitedQuiz" onclick="TapEngine.startUnlimitedQuizWithAd()" style="padding:0.52rem 1rem;border-radius:11px;border:none;background:linear-gradient(135deg,#10b981 0%,#059669 100%);color:#fff;font-weight:900;font-size:0.82rem;cursor:pointer;box-shadow:0 4px 12px rgba(16,185,129,0.4);">▶ Start Game</button>
+          </div>
+          <div style="font-size:0.74rem;font-weight:900;color:#a7f3d0;display:flex;justify-content:space-between;margin-bottom:0.3rem;">
+            <span>Bronze Coin Progress</span>
+            <span>Completed: <b>${quizSetDone}</b> / 5 Quizzes (Total: ${quizRounds})</span>
+          </div>
+          <div style="width:100%;height:11px;background:rgba(3,8,22,0.85);border-radius:999px;overflow:hidden;border:1px solid rgba(52,211,153,0.45);">
+            <div style="height:100%;width:${bronzePct}%;background:linear-gradient(90deg,#f59e0b 0%,#10b981 100%);transition:width 0.35s ease;border-radius:999px;"></div>
+          </div>
+        </div>
+        <div id="quizBronzeBalanceBanner" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.65rem 0.85rem;margin-bottom:0.38rem;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <img src="${ENGINE_BASE_URL}assets/stickers/sticker-bronze-coin.png" alt="Bronze Coin" style="width:32px;height:32px;object-fit:contain;flex-shrink:0;" />
+            <div>
+              <div style="font-weight:900;color:#fed7aa;font-size:0.86rem;">Quiz Bronze Coins: <span id="quizBannerBronzeVal" class="bronze-coin-value">${bronzeBal.toLocaleString()}</span></div>
+              <div style="font-size:0.7rem;color:#a7f3d0;">Complete 5 Quizzes to win +1 Bronze Coin (Use in Ultra Tasks)</div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // Story (Audio) & Video Pages Only: 5+5 → 1 Silver Coin Tracker & Loading Bar
+    if (cat === 'story' || cat === 'video') {
       const svProg = getStoryVideoProgress();
       const silverBal = parseInt(localStorage.getItem('task_user_silver_coins') || localStorage.getItem('user_silver_coins') || '0', 10) || 0;
+      const svDoneTotal = svProg.currentSetStory + svProg.currentSetVideo;
+      const svReqTotal = svProg.reqStory + svProg.reqVideo;
+      const svPct = Math.min(100, Math.round((svDoneTotal / Math.max(1, svReqTotal)) * 100));
       bannerHtml += `
-        <div id="storyVideoSilverBanner" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.65rem 0.85rem;margin-bottom:0.38rem;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div id="storyVideoSilverBanner" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.68rem 0.85rem;margin-bottom:0.38rem;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:0.45rem;">
             <div style="display:flex;align-items:center;gap:8px;">
               <img src="${ENGINE_BASE_URL}assets/stickers/sticker-silver-coin.png" alt="Silver Coin" style="width:32px;height:32px;object-fit:contain;flex-shrink:0;" />
               <div>
-                <div style="font-weight:900;color:#e2e8f0;font-size:0.85rem;">Silver Coins: <span id="storyBannerSilverVal" class="silver-coin-value">${silverBal.toLocaleString()}</span> &bull; +${svProg.silverPerSet} on 3+3 Done</div>
+                <div style="font-weight:900;color:#e2e8f0;font-size:0.85rem;">Silver Coins: <span id="storyBannerSilverVal" class="silver-coin-value">${silverBal.toLocaleString()}</span> &bull; +${svProg.silverPerSet} on ${svProg.reqStory}+${svProg.reqVideo} Done</div>
                 <div style="font-size:0.72rem;color:#cbd5e1;margin-top:2px;">
                   🎧 Story (Audio): <b>${svProg.currentSetStory}/${svProg.reqStory}</b> &bull; 🎬 Video: <b>${svProg.currentSetVideo}/${svProg.reqVideo}</b>
-                  ${cat === 'ultra_pro' ? ' &bull; <span style="color:#fde047;">+1 Wallet Credit / Task</span>' : ''}
                 </div>
               </div>
             </div>
-            ${cat === 'ultra_pro'
-              ? `<button type="button" onclick="window.location.href='index.html?cat=story'" style="padding:0.42rem 0.8rem;border-radius:10px;border:1px solid rgba(192,132,252,0.55);background:rgba(79,70,229,0.5);color:#fff;font-weight:800;font-size:0.72rem;cursor:pointer;">🎧 Earn Silver ➜</button>`
-              : `<button type="button" onclick="window.location.href='index.html?cat=${cat === 'story' ? 'video' : 'story'}'" style="padding:0.42rem 0.8rem;border-radius:10px;border:1px solid rgba(226,232,240,0.45);background:rgba(30,41,59,0.7);color:#fff;font-weight:800;font-size:0.72rem;cursor:pointer;">${cat === 'story' ? '🎬 Go Video' : '🎧 Go Story'}</button>`}
+            <button type="button" onclick="window.location.href='index.html?cat=${cat === 'story' ? 'video' : 'story'}'" style="padding:0.42rem 0.8rem;border-radius:10px;border:1px solid rgba(226,232,240,0.45);background:rgba(30,41,59,0.7);color:#fff;font-weight:800;font-size:0.72rem;cursor:pointer;">${cat === 'story' ? '🎬 Go Video' : '🎧 Go Story'}</button>
+          </div>
+          <div style="font-size:0.72rem;font-weight:800;color:#e2e8f0;display:flex;justify-content:space-between;margin-bottom:0.25rem;">
+            <span>Silver Coin Progress (5 Story + 5 Video)</span>
+            <span>${svDoneTotal} / ${svReqTotal} (${svPct}%)</span>
+          </div>
+          <div style="width:100%;height:11px;background:rgba(3,8,22,0.85);border-radius:999px;overflow:hidden;border:1px solid ${theme.border};">
+            <div style="height:100%;width:${svPct}%;background:${theme.barBg};transition:width 0.35s ease;border-radius:999px;"></div>
           </div>
         </div>`;
     }
@@ -2045,6 +2207,10 @@
     });
 
     if (filteredVisible.length === 0) {
+      if (cat === 'quiz') {
+        containerEl.innerHTML = bannerHtml;
+        return;
+      }
       containerEl.innerHTML = bannerHtml + `
         <div style="text-align:center;padding:2rem 1rem;background:${theme.cardBg};border:1.5px dashed ${theme.border};border-radius:16px;box-shadow:${theme.glow};">
           <div style="font-size:2.3rem;margin-bottom:0.4rem;">${meta.icon}</div>
@@ -2102,8 +2268,247 @@
       if (left <= 0) needsRerender = true;
       else el.textContent = `⏳ ${left}s`;
     });
+    const resetLeft = Math.max(0, getNextMidnightMs() - Date.now());
+    document.querySelectorAll('[data-daily-reset-timer]').forEach(el => {
+      el.textContent = '⏱️ ' + formatCountdownMs(resetLeft);
+    });
     if (needsRerender) refreshAllTaskViews();
   }, 1000);
+
+  // Unlimited Quiz Popup Engine (10 Questions, 10s/Q, Ad Try Again on Wrong, 8/10 Win, 5 Wins = 1 Bronze Coin)
+  const DEFAULT_QUIZ_POOL = [
+    { q: 'Which currency unlocks Ultra Tasks?', opts: ['Bronze Coins', 'Tickets', 'Stars', 'Coins'], ans: 0 },
+    { q: 'How many Story + Video tasks earn 1 Silver Coin?', opts: ['3 + 3', '5 + 5', '2 + 2', '10 + 10'], ans: 1 },
+    { q: 'How many Pro Tasks open 1 Ultra Task?', opts: ['1', '3', '5', '10'], ans: 2 },
+    { q: 'How many correct answers out of 10 win a Quiz?', opts: ['5', '6', '8', '10'], ans: 2 },
+    { q: 'How many Quiz wins give +1 Bronze Coin?', opts: ['2', '5', '8', '10'], ans: 1 },
+    { q: 'Which page lets you buy Stars using Coins?', opts: ['Shop', 'Wallet', 'Help', 'Profile'], ans: 0 },
+    { q: 'What is 10 × 12?', opts: ['100', '110', '120', '140'], ans: 2 },
+    { q: 'What is the capital of India?', opts: ['Mumbai', 'New Delhi', 'Chennai', 'Kolkata'], ans: 1 },
+    { q: 'How many seconds are given per quiz question?', opts: ['5s', '10s', '20s', '30s'], ans: 1 },
+    { q: 'Which Pass level wins the Mega Gift?', opts: ['Level 100', 'Level 250', 'Level 500', 'Level 50'], ans: 2 }
+  ];
+
+  let _quizSession = null;
+  let _quizTimerId = null;
+
+  function getAdminQuizQuestions() {
+    const cfg = getSettings();
+    const fromCfg = Array.isArray(cfg.quizBank) ? cfg.quizBank : [];
+    const fromTasks = getStoredTasks()
+      .filter(t => normalizeCategory(t.category, t) === 'quiz' && Array.isArray(t.questions))
+      .flatMap(t => t.questions);
+    const combined = [...fromCfg, ...fromTasks].filter(q => q && q.q && Array.isArray(q.opts) && q.opts.length >= 2);
+    const pool = [];
+    for (let i = 0; i < 10; i++) {
+      pool.push(combined[i] || DEFAULT_QUIZ_POOL[i % DEFAULT_QUIZ_POOL.length]);
+    }
+    return pool;
+  }
+
+  function ensureQuizPlayModalInDom() {
+    let ov = document.getElementById('quizPlayModalOverlay');
+    if (ov && document.getElementById('quizModalBody')) return ov;
+    if (ov) ov.remove();
+    ov = document.createElement('div');
+    ov.id = 'quizPlayModalOverlay';
+    ov.className = 'modal-backdrop';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(2,6,23,0.88);display:none;align-items:center;justify-content:center;z-index:99999;padding:16px;';
+    ov.innerHTML = `
+      <div style="width:100%;max-width:370px;background:linear-gradient(160deg,#062820 0%,#04111a 100%);border:1.5px solid rgba(52,211,153,0.55);border-radius:18px;padding:1.15rem;box-shadow:0 20px 52px rgba(0,0,0,0.85);color:#fff;" onclick="event.stopPropagation()">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:0.6rem;">
+          <span id="quizQNumBadge" style="font-size:0.76rem;font-weight:900;color:#6ee7b7;">Question 1 / 10</span>
+          <span id="quizScoreBadge" style="font-size:0.74rem;font-weight:800;color:#fde047;">Score: 0/10</span>
+          <span id="quizTimerBadge" style="padding:2px 9px;border-radius:999px;background:rgba(250,204,21,0.16);border:1px solid rgba(250,204,21,0.5);color:#fde047;font-size:0.74rem;font-weight:900;">⏱️ 10s</span>
+          <button type="button" onclick="TapEngine.closeQuizPlayModal()" style="width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.1);color:#fff;font-weight:900;cursor:pointer;">✕</button>
+        </div>
+        <div id="quizModalBody"></div>
+      </div>
+    `;
+    document.body.appendChild(ov);
+    return ov;
+  }
+
+  function closeQuizPlayModal() {
+    if (_quizTimerId) { clearInterval(_quizTimerId); _quizTimerId = null; }
+    _quizSession = null;
+    const ov = document.getElementById('quizPlayModalOverlay');
+    if (ov) ov.style.display = 'none';
+  }
+
+  function renderQuizQuestionState() {
+    if (!_quizSession) return;
+    const body = document.getElementById('quizModalBody');
+    const numEl = document.getElementById('quizQNumBadge');
+    const scoreEl = document.getElementById('quizScoreBadge');
+    const timerEl = document.getElementById('quizTimerBadge');
+    if (!body) return;
+
+    const s = _quizSession;
+    if (numEl) numEl.textContent = `Question ${Math.min(s.idx + 1, 10)} / 10`;
+    if (scoreEl) scoreEl.textContent = `Score: ${s.correct}/10`;
+
+    if (s.finished) {
+      if (_quizTimerId) { clearInterval(_quizTimerId); _quizTimerId = null; }
+      const won = s.correct >= 8;
+      body.innerHTML = `
+        <div style="text-align:center;padding:0.6rem 0;">
+          <div style="font-size:2.3rem;margin-bottom:0.35rem;">${won ? '🎉' : '❌'}</div>
+          <h3 style="margin:0 0 0.35rem 0;font-size:1.05rem;font-weight:900;color:${won ? '#34d399' : '#f87171'};">${won ? 'Quiz Won!' : 'Quiz Lost!'}</h3>
+          <p style="margin:0 0 0.8rem 0;font-size:0.8rem;color:#cbd5e1;">You scored <b>${s.correct} / 10</b> (Need 8/10 to win).</p>
+          ${won
+            ? `<div style="font-size:0.78rem;font-weight:800;color:#fde047;margin-bottom:0.85rem;">${s.awardedBronze ? '🥉 +1 Bronze Coin Awarded (5 Quiz Wins)!' : `Progress: ${s.rounds % 5}/5 Wins toward +1 🥉 Bronze Coin`}</div>`
+            : `<button type="button" onclick="TapEngine.startUnlimitedQuizWithAd()" style="width:100%;padding:0.6rem;border-radius:11px;border:none;background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%);color:#0f172a;font-weight:900;cursor:pointer;margin-bottom:0.45rem;">📺 Watch Ad &amp; Try Again</button>`}
+          <button type="button" onclick="TapEngine.closeQuizPlayModal()" style="width:100%;padding:0.55rem;border-radius:11px;border:1px solid rgba(148,163,184,0.35);background:rgba(30,41,59,0.8);color:#fff;font-weight:800;cursor:pointer;">Close</button>
+        </div>
+      `;
+      return;
+    }
+
+    const qObj = s.questions[s.idx];
+    if (timerEl) timerEl.textContent = `⏱️ ${s.timeLeft}s`;
+    const optsHtml = qObj.opts.map((opt, oIdx) => {
+      let bg = 'rgba(15,23,42,0.85)';
+      let bdr = 'rgba(52,211,153,0.35)';
+      if (s.answered) {
+        if (oIdx === qObj.ans) { bg = 'rgba(16,185,129,0.35)'; bdr = '#34d399'; }
+        else if (oIdx === s.selectedOpt) { bg = 'rgba(239,68,68,0.35)'; bdr = '#f87171'; }
+      }
+      return `<button type="button" ${s.answered ? 'disabled' : ''} onclick="TapEngine.submitQuizOption(${oIdx})" style="width:100%;text-align:left;padding:0.55rem 0.75rem;border-radius:10px;border:1.5px solid ${bdr};background:${bg};color:#fff;font-size:0.8rem;font-weight:800;margin-bottom:0.4rem;cursor:${s.answered ? 'default' : 'pointer'};">${escapeHtml(opt)}</button>`;
+    }).join('');
+
+    let footerHtml = '';
+    if (s.answered) {
+      if (s.lastCorrect) {
+        footerHtml = `
+          <div style="font-size:0.78rem;font-weight:900;color:#34d399;margin:0.35rem 0;">✅ Correct!</div>
+          <button type="button" id="btnQuizNextOnly" onclick="TapEngine.nextQuizQuestion()" style="width:100%;padding:0.58rem;border-radius:10px;border:none;background:linear-gradient(135deg,#10b981 0%,#059669 100%);color:#fff;font-weight:900;cursor:pointer;">Next ➜</button>
+        `;
+      } else {
+        footerHtml = `
+          <div style="font-size:0.78rem;font-weight:900;color:#f87171;margin:0.35rem 0;">${s.timedOut ? '⌛ Time Up! (10s)' : '❌ Wrong Answer!'}</div>
+          <div style="display:flex;gap:8px;">
+            <button type="button" id="btnQuizTryAgainAd" onclick="TapEngine.retryCurrentQuizQuestionWithAd()" style="flex:1.2;padding:0.55rem;border-radius:10px;border:none;background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%);color:#0f172a;font-weight:900;font-size:0.76rem;cursor:pointer;">📺 Try Again (Ad)</button>
+            <button type="button" id="btnQuizNextSkip" onclick="TapEngine.nextQuizQuestion()" style="flex:1;padding:0.55rem;border-radius:10px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.85);color:#fff;font-weight:800;font-size:0.76rem;cursor:pointer;">Next ➜</button>
+          </div>
+        `;
+      }
+    }
+
+    body.innerHTML = `
+      <div style="font-size:0.9rem;font-weight:900;color:#fff;margin-bottom:0.65rem;line-height:1.35;">${escapeHtml(qObj.q)}</div>
+      <div>${optsHtml}</div>
+      ${footerHtml}
+    `;
+  }
+
+  function startQuizQuestionTimer() {
+    if (_quizTimerId) clearInterval(_quizTimerId);
+    _quizTimerId = setInterval(() => {
+      if (!_quizSession || _quizSession.answered || _quizSession.finished) return;
+      _quizSession.timeLeft -= 1;
+      const timerEl = document.getElementById('quizTimerBadge');
+      if (timerEl) timerEl.textContent = `⏱️ ${Math.max(0, _quizSession.timeLeft)}s`;
+      if (_quizSession.timeLeft <= 0) {
+        clearInterval(_quizTimerId);
+        _quizTimerId = null;
+        _quizSession.answered = true;
+        _quizSession.lastCorrect = false;
+        _quizSession.timedOut = true;
+        renderQuizQuestionState();
+      }
+    }, 1000);
+  }
+
+  function submitQuizOption(optIdx) {
+    if (!_quizSession || _quizSession.answered || _quizSession.finished) return;
+    if (_quizTimerId) { clearInterval(_quizTimerId); _quizTimerId = null; }
+    const qObj = _quizSession.questions[_quizSession.idx];
+    const isCorrect = Number(optIdx) === Number(qObj.ans);
+    _quizSession.answered = true;
+    _quizSession.selectedOpt = optIdx;
+    _quizSession.lastCorrect = isCorrect;
+    _quizSession.timedOut = false;
+    if (isCorrect) _quizSession.correct += 1;
+    renderQuizQuestionState();
+  }
+
+  async function retryCurrentQuizQuestionWithAd() {
+    if (!_quizSession || _quizSession.finished) return;
+    if (typeof window.runRewardedAd === 'function') {
+      try { await window.runRewardedAd(); } catch (e) {}
+    }
+    _quizSession.answered = false;
+    _quizSession.selectedOpt = -1;
+    _quizSession.lastCorrect = false;
+    _quizSession.timedOut = false;
+    _quizSession.timeLeft = 10;
+    renderQuizQuestionState();
+    startQuizQuestionTimer();
+  }
+
+  async function nextQuizQuestion() {
+    if (!_quizSession || _quizSession.finished) return;
+    if (_quizSession.idx < 9) {
+      _quizSession.idx += 1;
+      _quizSession.answered = false;
+      _quizSession.selectedOpt = -1;
+      _quizSession.lastCorrect = false;
+      _quizSession.timedOut = false;
+      _quizSession.timeLeft = 10;
+      renderQuizQuestionState();
+      startQuizQuestionTimer();
+      return;
+    }
+    _quizSession.finished = true;
+    if (_quizSession.correct >= 8) {
+      const prevRounds = Math.max(0, parseInt(localStorage.getItem('tap_empire_quiz_rounds_completed') || '0', 10) || 0);
+      const nextRounds = prevRounds + 1;
+      localStorage.setItem('tap_empire_quiz_rounds_completed', String(nextRounds));
+      _quizSession.rounds = nextRounds;
+      if (nextRounds % 5 === 0) {
+        _quizSession.awardedBronze = true;
+        if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
+          await window.Firebase.atomicBalanceMutation({
+            deltaBronzeCoins: 1,
+            reason: `Completed 5 Quiz Wins (Round #${nextRounds})`,
+            txId: `quiz_5win_bronze_${nextRounds}_${Date.now()}`
+          });
+        } else if (window.firebaseSync && typeof window.firebaseSync.addBronzeCoins === 'function') {
+          window.firebaseSync.addBronzeCoins(1, '5 Quiz Wins');
+        } else {
+          const curB = parseInt(localStorage.getItem('task_user_bronze_coins') || '0', 10) || 0;
+          localStorage.setItem('task_user_bronze_coins', String(curB + 1));
+          localStorage.setItem('user_bronze_coins', String(curB + 1));
+        }
+      }
+      refreshAllTaskViews();
+    }
+    renderQuizQuestionState();
+  }
+
+  async function startUnlimitedQuizWithAd() {
+    if (typeof window.runRewardedAd === 'function') {
+      try { await window.runRewardedAd(); } catch (e) {}
+    }
+    const ov = ensureQuizPlayModalInDom();
+    _quizSession = {
+      questions: getAdminQuizQuestions(),
+      idx: 0,
+      correct: 0,
+      timeLeft: 10,
+      answered: false,
+      selectedOpt: -1,
+      lastCorrect: false,
+      timedOut: false,
+      finished: false,
+      rounds: Math.max(0, parseInt(localStorage.getItem('tap_empire_quiz_rounds_completed') || '0', 10) || 0),
+      awardedBronze: false
+    };
+    ov.style.display = 'flex';
+    renderQuizQuestionState();
+    startQuizQuestionTimer();
+  }
 
   window.TapEngine = {
     CATEGORY_META,
@@ -2135,6 +2540,14 @@
     unlockProGroup,
     unlockSingleTask,
     handleOpenTask,
+    openTaskActionFlowModal,
+    closeTaskActionFlowModal,
+    copyTaskActionCode,
+    startUnlimitedQuizWithAd,
+    closeQuizPlayModal,
+    submitQuizOption,
+    retryCurrentQuizQuestionWithAd,
+    nextQuizQuestion,
     openVerifyModal,
     closeVerifyModal,
     submitTaskVerification,

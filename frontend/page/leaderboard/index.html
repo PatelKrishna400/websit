@@ -763,52 +763,8 @@
       text-align: center;
     }
 
-    /* Sky Vibe Event Popup Animations & Pure CSS Vector-Free Graphics (Zero SVG) */
-    @keyframes slideUpEnter {
-      0% { opacity: 0; transform: translateY(22px) scale(0.97); }
-      100% { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .slide-up-enter {
-      animation: slideUpEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    @keyframes kiteFloat {
-      0%, 100% { transform: translate(-50%, 0px) rotate(-4deg); }
-      50% { transform: translate(-50%, -8px) rotate(5deg); }
-    }
-    .kite-bobbing {
-      animation: kiteFloat 2.4s ease-in-out infinite;
-    }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .sky-bunting-flag {
-      width: 0;
-      height: 0;
-      border-left: 11px solid transparent;
-      border-right: 11px solid transparent;
-      border-top: 16px solid var(--flag-color, #fbbf24);
-      filter: drop-shadow(0 2px 2px rgba(0,0,0,0.25));
-    }
-    .sky-peak {
-      position: absolute;
-      bottom: 0;
-      clip-path: polygon(50% 0%, 0% 100%, 100% 100%);
-    }
-    .sky-cloud {
-      position: relative;
-      width: 68px;
-      height: 22px;
-      background: rgba(255, 255, 255, 0.85);
-      border-radius: 999px;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.12);
-    }
-    .sky-cloud::before, .sky-cloud::after {
-      content: '';
-      position: absolute;
-      background: rgba(255, 255, 255, 0.9);
-      border-radius: 50%;
-    }
-    .sky-cloud::before { width: 28px; height: 28px; top: -12px; left: 10px; }
-    .sky-cloud::after { width: 22px; height: 22px; top: -8px; right: 12px; }
   </style>
   <link rel="stylesheet" href="../../glass-theme.css" />
 </head>
@@ -821,7 +777,7 @@
          1. TOP STICKY 3D ARCADE HUD BAR (Real Coin, Star, Ticket, Diamond & XP)
          ====================================================================== -->
     <header id="arcadePassHud" class="sticky top-0 z-40 bg-[#050c20] border-b border-cyan-400/20 px-2.5 pt-2 pb-2 shadow-lg">
-      <!-- Row 1: Profile Avatar + Name + Profile Level + 3 Event Gift Tabs (Snow, Balloon, Kite) + Jump & Home -->
+      <!-- Row 1: Profile Avatar + Name + Profile Level -->
       <div class="flex items-center justify-between gap-1.5">
         <div class="flex items-center gap-1.5 min-w-0 flex-1">
           <div id="headerUserAvatar" class="user-avatar w-[34px] h-[34px] flex items-center justify-center flex-shrink-0"><img src="../../assets/avatars/avatar-1.png" alt="Avatar" width="34" height="34" loading="eager" decoding="sync" fetchpriority="high" class="sticker-3d-avatar-img w-[34px] h-[34px] object-contain block" style="background:transparent;border:none;box-shadow:none;" /></div>
@@ -829,21 +785,6 @@
             <span id="headerUserName" class="user-name font-bold text-[13px] text-white truncate">Player</span>
             <span id="headerUserLevel" class="user-level font-extrabold text-[9.5px] text-sky-400 tracking-wider truncate">PROFILE &bull; LVL 0/500</span>
           </div>
-        </div>
-
-        <div class="flex items-center gap-1.5 flex-shrink-0" id="headerEventTabsGroup">
-          <button type="button" id="btnHeaderEvtSnow" onclick="openEventPlayPopup('snow')" title="Snow Event Gift • Unlock with Credits" aria-label="Snow Event" class="w-8 h-8 rounded-full flex items-center justify-center relative flex-shrink-0 cursor-pointer transition-transform active:scale-95">
-            <img src="../../assets/stickers/sticker-snow.png" alt="Snow" width="20" height="20" class="w-5 h-5 object-contain pointer-events-none" style="background:transparent;border:none;" decoding="async" />
-            <span id="hdrEvtCredit_snow" class="absolute -bottom-1 -right-1 min-w-[15px] h-[14px] px-1 rounded-full bg-[#fde047] border border-[#051029] text-[9px] font-black text-[#051029] flex items-center justify-center leading-none">0</span>
-          </button>
-          <button type="button" id="btnHeaderEvtBalloon" onclick="openEventPlayPopup('balloon')" title="Balloon Event Gift • Unlock with Credits" aria-label="Balloon Event" class="w-8 h-8 rounded-full flex items-center justify-center relative flex-shrink-0 cursor-pointer transition-transform active:scale-95">
-            <img src="../../assets/stickers/sticker-balloon.png" alt="Balloon" width="20" height="20" class="w-5 h-5 object-contain pointer-events-none" style="background:transparent;border:none;" decoding="async" />
-            <span id="hdrEvtCredit_balloon" class="absolute -bottom-1 -right-1 min-w-[15px] h-[14px] px-1 rounded-full bg-[#fde047] border border-[#051029] text-[9px] font-black text-[#051029] flex items-center justify-center leading-none">0</span>
-          </button>
-          <button type="button" id="btnHeaderEvtKite" onclick="openEventPlayPopup('kite')" title="Kite Event Gift • Unlock with Credits" aria-label="Kite Event" class="w-8 h-8 rounded-full flex items-center justify-center relative flex-shrink-0 cursor-pointer transition-transform active:scale-95">
-            <img src="../../assets/stickers/sticker-kite.png" alt="Kite" width="20" height="20" class="w-5 h-5 object-contain pointer-events-none" style="background:transparent;border:none;" decoding="async" />
-            <span id="hdrEvtCredit_kite" class="absolute -bottom-1 -right-1 min-w-[15px] h-[14px] px-1 rounded-full bg-[#fde047] border border-[#051029] text-[9px] font-black text-[#051029] flex items-center justify-center leading-none">0</span>
-          </button>
         </div>
       </div>
 
@@ -894,7 +835,7 @@
         <span id="cycleTaskTag" class="hidden">0/10</span>
       </div>
     </header>
-    <script>(function(){try{var a=localStorage.getItem('player_avatar')||'avatar-1.png';var m=String(a).match(/avatar-([1-8])\.png/i);var f=m?('avatar-'+m[1]+'.png'):'avatar-1.png';var s='../../assets/avatars/'+f;var img=document.querySelector('#headerUserAvatar img.sticker-3d-avatar-img');if(img&&img.getAttribute('src')!==s)img.setAttribute('src',s);if(typeof Image==='function'){var p=new Image();p.decoding='sync';p.src=s;}var u=localStorage.getItem('player_username');var n=document.getElementById('headerUserName');if(n&&u&&u.trim())n.textContent=u.trim();var sv={};try{sv=JSON.parse(localStorage.getItem('sky_vibe_pass_state')||'{}')||{};}catch(_){sv={};}var wMap={snow:Number(sv.snowWonCount||0)||0,balloon:Number(sv.balloonWonCount||0)||0,kite:Number(sv.kiteWonCount||0)||0};['snow','balloon','kite'].forEach(function(k){var b=document.getElementById('hdrEvtCredit_'+k);if(b)b.textContent=String(wMap[k]||0);});}catch(e){}})();</script>
+    <script>(function(){try{var a=localStorage.getItem('player_avatar')||'avatar-1.png';var m=String(a).match(/avatar-([1-8])\.png/i);var f=m?('avatar-'+m[1]+'.png'):'avatar-1.png';var s='../../assets/avatars/'+f;var img=document.querySelector('#headerUserAvatar img.sticker-3d-avatar-img');if(img&&img.getAttribute('src')!==s)img.setAttribute('src',s);if(typeof Image==='function'){var p=new Image();p.decoding='sync';p.src=s;}var u=localStorage.getItem('player_username');var n=document.getElementById('headerUserName');if(n&&u&&u.trim())n.textContent=u.trim();}catch(e){}})();</script>
 
     <!-- ======================================================================
          2. 3D OBSIDIAN & GOLD SEASON HERO BANNER (No Background / Borderless Emblem)
@@ -905,12 +846,12 @@
         <!-- Left: 3D Ticket + Live Admin-Synced Timer + Season Title -->
         <div class="min-w-0 flex-1">
           <div class="inline-flex items-center gap-1.5 bg-[#060f28]/85 border border-cyan-400/35 rounded-full px-2.5 py-1 mb-1.5 shadow-md max-w-full">
-            <img src="../../assets/stickers/sticker-timer.png" alt="Season Timer" class="w-4 h-4 flex-shrink-0 object-contain pointer-events-none" style="background:transparent;border:none;" decoding="async" />
-            <span id="passHeroSeasonCountdown" class="font-display text-[10px] sm:text-[11px] text-[#7dd3fc] text-outline-xs tracking-wide truncate">Season Ends: Calculating...</span>
+            <img src="../../assets/stickers/sticker-timer.png" alt="Timer" class="w-4 h-4 flex-shrink-0 object-contain pointer-events-none" style="background:transparent;border:none;" decoding="async" />
+            <span id="passHeroSeasonCountdown" class="font-display text-[10px] sm:text-[11px] text-[#7dd3fc] text-outline-xs tracking-wide truncate">00d 00h 00m 00s</span>
           </div>
 
           <h1 class="font-display uppercase leading-[0.95] select-none m-0">
-            <span class="block text-sm sm:text-base text-slate-200 text-outline-sm tracking-wider">SEASON <span id="passHeroSeasonNum">1</span> &bull; 1–500 LVLS</span>
+            <span class="block text-sm sm:text-base text-slate-200 text-outline-sm tracking-wider">SEASON <span id="passHeroSeasonNum">1</span></span>
             <span class="block text-[25px] sm:text-[29px] text-[#fde047] text-outline-md mt-0.5">LIGHT THE FUSE</span>
           </h1>
         </div>
@@ -969,388 +910,6 @@
       </div>
     </main>
 
-    <!-- FULL-3D INTERACTIVE EVENT PLAY POPUP (SNOW, BALLOON, KITE -> USE CREDIT -> WIN REWARD) -->
-    <!-- SKY VIBE 3-CIRCLE EVENT MODAL (SNOWFALL 30 LEVELS • BALLOON MAN 30 GAS BALLOONS • SOARING KITE 30 LEVELS) -->
-    <div id="eventPlay3dModal" class="hidden fixed inset-0 z-[10005] bg-slate-950/85 flex items-center justify-center p-2.5" onclick="if(event.target===this) closeEventPlayPopup()">
-      <div id="blank-popup-card"
-          class="relative w-full max-w-[395px] max-h-[88dvh] rounded-3xl shadow-2xl border border-white/25 text-white flex flex-col overflow-hidden transition-all"
-          style="background: linear-gradient(180deg, #0f172a 0%, #1e3a8a 48%, #0284c7 88%, #bae6fd 100%);"
-          onclick="event.stopPropagation()">
-
-          <!-- Popup Top Header Bar with Notation, Theme Studio & Close -->
-          <div class="flex items-center justify-between px-3.5 py-2.5 bg-[#040a1a]/80 border-b border-white/15">
-              <div class="flex items-center gap-2 min-w-0">
-                  <span id="popup-sticker-badge" class="text-base shrink-0">❄️</span>
-                  <div class="truncate">
-                      <h2 id="popup-header-title" class="text-sm font-extrabold tracking-wide text-white truncate m-0">
-                          Snowfall 30-Level Path
-                      </h2>
-                  </div>
-              </div>
-
-              <div class="flex items-center gap-1.5 shrink-0">
-                  <span id="popup-notation-pill" class="px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-[10px] font-extrabold text-amber-200">
-                      0/30 • 0 ❄️
-                  </span>
-                  <button id="popup-edit-btn" type="button" aria-label="Design & Theme Edit"
-                      class="px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-extrabold shadow-sm flex items-center gap-1 transition active:scale-95 cursor-pointer">
-                      🎨 Edit
-                  </button>
-                  <button id="popup-close-btn" type="button" aria-label="Close Popup" onclick="closeEventPlayPopup()"
-                      class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center justify-center transition active:scale-95 cursor-pointer">
-                      ✕
-                  </button>
-              </div>
-          </div>
-
-          <!-- Quick Switcher Bar inside Popup (Snow / Balloon / Kite) -->
-          <div class="grid grid-cols-3 gap-1.5 px-3 py-1.5 bg-black/20 border-b border-white/10">
-              <button type="button" data-mode="snow" class="sky-mode-tab-btn py-1 px-2 rounded-full bg-white/20 border border-white/30 text-[10.5px] font-extrabold text-white flex items-center justify-center gap-1 cursor-pointer transition active:scale-95">
-                  <span>❄️</span><span>Snow</span>
-              </button>
-              <button type="button" data-mode="balloon" class="sky-mode-tab-btn py-1 px-2 rounded-full bg-white/10 border border-white/20 text-[10.5px] font-extrabold text-white/90 flex items-center justify-center gap-1 cursor-pointer transition active:scale-95">
-                  <span>🎈</span><span>Balloon</span>
-              </button>
-              <button type="button" data-mode="kite" class="sky-mode-tab-btn py-1 px-2 rounded-full bg-white/10 border border-white/20 text-[10.5px] font-extrabold text-white/90 flex items-center justify-center gap-1 cursor-pointer transition active:scale-95">
-                  <span>🪁</span><span>Kite</span>
-              </button>
-          </div>
-
-          <!-- Decorative Thematic Graphic Banner + 30-Level Progress Loading Bar -->
-          <div id="popup-graphic-banner" class="relative px-3.5 py-2.5 bg-black/20 border-b border-white/10 overflow-hidden">
-              <div class="relative z-10 flex items-center justify-between gap-2">
-                  <div class="min-w-0">
-                      <p id="banner-subtitle" class="text-[11px] font-extrabold uppercase tracking-wider text-white truncate m-0">30-Level Snow Journey</p>
-                      <p id="banner-caption" class="text-[10px] text-white/85 truncate m-0">Finish 30 levels to win +1 Snow (❄️)</p>
-                  </div>
-                  <div id="banner-svg-art" class="shrink-0 flex items-center gap-1 text-xl">
-                      ❄️🏔️✨
-                  </div>
-              </div>
-
-              <!-- 30-Level Progress Loading Bar (Snow, Balloon & Kite) -->
-              <div class="relative z-10 mt-1.5">
-                  <div class="flex items-center justify-between text-[10px] font-extrabold text-white/90 mb-1">
-                      <span id="loading-bar-label">Level Progress: 0 / 30 (0%)</span>
-                      <span id="loading-bar-reward" class="text-amber-300">30/30 Goal: +1 ❄️</span>
-                  </div>
-                  <div class="w-full h-2.5 rounded-full bg-black/35 p-0.5 border border-white/20 overflow-hidden">
-                      <div id="mode-loading-bar-fill"
-                          class="h-full w-0 rounded-full bg-gradient-to-r from-cyan-300 via-amber-300 to-emerald-400 transition-all duration-300"></div>
-                  </div>
-              </div>
-
-              <!-- Pure CSS Dynamic Graphic Backdrop Layer (Zero SVG) -->
-              <div id="banner-backdrop-svg" class="pointer-events-none absolute inset-0 w-full h-full opacity-30 overflow-hidden">
-                  <div class="w-6 h-6 rounded-full bg-amber-300 absolute top-2 right-6"></div>
-                  <div class="sky-peak left-0 w-44 h-12 bg-white/85"></div>
-                  <div class="sky-peak left-28 w-48 h-14 bg-sky-200/80"></div>
-                  <div class="sky-peak right-0 w-40 h-10 bg-white/75"></div>
-              </div>
-          </div>
-
-          <!-- STAGE 1: SNOWFALL 30 CONNECTED SEQUENTIAL TABS -->
-          <section id="snow-tabs-stage" class="relative flex flex-col gap-2.5 p-3 overflow-hidden">
-              <!-- Pure CSS Alpine Peaks & Snowflakes Art -->
-              <div class="pointer-events-none absolute bottom-0 left-0 w-full h-24 opacity-20 overflow-hidden">
-                  <div class="sky-peak left-0 w-40 h-20 bg-sky-100"></div>
-                  <div class="sky-peak left-24 w-48 h-24 bg-sky-200"></div>
-                  <div class="sky-peak right-0 w-36 h-16 bg-white"></div>
-                  <div class="w-1.5 h-1.5 rounded-full bg-white absolute top-3 left-14"></div>
-                  <div class="w-1.5 h-1.5 rounded-full bg-white absolute top-2 left-36"></div>
-                  <div class="w-1.5 h-1.5 rounded-full bg-white absolute top-4 right-14"></div>
-              </div>
-
-              <div class="relative z-10 flex items-center justify-between px-3 py-1.5 rounded-xl bg-white/15 border border-white/20">
-                  <div class="flex items-center gap-2 text-[11px] font-extrabold text-sky-100">
-                      <span>❄️🪙 <strong id="snow-coin-display" class="text-white">25</strong></span>
-                      <span>•</span>
-                      <span>⚡ Tasks: <strong id="task-count-text" class="text-white">0</strong></span>
-                  </div>
-                  <button id="complete-task-btn" type="button"
-                      class="px-2.5 py-1 rounded-lg bg-sky-300 text-slate-950 font-extrabold text-[10px] shadow active:scale-95 transition cursor-pointer">
-                      +1 Task
-                  </button>
-              </div>
-
-              <div id="tab-group-stage" class="relative z-10 flex flex-col gap-2">
-                  <div id="upper-three-tabs" class="grid grid-cols-3 gap-2"></div>
-                  <div class="flex justify-center items-center -my-1">
-                      <div class="h-3 w-1 rounded-full bg-gradient-to-b from-cyan-300 to-fuchsia-400"></div>
-                  </div>
-                  <button id="big-below-tab" type="button" class="w-full rounded-2xl p-2.5 text-left border cursor-pointer"></button>
-              </div>
-
-              <div class="relative z-10 flex items-center gap-2">
-                  <button id="claim-tab-btn" type="button"
-                      class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs shadow-md active:scale-95 transition cursor-pointer">
-                      Claim Reward
-                  </button>
-                  <button id="next-tab-up-btn" type="button" aria-label="Next Connected Tab Up"
-                      class="w-10 h-10 rounded-xl bg-white/20 hover:bg-white/30 border border-white/30 text-white font-extrabold text-sm flex items-center justify-center active:scale-95 transition cursor-pointer">
-                      ↑
-                  </button>
-              </div>
-          </section>
-
-          <!-- STAGE 2: BALLOON MAN GAS BALLOON STALL (30 BALLOONS & LOADING BAR) -->
-          <section id="balloon-shop-stage" class="hidden relative flex flex-col gap-2 p-3 overflow-hidden">
-              <!-- Pure CSS Fairground Bunting (Zero SVG) -->
-              <div class="pointer-events-none flex items-start justify-between px-1 -mt-2 opacity-85">
-                  <span class="sky-bunting-flag" style="--flag-color:#fbbf24;"></span>
-                  <span class="sky-bunting-flag" style="--flag-color:#38bdf8;"></span>
-                  <span class="sky-bunting-flag" style="--flag-color:#fb7185;"></span>
-                  <span class="sky-bunting-flag" style="--flag-color:#34d399;"></span>
-                  <span class="sky-bunting-flag" style="--flag-color:#a78bfa;"></span>
-                  <span class="sky-bunting-flag" style="--flag-color:#fbbf24;"></span>
-                  <span class="sky-bunting-flag" style="--flag-color:#38bdf8;"></span>
-                  <span class="sky-bunting-flag" style="--flag-color:#fb7185;"></span>
-                  <span class="sky-bunting-flag" style="--flag-color:#34d399;"></span>
-              </div>
-
-              <!-- Balloon Coin & Pack Selector -->
-              <div class="relative z-10 flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-black/25 border border-white/25">
-                  <div class="flex items-center gap-1.5">
-                      <span class="text-sm">🎈🪙</span>
-                      <span class="text-[11px] font-extrabold text-amber-200">
-                          Coins: <strong id="balloon-coin-balance" class="text-white">25</strong>
-                      </span>
-                  </div>
-                  <div class="flex items-center gap-1">
-                      <span class="text-[10px] font-bold text-white/90 mr-1">Pack <span id="balloon-tab-range">1–6</span>/30</span>
-                      <button id="balloon-prev-group-btn" type="button"
-                          class="w-6 h-6 rounded-lg bg-white/15 hover:bg-white/25 text-white font-extrabold text-xs cursor-pointer">‹</button>
-                      <button id="balloon-next-group-btn" type="button"
-                          class="w-6 h-6 rounded-lg bg-white/15 hover:bg-white/25 text-white font-extrabold text-xs cursor-pointer">›</button>
-                  </div>
-              </div>
-
-              <!-- 6 Gas Balloons Per Stall Cluster (30 Total Across 5 Packs) -->
-              <div id="balloon-grid" class="relative z-10 grid grid-cols-3 gap-2"></div>
-
-              <!-- Converging Balloon Strings (Pure CSS) -->
-              <div class="relative w-full h-3 pointer-events-none opacity-80 flex items-center justify-center">
-                  <div class="w-16 h-[2px] bg-amber-200 rotate-[18deg] -mr-2"></div>
-                  <div class="w-[2px] h-3 bg-white"></div>
-                  <div class="w-16 h-[2px] bg-sky-200 -rotate-[18deg] -ml-2"></div>
-              </div>
-
-              <!-- Illustrated Balloon Man & Helium Gas Cart Scene (Pure CSS + 3D Sticker) -->
-              <div class="relative z-10 flex items-center gap-2.5 px-3 py-2 rounded-2xl bg-white/15 border border-white/25">
-                  <div class="relative w-12 h-11 shrink-0 rounded-xl bg-black/25 border border-white/25 flex items-center justify-center">
-                      <img src="../../assets/stickers/sticker-balloon.png" alt="Balloon Seller" class="w-9 h-9 object-contain pointer-events-none" style="background:transparent;border:none;" decoding="async" />
-                      <span class="absolute -bottom-1 -right-1 text-xs">🎪</span>
-                  </div>
-                  <div class="min-w-0">
-                      <p class="text-[11px] font-extrabold text-amber-200 truncate m-0">🎪 Gas Balloon Seller</p>
-                      <p id="balloon-status-msg" class="text-[10px] text-white/90 leading-tight line-clamp-2 m-0">
-                          Unlock with Balloon Coins &amp; pop all 30 for +1 🎈!
-                      </p>
-                  </div>
-              </div>
-
-              <!-- Unlock & Pop Gas Balloon Controls -->
-              <div class="flex items-center gap-2">
-                  <button id="buy-balloon-btn" type="button"
-                      class="flex-1 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs shadow-md active:scale-95 transition cursor-pointer">
-                      🎈🪙 Unlock Next
-                  </button>
-                  <button id="claim-balloon-reward-btn" type="button"
-                      class="flex-1 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-rose-600 text-white font-extrabold text-xs border border-white/25 shadow-md active:scale-95 transition cursor-pointer">
-                      📺 Ad Pop
-                  </button>
-              </div>
-          </section>
-
-          <!-- STAGE 3: SOARING KITE 30 TABS (BOTTOM THREAD -> UPPER SCROLLABLE FLIGHT) -->
-          <section id="kite-sky-stage" class="hidden relative flex flex-col gap-2 p-3 overflow-hidden">
-              <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-black/25 border border-white/20">
-                  <span class="text-[11px] font-extrabold text-sky-100">
-                      🪁🪙 Coins: <strong id="kite-coin-balance" class="text-amber-300">20</strong>
-                  </span>
-                  <span class="text-[11px] font-extrabold text-white/90">Altitude <strong id="kite-level-display" class="text-amber-300">1</strong>/30 ↑</span>
-              </div>
-
-              <div id="kite-scroll-viewport"
-                  class="relative h-[280px] rounded-2xl bg-gradient-to-b from-sky-900/45 via-sky-500/25 to-emerald-900/45 border border-white/20 overflow-y-auto no-scrollbar">
-                  <div class="relative w-full h-[1240px]">
-                      <!-- Pure CSS Sun & Layered Clouds (Zero SVG) -->
-                      <div class="absolute top-5 right-5 w-12 h-12 rounded-full bg-amber-300/90 shadow-lg ring-4 ring-amber-200/30"></div>
-                      <div class="sky-cloud opacity-80 absolute top-24 left-5"></div>
-                      <div class="sky-cloud opacity-70 absolute top-64 right-6"></div>
-                      <div class="sky-cloud opacity-70 absolute top-[470px] left-6"></div>
-                      <div class="sky-cloud opacity-75 absolute top-[830px] right-6"></div>
-
-                      <div id="kite-nodes-container" class="absolute inset-0"></div>
-
-                      <div class="absolute bottom-8 left-1/2 -translate-x-1/2 w-[2px] h-[1160px] border-l-2 border-dashed border-white/30"></div>
-
-                      <div id="kite-thread-active"
-                          class="absolute bottom-8 left-1/2 -translate-x-1/2 w-[3px] bg-gradient-to-t from-amber-300 via-white to-rose-400 rounded-full transition-all duration-500"
-                          style="height: 46px;"></div>
-
-                      <div id="flying-kite"
-                          class="kite-bobbing absolute left-1/2 z-20 transition-all duration-500 pointer-events-none"
-                          style="bottom: 46px;">
-                          <img src="../../assets/stickers/sticker-kite.png" alt="Flying Kite" class="w-12 h-14 object-contain pointer-events-none" style="background:transparent;border:none;filter:drop-shadow(0 6px 12px rgba(0,0,0,0.45));" decoding="async" />
-                      </div>
-
-                      <div class="absolute bottom-2 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center">
-                          <div class="px-3 py-1 rounded-full bg-amber-500 text-slate-950 font-extrabold text-[10px] shadow-md border border-white">
-                              🧵 Thread Spool
-                          </div>
-                      </div>
-                  </div>
-              </div>
-
-              <div class="flex items-center gap-2">
-                  <button id="complete-kite-level-btn" type="button"
-                      class="px-3 py-2.5 rounded-xl bg-white/20 hover:bg-white/30 border border-white/25 text-white font-extrabold text-xs active:scale-95 transition cursor-pointer">
-                      +1 Level ↑
-                  </button>
-                  <button id="claim-kite-reward-btn" type="button"
-                      class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs shadow-md active:scale-95 transition cursor-pointer">
-                      📺 Watch Ad &amp; Claim
-                  </button>
-              </div>
-          </section>
-
-          <!-- STAGE 4: DESIGN, GRAPHICS & THEME STUDIO (EDIT PANEL) -->
-          <section id="design-edit-stage" class="hidden relative flex flex-col gap-2.5 p-3 overflow-y-auto no-scrollbar">
-              <div>
-                  <label class="block text-[10px] font-extrabold uppercase tracking-wider text-white/85 mb-1">
-                      🎨 Color &amp; Sky Theme
-                  </label>
-                  <div id="theme-preset-grid" class="grid grid-cols-3 gap-1.5">
-                      <button type="button" data-theme="mode"
-                          class="theme-card-btn rounded-xl p-2 text-center border border-white/30 bg-white/15 hover:bg-white/25 text-[10px] font-extrabold transition active:scale-95 ring-2 ring-amber-300 cursor-pointer">
-                          ✨ Mode Auto
-                      </button>
-                      <button type="button" data-theme="aurora"
-                          class="theme-card-btn rounded-xl p-2 text-center border border-white/30 bg-gradient-to-r from-indigo-900 to-teal-600 text-[10px] font-extrabold transition active:scale-95 cursor-pointer">
-                          🌌 Aurora
-                      </button>
-                      <button type="button" data-theme="sunset"
-                          class="theme-card-btn rounded-xl p-2 text-center border border-white/30 bg-gradient-to-r from-rose-700 to-amber-500 text-[10px] font-extrabold transition active:scale-95 cursor-pointer">
-                          🌅 Sunset
-                      </button>
-                      <button type="button" data-theme="royal"
-                          class="theme-card-btn rounded-xl p-2 text-center border border-white/30 bg-gradient-to-r from-purple-900 to-fuchsia-600 text-[10px] font-extrabold transition active:scale-95 cursor-pointer">
-                          👑 Royal
-                      </button>
-                      <button type="button" data-theme="emerald"
-                          class="theme-card-btn rounded-xl p-2 text-center border border-white/30 bg-gradient-to-r from-emerald-900 to-lime-600 text-[10px] font-extrabold transition active:scale-95 cursor-pointer">
-                          🌿 Forest
-                      </button>
-                      <button type="button" data-theme="candy"
-                          class="theme-card-btn rounded-xl p-2 text-center border border-white/30 bg-gradient-to-r from-pink-600 to-sky-500 text-[10px] font-extrabold transition active:scale-95 cursor-pointer">
-                          🍭 Carnival
-                      </button>
-                  </div>
-              </div>
-
-              <div class="grid grid-cols-2 gap-2">
-                  <div>
-                      <label class="block text-[10px] font-extrabold uppercase tracking-wider text-white/85 mb-1">
-                          🖼️ Banner Art
-                      </label>
-                      <div class="grid grid-cols-2 gap-1">
-                          <button type="button" data-art="🏔️"
-                              class="art-style-btn py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-[10px] font-extrabold cursor-pointer">
-                              🏔️ Peaks
-                          </button>
-                          <button type="button" data-art="🎪"
-                              class="art-style-btn py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-[10px] font-extrabold cursor-pointer">
-                              🎪 Circus
-                          </button>
-                          <button type="button" data-art="🌈"
-                              class="art-style-btn py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-[10px] font-extrabold cursor-pointer">
-                              🌈 Rainbow
-                          </button>
-                          <button type="button" data-art="✨"
-                              class="art-style-btn py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-[10px] font-extrabold cursor-pointer">
-                              ✨ Stars
-                          </button>
-                      </div>
-                  </div>
-
-                  <div>
-                      <label class="block text-[10px] font-extrabold uppercase tracking-wider text-white/85 mb-1">
-                          🏷️ Header Sticker
-                      </label>
-                      <div class="grid grid-cols-3 gap-1">
-                          <button type="button" data-sticker="AUTO"
-                              class="sticker-pick-btn py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-[10px] font-extrabold cursor-pointer">
-                              Auto
-                          </button>
-                          <button type="button" data-sticker="👑"
-                              class="sticker-pick-btn py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs cursor-pointer">
-                              👑
-                          </button>
-                          <button type="button" data-sticker="🌟"
-                              class="sticker-pick-btn py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs cursor-pointer">
-                              🌟
-                          </button>
-                          <button type="button" data-sticker="🦋"
-                              class="sticker-pick-btn py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs cursor-pointer">
-                              🦋
-                          </button>
-                          <button type="button" data-sticker="🔥"
-                              class="sticker-pick-btn py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs cursor-pointer">
-                              🔥
-                          </button>
-                          <button type="button" data-sticker="🚀"
-                              class="sticker-pick-btn py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs cursor-pointer">
-                              🚀
-                          </button>
-                      </div>
-                  </div>
-              </div>
-
-              <div class="grid grid-cols-2 gap-2">
-                  <div>
-                      <label for="edit-app-title" class="block text-[10px] font-extrabold uppercase tracking-wider text-white/85 mb-1">
-                          ✏️ Event Title
-                      </label>
-                      <input id="edit-app-title" type="text" maxlength="22" value="Sky Vibe"
-                          class="w-full px-2.5 py-1.5 rounded-xl bg-black/30 border border-white/25 text-xs font-bold text-white focus:outline-none focus:border-amber-300" />
-                  </div>
-                  <div>
-                      <label for="edit-mode-coins" class="block text-[10px] font-extrabold uppercase tracking-wider text-white/85 mb-1">
-                          🪙 Mode Coins
-                      </label>
-                      <input id="edit-mode-coins" type="number" min="0" max="9999" value="25"
-                          class="w-full px-2.5 py-1.5 rounded-xl bg-black/30 border border-white/25 text-xs font-bold text-white focus:outline-none focus:border-amber-300" />
-                  </div>
-              </div>
-
-              <div class="flex items-center gap-2 pt-0.5">
-                  <button id="reset-balloons-edit-btn" type="button"
-                      class="px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-extrabold text-[11px] active:scale-95 transition cursor-pointer">
-                      🔄 Refill 30 Balloons
-                  </button>
-                  <button id="apply-design-edit-btn" type="button"
-                      class="flex-1 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs shadow-md active:scale-95 transition cursor-pointer">
-                      ✅ Apply Design &amp; Save
-                  </button>
-              </div>
-          </section>
-
-          <!-- AD TO CLAIM OVERLAY MODAL -->
-          <div id="ad-claim-overlay" class="hidden absolute inset-0 z-40 bg-slate-950/95 flex flex-col items-center justify-center p-5 text-center">
-              <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-amber-400 to-pink-500 flex items-center justify-center text-2xl shadow-lg mb-2.5 animate-bounce">
-                  📺
-              </div>
-              <h3 id="ad-modal-title" class="text-sm font-extrabold text-white m-0">Watching Reward Ad...</h3>
-              <p id="ad-modal-desc" class="text-xs text-white/80 mt-1 m-0">Claiming your reward after short ad</p>
-              <div class="w-full max-w-[210px] h-2.5 rounded-full bg-white/15 overflow-hidden mt-3 border border-white/20">
-                  <div id="ad-progress-bar" class="h-full w-0 bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-150"></div>
-              </div>
-              <p id="ad-countdown-text" class="text-[11px] font-extrabold text-amber-300 mt-1.5">2s remaining...</p>
-          </div>
-      </div>
-    </div>
-
     <!-- MEGA PRIZE POPUP MODAL (1–500 LEVEL LOADING BAR + ₹1,000 GIFT CARD IMAGE + 1 SEASON VALID) -->
     <div id="preview-modal" class="hidden fixed inset-0 z-[10004] bg-black/90 flex items-center justify-center p-3" onclick="if(event.target===this) closePreviewModal()">
       <div class="w-full max-w-[395px] max-h-[92vh] overflow-y-auto bg-gradient-to-b from-[#0b1838] to-[#050b1d] border border-amber-400/55 rounded-3xl shadow-[0_24px_60px_rgba(0,0,0,0.95),0_0_34px_rgba(250,204,21,0.22)]" onclick="event.stopPropagation()">
@@ -1359,7 +918,7 @@
             <span id="previewModalSeasonTag" class="font-display text-[11px] uppercase text-amber-300 text-outline-xs tracking-wider">SEASON 1 ONLY &bull; LEVELS 1–500</span>
             <h2 class="font-display text-lg text-[#fde047] text-outline-sm leading-tight m-0 flex items-center gap-1.5">
               <img src="../../assets/stickers/sticker-gift.png" alt="Gift" class="w-5 h-5 object-contain" style="background:transparent;border:none;" decoding="async" />
-              <span id="megaPrizeTitle">₹1,000 Gift Card</span>
+              <span id="megaPrizeTitle">₹100 Gift Card</span>
             </h2>
           </div>
           <button type="button" onclick="closePreviewModal()" aria-label="Close" class="w-8 h-8 bg-white/10 border border-white/20 rounded-xl font-display text-base text-white cursor-pointer flex items-center justify-center">✕</button>
@@ -1483,7 +1042,7 @@
   <!-- TASK PASS ROADMAP MODAL - Removed per user request -->
   <div id="taskPassRoadmapModalOverlay" style="display: none !important; pointer-events: none !important;"></div>
 
-  <!-- ACTIVATE SEASON PASS (3000 STARS) MODAL -->
+  <!-- ACTIVATE SEASON PASS (5000 STARS) MODAL -->
   <div class="task-verify-modal-overlay" id="activatePassModalOverlay" onclick="if(event.target && event.target.id === 'activatePassModalOverlay') closeActivatePassModal()" style="display: none; position: fixed; inset: 0; background: rgba(3, 8, 22, 0.92); z-index: 10005; align-items: center; justify-content: center; padding: 1rem; box-sizing: border-box;">
     <div class="roadmap-modal-card" style="background: linear-gradient(155deg, #0d1a36 0%, #070e22 100%); border: 2px solid #facc15; border-radius: 24px; width: 100%; max-width: 420px; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9), 0 0 32px rgba(250, 204, 21, 0.3); overflow: hidden; box-sizing: border-box; text-align: center; padding: 1.5rem 1.25rem;">
       
@@ -1509,7 +1068,7 @@
       <div style="background: rgba(250, 204, 21, 0.1); border: 1.5px solid rgba(250, 204, 21, 0.45); border-radius: 16px; padding: 0.85rem 1rem; margin-bottom: 0.75rem; display: flex; align-items: center; justify-content: space-between;">
         <div style="text-align: left;">
           <div style="font-size: 0.72rem; color: #94a3b8; font-weight: 700; text-transform: uppercase;">VIP Pass Price</div>
-          <div style="font-size: 1.25rem; font-weight: 900; color: #fde047;">3,000 ⭐ Stars</div>
+          <div style="font-size: 1.25rem; font-weight: 900; color: #fde047;">5,000 ⭐ Stars</div>
         </div>
         <div style="text-align: right;">
           <div style="font-size: 0.72rem; color: #94a3b8; font-weight: 700; text-transform: uppercase;">Your Stars</div>
@@ -1530,7 +1089,7 @@
           Cancel
         </button>
         <button type="button" id="btnConfirmActivatePass" onclick="confirmActivateSeasonPassWithStars()" style="flex: 2; padding: 0.75rem 1rem; background: linear-gradient(135deg, #facc15 0%, #eab308 50%, #ca8a04 100%); border: 1.5px solid #fef08a; border-radius: 12px; color: #422006; font-weight: 900; font-size: 0.92rem; cursor: pointer; box-shadow: 0 4px 16px rgba(245, 158, 11, 0.45);">
-          ⚡ Buy for 3,000 ⭐
+          ⚡ Buy for 5,000 ⭐
         </button>
       </div>
 
@@ -1626,9 +1185,9 @@
     // Game State (Season Pass Levels 1 to 500)
     const MAX_TASK_PASS_LEVEL = 500;
 
-    // Calculate target tasks required for any given level (1 task = 1 level with its winning prize)
+    // Calculate target tasks required for any given level (Level 1 = 10, Level N = N * 10)
     function getTargetForLevel(level) {
-      return 1;
+      return Math.max(1, parseInt(level, 10) || 1) * 10;
     }
 
     // Borderless 3D Sticker Icons (Zero inline SVG boxes)
@@ -1655,14 +1214,14 @@
       if (level % 10 === 0) {
         const milestoneIndex = Math.floor(level / 10);
         const isPassBuyer = (typeof state !== 'undefined' && state.passActivated) || (typeof localStorage !== 'undefined' && localStorage.getItem("season_6_pass_activated") === "true");
-        const starAmount = (level >= 500 && isPassBuyer) ? 5000 : (100 + (milestoneIndex - 1) * 25);
+        const starAmount = (level >= 500 && isPassBuyer) ? 500 : Math.max(1, Math.round((100 + (milestoneIndex - 1) * 25) / 10));
         return {
           type: 'stars',
           amount: starAmount,
           iconSvg: TASK_PASS_SVGS.star,
           tag: `Level ${level} / ${MAX_TASK_PASS_LEVEL} • Target: ${target} ${taskWord}`,
           title: (level >= 500 && isPassBuyer)
-            ? `Complete ${target} ${taskWord} to Win 5,000 Stars ⭐ (Pass Buyer Exclusive)`
+            ? `Complete ${target} ${taskWord} to Win 500 Stars ⭐ (Pass Buyer Exclusive)`
             : `Complete ${target} ${taskWord} to Win ${starAmount.toLocaleString()} Stars ⭐`,
           popText: `+${starAmount.toLocaleString()} STARS ⭐`
         };
@@ -1688,7 +1247,7 @@
           popText: `+${evenAmount.toLocaleString()} TICKETS 🎟️`
         };
       } else {
-        const coinAmount = 1000 + bandIndex * 100;
+        const coinAmount = 100 + bandIndex * 10;
         return {
           type: 'coins',
           amount: coinAmount,
@@ -2089,9 +1648,9 @@
 
       if (tier % 10 === 0) {
         const milestoneIndex = Math.floor(tier / 10);
-        // Level 500 and after: 5,000 Stars for pass buyers only!
-        const excelStars = (tier >= 500) ? 5000 : (100 + (milestoneIndex - 1) * 25);
-        const freeStars = Math.floor((100 + (milestoneIndex - 1) * 25) / 2); // 50 at 10, 62 at 20...
+        // Level 500 and after: 500 Stars for pass buyers only (all Pass star rewards scaled by 1/10)
+        const excelStars = (tier >= 500) ? 500 : Math.max(1, Math.round((100 + (milestoneIndex - 1) * 25) / 10));
+        const freeStars = Math.max(1, Math.floor(excelStars / 2)); // 5 at 10, 6 at 20...
         free = {
           tier: tier,
           type: "stars",
@@ -2113,7 +1672,7 @@
           tickets: 0,
           diamonds: 0,
           desc: (tier >= 500)
-            ? "VIP Grand Finale Tier " + tier + ": +5,000 Stars! (Exclusive to Pass Buyers)"
+            ? "VIP Grand Finale Tier " + tier + ": +500 Stars! (Exclusive to Pass Buyers)"
             : ("VIP Milestone Pass Tier " + tier + ": +" + excelStars.toLocaleString() + " Stars! (Premium Pass)")
         };
       } else if (tier % 2 === 0) {
@@ -2170,9 +1729,9 @@
           };
         }
       } else {
-        // Excel 500-level coin reward (odd levels) -> PREMIUM PASS
-        const excelCoins = 1000 + bandIndex * 100;
-        const freeCoins = Math.round(excelCoins / 2); // 500 at 1-9, 550 at 11-19...
+        // 500-level coin reward (odd levels, scaled by 1/10) -> PREMIUM PASS
+        const excelCoins = 100 + bandIndex * 10;
+        const freeCoins = Math.round(excelCoins / 2); // 50 at 1-9, 55 at 11-19...
         free = {
           tier: tier,
           type: "coins",
@@ -2626,7 +2185,7 @@
       }
     }
 
-    const PASS_STAR_PRICE = 3000;
+    const PASS_STAR_PRICE = 5000;
 
     function openActivatePassModal() {
       if (state.passActivated) {
@@ -2655,7 +2214,7 @@
         confirmBtn.disabled = false;
         confirmBtn.style.cursor = "pointer";
         confirmBtn.style.opacity = currentStars < PASS_STAR_PRICE ? "0.88" : "1";
-        confirmBtn.textContent = "⚡ Buy VIP Pass (3,000 ⭐)";
+        confirmBtn.textContent = "⚡ Buy VIP Pass (5,000 ⭐)";
       }
 
       if (modal) {
@@ -2692,8 +2251,8 @@
         const currentStars = parseInt(localStorage.getItem("task_game_stars") || localStorage.getItem("user_stars") || "0", 10) || 0;
         if (currentStars < PASS_STAR_PRICE) {
           closeActivatePassModal();
-          showToast("❌ Need 3,000 ⭐ Stars to activate Pass! (You have: " + currentStars.toLocaleString() + " ⭐)");
-          alert("❌ Insufficient Stars!\n\nSeason Battle Pass costs 3,000 ⭐ Stars.\nYou currently have " + currentStars.toLocaleString() + " ⭐ Stars.\n\nEarn more Stars from Star Tasks or the Shop to activate the Pass!");
+          showToast("❌ Need 5,000 ⭐ Stars to activate Pass! (You have: " + currentStars.toLocaleString() + " ⭐)");
+          alert("❌ Insufficient Stars!\n\nSeason Battle Pass costs 5,000 ⭐ Stars.\nYou currently have " + currentStars.toLocaleString() + " ⭐ Stars.\n\nEarn more Stars from Star Tasks or the Shop to activate the Pass!");
           return;
         }
 
@@ -2740,7 +2299,7 @@
         updateTaskPassWidget();
         renderTiers();
 
-        showToast("🎉 Season Pass Activated for 3,000 ⭐! All Golden Locks Opened!");
+        showToast("🎉 Season Pass Activated for 5,000 ⭐! All Golden Locks Opened!");
 
         try {
           const bc = new BroadcastChannel('nova_task_sync');
@@ -2764,7 +2323,7 @@
       }
     }
 
-    // Toggle Pass Activation / Open Purchase Modal (Costs 3,000 Stars)
+    // Toggle Pass Activation / Open Purchase Modal (Costs 5,000 Stars)
     function toggleActivatePass() {
       if (state.passActivated) {
         showToast("⚡ Season Pass is already active! ✓");
@@ -2924,7 +2483,7 @@
           rewardDiamonds: Math.max(0, parseInt(inc.rewardDiamonds ?? def.rewardDiamonds, 10) || 0)
         };
       });
-      const megaInr = Math.max(1, parseInt(cfg.megaAmountInr ?? 1000, 10) || 1000);
+      const megaInr = Math.max(1, parseInt(cfg.megaAmountInr ?? 100, 10) || 100);
       return {
         megaTitle: String(cfg.megaTitle || `₹${megaInr.toLocaleString()} Gift Card`).trim(),
         megaAmountInr: megaInr,
@@ -2933,7 +2492,7 @@
         megaCreditCost: Math.max(0, parseInt(cfg.megaCreditCost ?? 0, 10) || 0),
         megaDurationMinutes: Math.max(1, parseInt(cfg.megaDurationMinutes ?? 60, 10) || 60),
         megaTaskLink: String(cfg.megaTaskLink !== undefined ? cfg.megaTaskLink : 'https://t.me/TaskEarnChannel').trim(),
-        megaVerifyCode: String(cfg.megaVerifyCode !== undefined ? cfg.megaVerifyCode : 'GIFT1000').trim(),
+        megaVerifyCode: String(cfg.megaVerifyCode !== undefined ? cfg.megaVerifyCode : 'GIFT100').trim(),
         creditsPerPassLevel: Math.max(1, parseInt(cfg.creditsPerPassLevel ?? 1, 10) || 1),
         coinsPerCredit: Math.max(1, parseInt(cfg.coinsPerCredit ?? 100, 10) || 100),
         events
@@ -3047,35 +2606,14 @@
     }
 
     function refreshHeaderGiftDot() {
-      const svState = (typeof window.getSkyVibeState === 'function') ? window.getSkyVibeState() : null;
-      const wonMap = svState ? {
-        snow: Math.max(0, parseInt(svState.snowWonCount || 0, 10) || 0),
-        balloon: Math.max(0, parseInt(svState.balloonWonCount || 0, 10) || 0),
-        kite: Math.max(0, parseInt(svState.kiteWonCount || 0, 10) || 0)
-      } : { snow: 0, balloon: 0, kite: 0 };
-      ['snow', 'balloon', 'kite'].forEach((k) => {
-        const cap = k.charAt(0).toUpperCase() + k.slice(1);
-        const btn = document.getElementById(`btnHeaderEvt${cap}`);
-        if (btn) {
-          btn.style.opacity = '1';
-          btn.style.outline = 'none';
-          btn.title = `${cap} 30-Level Event • Won: ${wonMap[k]}`;
-        }
-        const badge = document.getElementById(`hdrEvtCredit_${k}`);
-        if (badge) {
-          badge.textContent = String(wonMap[k]);
-        }
-      });
       const dot = document.getElementById('headerGiftReadyDot');
       if (!dot) return;
       const cfg = getPassMegaEventsConfig();
       const sId = String(Math.max(1, parseInt(state.seasonId || localStorage.getItem('task_pass_active_season_id') || '1', 10) || 1));
       const lvl = Math.max(0, parseInt(state.currentLevel || 0, 10) || 0);
-      const evtClaims = getSeasonEventClaimsMap();
       const megaClaims = getSeasonMegaGiftClaimsMap();
-      const anyEvtReady = cfg.events.some(ev => ev.enabled !== false && lvl >= ev.targetLevel && !evtClaims[`${sId}_${ev.id}`]);
       const megaReady = lvl >= cfg.megaTargetLevel && !megaClaims[sId];
-      dot.classList.toggle('hidden', !(anyEvtReady || megaReady));
+      dot.classList.toggle('hidden', !megaReady);
     }
 
     function selectGiftEventTab(eventId) {
@@ -3393,815 +2931,6 @@
        ======================================================================== */
     const SKY_VIBE_STORAGE_KEY = 'sky_vibe_pass_state';
 
-    function triggerHaptic(type = 'light') {
-      try {
-        const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-        if (tg && tg.HapticFeedback) {
-          if (type === 'warning') tg.HapticFeedback.notificationOccurred('warning');
-          else tg.HapticFeedback.impactOccurred(type);
-        }
-      } catch (e) {}
-    }
-
-    const thirtyTabsData = Array.from({ length: 30 }, (_, idx) => {
-      const tab = idx + 1;
-      const mod = tab % 4;
-      const snowCost = tab <= 3 ? 0 : (idx % 4) + 1;
-      const snowWin = mod === 0 ? 5 * (tab / 4) : 2 + Math.floor(idx / 6);
-      if (mod === 0) {
-        const milestoneIndex = tab / 4;
-        return {
-          tab,
-          isMilestone: true,
-          reqTasks: milestoneIndex,
-          cost: snowCost,
-          winCoins: snowWin,
-          label: `+${snowWin} ❄️🪙 Ultra Pro Milestone`
-        };
-      }
-      return {
-        tab,
-        isMilestone: false,
-        reqTasks: 0,
-        cost: snowCost,
-        winCoins: snowWin,
-        label: snowCost === 0 ? 'Free Ad Claim' : `Cost ${snowCost} ❄️🪙`
-      };
-    });
-
-    const balloonPalette = ['#fb7185', '#38bdf8', '#fbbf24', '#a78bfa', '#34d399', '#f472b6'];
-    function createInitialBalloons() {
-      return Array.from({ length: 30 }, (_, idx) => {
-        const coinCost = (idx % 5) + 1;
-        const rewardCoins = coinCost + 2;
-        return {
-          id: idx + 1,
-          color: balloonPalette[idx % balloonPalette.length],
-          cost: coinCost,
-          unlocked: false,
-          popped: false,
-          rewardCoins
-        };
-      });
-    }
-
-    const kiteLevelsData = Array.from({ length: 30 }, (_, idx) => {
-      const level = idx + 1;
-      const kiteCost = level === 1 ? 0 : (idx % 4) + 1;
-      const kiteWin = 2 + Math.floor(idx / 5);
-      return {
-        level,
-        cost: kiteCost,
-        winCoins: kiteWin,
-        title: `Sky Level ${level} • ${level * 100}m`
-      };
-    });
-
-    function loadSkyVibeState() {
-      const defaults = {
-        mode: 'snow',
-        appTitle: 'Sky Vibe',
-        selectedTheme: 'mode',
-        customSticker: 'AUTO',
-        bannerArtStyle: '🏔️',
-        isEditOpen: false,
-        snowCoins: 25,
-        snowWonCount: 0,
-        ultraProTasks: Math.max(0, parseInt(localStorage.getItem('wallet_ultra_total_completed') || '0', 10) || 0),
-        selectedTab: 1,
-        unlockedTab: 1,
-        claimedTabs: {},
-        snowGrandBonusWon: false,
-        balloonCoins: 25,
-        balloonWonCount: 0,
-        balloons: createInitialBalloons(),
-        balloonPage: 0,
-        lastPoppedMessage: '',
-        balloonGrandBonusWon: false,
-        kiteCoins: 20,
-        kiteWonCount: 0,
-        kiteLevel: 1,
-        claimedKiteLevels: {},
-        kiteGrandBonusWon: false
-      };
-      try {
-        const raw = localStorage.getItem(SKY_VIBE_STORAGE_KEY);
-        if (raw && raw !== '{}') {
-          const p = JSON.parse(raw);
-          if (p && typeof p === 'object') {
-            const merged = { ...defaults, ...p };
-            if (!Array.isArray(merged.balloons) || merged.balloons.length !== 30) {
-              merged.balloons = createInitialBalloons();
-            }
-            const realUltra = parseInt(localStorage.getItem('wallet_ultra_total_completed') || '0', 10) || 0;
-            merged.ultraProTasks = Math.max(Number(merged.ultraProTasks || 0), realUltra);
-            merged.isEditOpen = false;
-            return merged;
-          }
-        }
-      } catch (e) {}
-      return defaults;
-    }
-
-    const skyState = loadSkyVibeState();
-    function persistSkyVibeState() {
-      try {
-        const saveCopy = { ...skyState, isEditOpen: false };
-        localStorage.setItem(SKY_VIBE_STORAGE_KEY, JSON.stringify(saveCopy));
-      } catch (e) {}
-      refreshHeaderGiftDot();
-    }
-    window.getSkyVibeState = () => skyState;
-
-    async function applyEventBalanceGrant({ dCoins = 0, dStars = 0, dTickets = 0, dDiamonds = 0, reason = '', txId = '' }) {
-      if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
-        await window.Firebase.atomicBalanceMutation({
-          deltaCoins: dCoins,
-          deltaStars: dStars,
-          deltaTickets: dTickets,
-          deltaDiamonds: dDiamonds,
-          reason,
-          txId
-        }).catch(() => {});
-      }
-      if (typeof window.updateAllDomBalances === 'function') window.updateAllDomBalances();
-      updateHUD();
-    }
-
-    const skyModalOverlay = () => document.getElementById('eventPlay3dModal');
-    const skyPopupCard = () => document.getElementById('blank-popup-card');
-
-    function updateModeProgressBar(mode) {
-      let completed = 0;
-      let icon = '❄️';
-      let wonCount = 0;
-      if (mode === 'snow') {
-        completed = Object.keys(skyState.claimedTabs || {}).length;
-        icon = '❄️';
-        wonCount = skyState.snowWonCount;
-      } else if (mode === 'balloon') {
-        completed = (skyState.balloons || []).filter(b => b.popped).length;
-        icon = '🎈';
-        wonCount = skyState.balloonWonCount;
-      } else {
-        completed = Object.keys(skyState.claimedKiteLevels || {}).length;
-        icon = '🪁';
-        wonCount = skyState.kiteWonCount;
-      }
-      const pct = Math.min(100, Math.round((completed / 30) * 100));
-      const fillEl = document.getElementById('mode-loading-bar-fill');
-      const lblEl = document.getElementById('loading-bar-label');
-      const rewEl = document.getElementById('loading-bar-reward');
-      const pillEl = document.getElementById('popup-notation-pill');
-      if (fillEl) fillEl.style.width = `${pct}%`;
-      if (lblEl) lblEl.textContent = `Level Progress: ${completed} / 30 (${pct}%)`;
-      if (rewEl) rewEl.textContent = wonCount > 0 ? `Won: ${wonCount} ${icon} (+1/30)` : `30/30 Goal: +1 ${icon}`;
-      if (pillEl) pillEl.textContent = `${completed}/30 • ${wonCount} ${icon}`;
-    }
-
-    let skyAdInterval = null;
-    function playAdToClaim(title, desc, onRewardCallback) {
-      const overlay = document.getElementById('ad-claim-overlay');
-      if (!overlay) { onRewardCallback(); return; }
-      if (skyAdInterval) clearInterval(skyAdInterval);
-      triggerHaptic('medium');
-      const tEl = document.getElementById('ad-modal-title');
-      const dEl = document.getElementById('ad-modal-desc');
-      const pEl = document.getElementById('ad-progress-bar');
-      const cEl = document.getElementById('ad-countdown-text');
-      if (tEl) tEl.textContent = title;
-      if (dEl) dEl.textContent = desc;
-      if (pEl) pEl.style.width = '0%';
-      if (cEl) cEl.textContent = '2s remaining...';
-      overlay.classList.remove('hidden');
-
-      let progress = 0;
-      skyAdInterval = setInterval(() => {
-        progress += 10;
-        if (pEl) pEl.style.width = `${progress}%`;
-        if (cEl) cEl.textContent = progress >= 50 ? '1s remaining...' : '2s remaining...';
-        if (progress >= 100) {
-          clearInterval(skyAdInterval);
-          skyAdInterval = null;
-          overlay.classList.add('hidden');
-          triggerHaptic('medium');
-          onRewardCallback();
-        }
-      }, 130);
-    }
-
-    function applyPopupThemeBackground(mode) {
-      const card = skyPopupCard();
-      if (!card) return;
-      const themeGradients = {
-        snow: 'linear-gradient(180deg, #0f172a 0%, #1e3a8a 48%, #0284c7 88%, #bae6fd 100%)',
-        balloon: 'linear-gradient(180deg, #4c0519 0%, #9d174d 48%, #db2777 88%, #fbcfe8 100%)',
-        kite: 'linear-gradient(180deg, #0c4a6e 0%, #0284c7 48%, #38bdf8 85%, #e0f2fe 100%)',
-        aurora: 'linear-gradient(180deg, #090d16 0%, #1e1b4b 45%, #0d9488 85%, #99f6e4 100%)',
-        sunset: 'linear-gradient(180deg, #450a0a 0%, #be123c 45%, #f59e0b 85%, #fef08a 100%)',
-        royal: 'linear-gradient(180deg, #1e1b4b 0%, #581c87 45%, #c026d3 85%, #f5d0fe 100%)',
-        emerald: 'linear-gradient(180deg, #022c22 0%, #065f46 48%, #10b981 85%, #d1fae5 100%)',
-        candy: 'linear-gradient(180deg, #831843 0%, #db2777 45%, #0ea5e9 85%, #e0f2fe 100%)'
-      };
-      const chosenKey = skyState.selectedTheme === 'mode' ? mode : skyState.selectedTheme;
-      card.style.background = themeGradients[chosenKey] || themeGradients.snow;
-    }
-
-    function updateBannerBackdropGraphic(artKey) {
-      const host = document.getElementById('banner-backdrop-svg');
-      if (!host) return;
-      const cssArtMap = {
-        '🏔️': `<div class="w-6 h-6 rounded-full bg-amber-300 absolute top-2 right-6"></div>
-               <div class="sky-peak left-0 w-44 h-12 bg-white/85"></div>
-               <div class="sky-peak left-28 w-48 h-14 bg-sky-200/80"></div>
-               <div class="sky-peak right-0 w-40 h-10 bg-white/75"></div>`,
-        '🎪': `<div class="sky-peak left-1/2 -translate-x-1/2 w-48 h-14 bg-rose-400"></div>
-               <div class="sky-peak left-1/2 -translate-x-1/2 w-24 h-14 bg-yellow-200"></div>
-               <div class="absolute bottom-0 inset-x-0 h-3 bg-white/85"></div>`,
-        '🌈': `<div class="absolute -bottom-8 left-1/2 -translate-x-1/2 w-72 h-24 rounded-full border-4 border-rose-400"></div>
-               <div class="absolute -bottom-8 left-1/2 -translate-x-1/2 w-64 h-20 rounded-full border-4 border-amber-400"></div>
-               <div class="absolute -bottom-8 left-1/2 -translate-x-1/2 w-56 h-16 rounded-full border-4 border-emerald-400"></div>`,
-        '✨': `<div class="w-2.5 h-2.5 rounded-full bg-amber-300 absolute top-3 left-8"></div>
-               <div class="w-2 h-2 rounded-full bg-white absolute bottom-3 left-28"></div>
-               <div class="w-3 h-3 rounded-full bg-amber-300 absolute top-2 left-52"></div>
-               <div class="w-2 h-2 rounded-full bg-sky-200 absolute top-4 right-8"></div>`
-      };
-      host.innerHTML = cssArtMap[artKey] || cssArtMap['🏔️'];
-    }
-
-    function renderThirtyTabsUI() {
-      updateModeProgressBar('snow');
-      const coinEl = document.getElementById('snow-coin-display');
-      const taskEl = document.getElementById('task-count-text');
-      if (coinEl) coinEl.textContent = String(skyState.snowCoins);
-      if (taskEl) taskEl.textContent = String(skyState.ultraProTasks);
-
-      const groupStart = Math.floor((skyState.selectedTab - 1) / 4) * 4 + 1;
-      const upperThreeEl = document.getElementById('upper-three-tabs');
-      if (upperThreeEl) {
-        upperThreeEl.innerHTML = '';
-        const upperColors = [
-          'from-cyan-500/80 to-blue-600/80 border-cyan-300/60',
-          'from-pink-500/80 to-rose-600/80 border-pink-300/60',
-          'from-amber-500/80 to-orange-600/80 border-amber-300/60'
-        ];
-        for (let i = 0; i < 3; i++) {
-          const tabNum = groupStart + i;
-          const item = thirtyTabsData[tabNum - 1];
-          if (!item) continue;
-          const isUnlocked = tabNum <= skyState.unlockedTab;
-          const isClaimed = !!skyState.claimedTabs[tabNum];
-          const isSelected = skyState.selectedTab === tabNum;
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = `relative rounded-2xl p-2 text-center border bg-gradient-to-br ${upperColors[i]} transition active:scale-95 cursor-pointer ${isSelected ? 'ring-2 ring-white scale-[1.03]' : ''} ${!isUnlocked ? 'opacity-50' : ''}`;
-          btn.innerHTML = `
-            <div class="text-[10px] font-extrabold uppercase tracking-wider text-white/90">Lvl ${tabNum}</div>
-            <div class="text-sm my-0.5">${isClaimed ? '✅' : isUnlocked ? '❄️🪙' : '🔒'}</div>
-            <div class="text-[10px] font-bold text-white truncate">${item.cost === 0 ? 'FREE' : item.cost + '❄️🪙'} → +${item.winCoins}</div>
-          `;
-          btn.addEventListener('click', () => {
-            triggerHaptic('light');
-            skyState.selectedTab = tabNum;
-            persistSkyVibeState();
-            renderThirtyTabsUI();
-          });
-          upperThreeEl.appendChild(btn);
-        }
-      }
-
-      const milestoneTabNum = groupStart + 3;
-      const milestoneItem = thirtyTabsData[milestoneTabNum - 1];
-      const bigBtn = document.getElementById('big-below-tab');
-      if (bigBtn) {
-        if (milestoneItem) {
-          bigBtn.classList.remove('hidden');
-          const isUnlocked = milestoneTabNum <= skyState.unlockedTab;
-          const isClaimed = !!skyState.claimedTabs[milestoneTabNum];
-          const isSelected = skyState.selectedTab === milestoneTabNum;
-          bigBtn.className = `w-full rounded-2xl p-2.5 text-left border bg-gradient-to-r from-fuchsia-600/85 via-purple-600/85 to-indigo-600/85 border-fuchsia-300/60 transition active:scale-98 cursor-pointer ${isSelected ? 'ring-2 ring-white' : ''} ${!isUnlocked ? 'opacity-55' : ''}`;
-          bigBtn.innerHTML = `
-            <div class="flex items-center justify-between">
-              <div>
-                <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-white/20 text-white">Level ${milestoneTabNum} • Cost ${milestoneItem.cost} ❄️🪙</span>
-                <div class="text-xs font-extrabold text-white mt-1">${milestoneItem.label}</div>
-                <div class="text-[10px] text-fuchsia-100">Requires ${milestoneItem.reqTasks} Ultra Pro Task(s) + Ad</div>
-              </div>
-              <div class="text-2xl">${isClaimed ? '🏆' : isUnlocked ? '👑' : '🔒'}</div>
-            </div>
-          `;
-          bigBtn.onclick = () => {
-            triggerHaptic('light');
-            skyState.selectedTab = milestoneTabNum;
-            persistSkyVibeState();
-            renderThirtyTabsUI();
-          };
-        } else {
-          bigBtn.classList.add('hidden');
-        }
-      }
-
-      const currentItem = thirtyTabsData[skyState.selectedTab - 1];
-      const claimBtn = document.getElementById('claim-tab-btn');
-      if (claimBtn && currentItem) {
-        const isUnlocked = skyState.selectedTab <= skyState.unlockedTab;
-        const isClaimed = !!skyState.claimedTabs[skyState.selectedTab];
-        const hasTasks = skyState.ultraProTasks >= currentItem.reqTasks;
-        const hasCoins = skyState.snowCoins >= currentItem.cost;
-        if (isClaimed) {
-          const claimedCount = Object.keys(skyState.claimedTabs).length;
-          claimBtn.textContent = claimedCount >= 30 ? '🏆 30/30 Complete! +1 Snow (❄️) Won!' : `Level ${skyState.selectedTab} Claimed ✓`;
-        } else if (!isUnlocked) {
-          claimBtn.textContent = `Locked • Unlock Level ${skyState.unlockedTab} First`;
-        } else if (!hasTasks) {
-          claimBtn.textContent = `Need ${currentItem.reqTasks} Ultra Pro Task(s)`;
-        } else if (!hasCoins) {
-          claimBtn.textContent = `Need ${currentItem.cost} ❄️🪙 Snow Coins`;
-        } else {
-          claimBtn.textContent = `📺 Ad Claim Lvl ${skyState.selectedTab} (${currentItem.cost}❄️🪙 → +${currentItem.winCoins}❄️🪙)`;
-        }
-      }
-    }
-
-    function renderBalloonShopUI() {
-      updateModeProgressBar('balloon');
-      const balEl = document.getElementById('balloon-coin-balance');
-      if (balEl) balEl.textContent = String(skyState.balloonCoins);
-      const pageStart = skyState.balloonPage * 6;
-      const pageBalloons = skyState.balloons.slice(pageStart, pageStart + 6);
-      const rangeEl = document.getElementById('balloon-tab-range');
-      if (rangeEl) rangeEl.textContent = `${pageStart + 1}–${pageStart + 6}`;
-      const statusMsgEl = document.getElementById('balloon-status-msg');
-      if (statusMsgEl && skyState.lastPoppedMessage) statusMsgEl.textContent = skyState.lastPoppedMessage;
-
-      const gridEl = document.getElementById('balloon-grid');
-      if (gridEl) {
-        gridEl.innerHTML = '';
-        pageBalloons.forEach((b) => {
-          const card = document.createElement('button');
-          card.type = 'button';
-          card.className = 'rounded-2xl p-1.5 bg-white/15 hover:bg-white/25 border border-white/25 flex flex-col items-center justify-center transition active:scale-95 cursor-pointer';
-          if (b.popped) {
-            card.innerHTML = `
-              <span class="text-[10px] font-bold text-white/80">Lvl #${b.id}</span>
-              <span class="text-lg my-0.5">💥</span>
-              <span class="text-[10px] font-extrabold text-amber-300">+${b.rewardCoins} 🎈🪙</span>
-            `;
-          } else if (b.unlocked) {
-            card.innerHTML = `
-              <span class="text-[10px] font-extrabold text-amber-200">Lvl #${b.id}</span>
-              <div class="relative flex flex-col items-center my-0.5">
-                <div class="w-8 h-9 rounded-full border-2 border-white flex items-center justify-center text-[10px] font-black text-white shadow" style="background:${b.color};">AD</div>
-                <div class="w-0.5 h-2.5 bg-amber-200"></div>
-              </div>
-              <span class="text-[9px] font-extrabold text-white bg-pink-600/90 px-2 py-0.5 rounded-full">📺 Ad Pop</span>
-            `;
-            card.addEventListener('click', () => {
-              playAdToClaim(
-                `Popping Gas Balloon #${b.id}`,
-                `Watch short ad to claim +${b.rewardCoins} Balloon Coins`,
-                () => {
-                  b.popped = true;
-                  skyState.balloonCoins += b.rewardCoins;
-                  const poppedTotal = skyState.balloons.filter(x => x.popped).length;
-                  if (poppedTotal >= 30 && !skyState.balloonGrandBonusWon) {
-                    skyState.balloonGrandBonusWon = true;
-                    skyState.balloonWonCount += 1;
-                    skyState.lastPoppedMessage = `🏆 30/30 Popped! Won +1 Balloon (🎈) & +${b.rewardCoins} 🎈🪙!`;
-                  } else {
-                    skyState.lastPoppedMessage = `💥 Popped #${b.id} (${poppedTotal}/30)! Won +${b.rewardCoins} 🎈🪙!`;
-                  }
-                  persistSkyVibeState();
-                  renderBalloonShopUI();
-                }
-              );
-            });
-          } else {
-            card.innerHTML = `
-              <span class="text-[10px] font-bold text-white/85">Lvl #${b.id}</span>
-              <div class="relative flex flex-col items-center my-0.5 opacity-90">
-                <div class="w-8 h-9 rounded-full border border-white/60 flex items-center justify-center text-[11px] font-black text-white" style="background:${b.color};">🔒</div>
-                <div class="w-0.5 h-2.5 bg-white/70"></div>
-              </div>
-              <span class="text-[10px] font-extrabold text-amber-300">${b.cost} 🎈🪙</span>
-            `;
-            card.addEventListener('click', () => {
-              if (skyState.balloonCoins < b.cost) {
-                triggerHaptic('warning');
-                skyState.lastPoppedMessage = `⚠️ Need ${b.cost} Balloon Coins for Gas #${b.id}!`;
-                persistSkyVibeState();
-                renderBalloonShopUI();
-                return;
-              }
-              triggerHaptic('medium');
-              skyState.balloonCoins -= b.cost;
-              b.unlocked = true;
-              skyState.lastPoppedMessage = `🎈 Unlocked #${b.id} (${b.cost} 🎈🪙)! Tap to Watch Ad & Pop!`;
-              persistSkyVibeState();
-              renderBalloonShopUI();
-            });
-          }
-          gridEl.appendChild(card);
-        });
-      }
-    }
-
-    function renderKiteFlyingUI(scrollToKite = false) {
-      updateModeProgressBar('kite');
-      const kCoinEl = document.getElementById('kite-coin-balance');
-      const kLvlEl = document.getElementById('kite-level-display');
-      if (kCoinEl) kCoinEl.textContent = String(skyState.kiteCoins);
-      if (kLvlEl) kLvlEl.textContent = String(skyState.kiteLevel);
-
-      const bottomPx = 42 + (skyState.kiteLevel - 1) * 38;
-      const flyingKiteEl = document.getElementById('flying-kite');
-      const kiteThreadEl = document.getElementById('kite-thread-active');
-      if (flyingKiteEl) flyingKiteEl.style.bottom = `${bottomPx}px`;
-      if (kiteThreadEl) kiteThreadEl.style.height = `${bottomPx}px`;
-
-      const nodesContainer = document.getElementById('kite-nodes-container');
-      if (nodesContainer) {
-        nodesContainer.innerHTML = '';
-        kiteLevelsData.forEach((item) => {
-          const nodeBottom = 42 + (item.level - 1) * 38;
-          const isReached = item.level <= skyState.kiteLevel;
-          const isClaimed = !!skyState.claimedKiteLevels[item.level];
-          const isLeft = item.level % 2 === 1;
-          const node = document.createElement('button');
-          node.type = 'button';
-          node.style.bottom = `${nodeBottom}px`;
-          node.className = `absolute ${isLeft ? 'left-3' : 'right-3'} px-2.5 py-1 rounded-xl border text-[10px] font-extrabold transition active:scale-95 cursor-pointer ${
-            isClaimed
-              ? 'bg-emerald-500/85 border-emerald-200 text-white'
-              : isReached
-              ? 'bg-amber-400 text-slate-950 border-white shadow'
-              : 'bg-slate-900/60 border-white/20 text-white/70'
-          }`;
-          node.textContent = `Lvl ${item.level} • ${isClaimed ? '✓' : item.cost + '🪁🪙'}`;
-          node.addEventListener('click', () => {
-            triggerHaptic('light');
-            skyState.kiteLevel = item.level;
-            persistSkyVibeState();
-            renderKiteFlyingUI(false);
-          });
-          nodesContainer.appendChild(node);
-        });
-      }
-
-      const claimBtn = document.getElementById('claim-kite-reward-btn');
-      if (claimBtn) {
-        const curKiteData = kiteLevelsData[skyState.kiteLevel - 1];
-        const isClaimed = !!skyState.claimedKiteLevels[skyState.kiteLevel];
-        if (isClaimed) {
-          const totalClaimed = Object.keys(skyState.claimedKiteLevels).length;
-          claimBtn.textContent = totalClaimed >= 30 ? '🏆 30/30 Complete! +1 Kite (🪁) Won!' : `Level ${skyState.kiteLevel} Claimed ✓`;
-        } else if (skyState.kiteCoins < curKiteData.cost) {
-          claimBtn.textContent = `Need ${curKiteData.cost} 🪁🪙 Kite Coins`;
-        } else {
-          claimBtn.textContent = `📺 Ad Claim Lvl ${skyState.kiteLevel} (${curKiteData.cost}🪁🪙 → +${curKiteData.winCoins}🪁🪙)`;
-        }
-      }
-
-      const viewport = document.getElementById('kite-scroll-viewport');
-      if (scrollToKite && viewport) {
-        setTimeout(() => {
-          viewport.scrollTop = Math.max(0, viewport.scrollHeight - bottomPx - 140);
-        }, 40);
-      }
-    }
-
-    function openEventPlayPopup(mode = 'snow') {
-      if (mode && ['snow', 'balloon', 'kite'].includes(mode)) {
-        skyState.mode = mode;
-      }
-      skyState.isEditOpen = false;
-      const editBtn = document.getElementById('popup-edit-btn');
-      if (editBtn) editBtn.textContent = '🎨 Edit';
-
-      document.querySelectorAll('.sky-mode-tab-btn').forEach((btn) => {
-        const active = btn.dataset.mode === skyState.mode;
-        btn.className = `sky-mode-tab-btn py-1 px-2 rounded-full border text-[10.5px] font-extrabold flex items-center justify-center gap-1 cursor-pointer transition active:scale-95 ${
-          active ? 'bg-white/25 border-white/60 text-white ring-2 ring-sky-500' : 'bg-white/10 border-white/20 text-white/80'
-        }`;
-      });
-
-      applyPopupThemeBackground(skyState.mode);
-      updateBannerBackdropGraphic(skyState.bannerArtStyle);
-      updateModeProgressBar(skyState.mode);
-
-      const snowStage = document.getElementById('snow-tabs-stage');
-      const balStage = document.getElementById('balloon-shop-stage');
-      const kiteStage = document.getElementById('kite-sky-stage');
-      const designStage = document.getElementById('design-edit-stage');
-      if (snowStage) snowStage.classList.add('hidden');
-      if (balStage) balStage.classList.add('hidden');
-      if (kiteStage) kiteStage.classList.add('hidden');
-      if (designStage) designStage.classList.add('hidden');
-
-      const defaultSticker = skyState.mode === 'snow' ? '❄️' : skyState.mode === 'balloon' ? '🎈' : '🪁';
-      const badgeEl = document.getElementById('popup-sticker-badge');
-      if (badgeEl) badgeEl.textContent = skyState.customSticker === 'AUTO' ? defaultSticker : skyState.customSticker;
-
-      const titleEl = document.getElementById('popup-header-title');
-      const subEl = document.getElementById('banner-subtitle');
-      const capEl = document.getElementById('banner-caption');
-      const artEl = document.getElementById('banner-svg-art');
-
-      if (skyState.mode === 'snow') {
-        if (titleEl) titleEl.textContent = 'Snowfall 30-Level Path';
-        if (subEl) subEl.textContent = '30-Level Snow Journey';
-        if (capEl) capEl.textContent = 'Finish 30 levels to win +1 Snow (❄️)';
-        if (artEl) artEl.textContent = '❄️🏔️✨';
-        if (snowStage) snowStage.classList.remove('hidden');
-        renderThirtyTabsUI();
-      } else if (skyState.mode === 'balloon') {
-        if (titleEl) titleEl.textContent = 'Balloon Man Gas Stall';
-        if (subEl) subEl.textContent = '30 Helium Gas Balloons';
-        if (capEl) capEl.textContent = 'Pop all 30 balloons to win +1 Balloon (🎈)';
-        if (artEl) artEl.textContent = '🎪🎈🎠';
-        if (balStage) balStage.classList.remove('hidden');
-        renderBalloonShopUI();
-      } else {
-        if (titleEl) titleEl.textContent = 'Soaring Kite 30 Levels';
-        if (subEl) subEl.textContent = '30-Level Kite Flight Track';
-        if (capEl) capEl.textContent = 'Reach Level 30 to win +1 Kite (🪁)';
-        if (artEl) artEl.textContent = '🪁🌤️🌈';
-        if (kiteStage) kiteStage.classList.remove('hidden');
-        renderKiteFlyingUI(true);
-      }
-
-      const ov = skyModalOverlay();
-      if (ov) ov.classList.remove('hidden');
-      persistSkyVibeState();
-    }
-
-    function closeEventPlayPopup() {
-      triggerHaptic('light');
-      const ov = skyModalOverlay();
-      if (ov) ov.classList.add('hidden');
-    }
-
-    function renderEventPlay3dModal() {
-      const ov = skyModalOverlay();
-      if (ov && !ov.classList.contains('hidden')) {
-        openEventPlayPopup(skyState.mode);
-      }
-      refreshHeaderGiftDot();
-    }
-
-    (function wireSkyVibePopupListeners() {
-      document.querySelectorAll('.sky-mode-tab-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          triggerHaptic('light');
-          openEventPlayPopup(btn.dataset.mode);
-        });
-      });
-
-      const editBtn = document.getElementById('popup-edit-btn');
-      if (editBtn) {
-        editBtn.addEventListener('click', () => {
-          triggerHaptic('light');
-          skyState.isEditOpen = !skyState.isEditOpen;
-          if (skyState.isEditOpen) {
-            ['snow-tabs-stage', 'balloon-shop-stage', 'kite-sky-stage'].forEach(id => {
-              document.getElementById(id)?.classList.add('hidden');
-            });
-            document.getElementById('design-edit-stage')?.classList.remove('hidden');
-            const th = document.getElementById('popup-header-title');
-            if (th) th.textContent = 'Design & Theme Studio';
-            editBtn.textContent = '← Back';
-            const titleIn = document.getElementById('edit-app-title');
-            const coinIn = document.getElementById('edit-mode-coins');
-            if (titleIn) titleIn.value = skyState.appTitle || 'Sky Vibe';
-            if (coinIn) {
-              coinIn.value = String(skyState.mode === 'snow' ? skyState.snowCoins : (skyState.mode === 'balloon' ? skyState.balloonCoins : skyState.kiteCoins));
-            }
-          } else {
-            openEventPlayPopup(skyState.mode);
-          }
-        });
-      }
-
-      document.getElementById('complete-task-btn')?.addEventListener('click', () => {
-        triggerHaptic('medium');
-        skyState.ultraProTasks += 1;
-        persistSkyVibeState();
-        renderThirtyTabsUI();
-      });
-
-      document.getElementById('claim-tab-btn')?.addEventListener('click', () => {
-        const item = thirtyTabsData[skyState.selectedTab - 1];
-        if (!item) return;
-        if (skyState.selectedTab > skyState.unlockedTab || skyState.claimedTabs[skyState.selectedTab]) {
-          triggerHaptic('warning');
-          return;
-        }
-        if (skyState.ultraProTasks < item.reqTasks || skyState.snowCoins < item.cost) {
-          triggerHaptic('warning');
-          return;
-        }
-        playAdToClaim(
-          `Snow Level ${skyState.selectedTab} Reward Ad`,
-          `Spending ${item.cost} ❄️🪙 to claim +${item.winCoins} ❄️🪙 Snow Coins`,
-          () => {
-            skyState.snowCoins -= item.cost;
-            skyState.snowCoins += item.winCoins;
-            skyState.claimedTabs[skyState.selectedTab] = true;
-            const claimedCount = Object.keys(skyState.claimedTabs).length;
-            if (claimedCount >= 30 && !skyState.snowGrandBonusWon) {
-              skyState.snowGrandBonusWon = true;
-              skyState.snowWonCount += 1;
-            }
-            if (skyState.unlockedTab < 30 && skyState.selectedTab === skyState.unlockedTab) {
-              skyState.unlockedTab += 1;
-              skyState.selectedTab = skyState.unlockedTab;
-            }
-            const tGroup = document.getElementById('tab-group-stage');
-            if (tGroup) {
-              tGroup.classList.remove('slide-up-enter');
-              void tGroup.offsetWidth;
-              tGroup.classList.add('slide-up-enter');
-            }
-            persistSkyVibeState();
-            renderThirtyTabsUI();
-          }
-        );
-      });
-
-      document.getElementById('next-tab-up-btn')?.addEventListener('click', () => {
-        triggerHaptic('light');
-        skyState.selectedTab = skyState.selectedTab < 30 ? skyState.selectedTab + 1 : 1;
-        const tGroup = document.getElementById('tab-group-stage');
-        if (tGroup) {
-          tGroup.classList.remove('slide-up-enter');
-          void tGroup.offsetWidth;
-          tGroup.classList.add('slide-up-enter');
-        }
-        persistSkyVibeState();
-        renderThirtyTabsUI();
-      });
-
-      document.getElementById('balloon-prev-group-btn')?.addEventListener('click', () => {
-        triggerHaptic('light');
-        skyState.balloonPage = (skyState.balloonPage + 4) % 5;
-        persistSkyVibeState();
-        renderBalloonShopUI();
-      });
-
-      document.getElementById('balloon-next-group-btn')?.addEventListener('click', () => {
-        triggerHaptic('light');
-        skyState.balloonPage = (skyState.balloonPage + 1) % 5;
-        persistSkyVibeState();
-        renderBalloonShopUI();
-      });
-
-      document.getElementById('buy-balloon-btn')?.addEventListener('click', () => {
-        const nextLocked = skyState.balloons.find(b => !b.unlocked && !b.popped);
-        if (!nextLocked) {
-          skyState.lastPoppedMessage = '🎉 All 30 gas balloons unlocked!';
-          persistSkyVibeState();
-          renderBalloonShopUI();
-          return;
-        }
-        if (skyState.balloonCoins < nextLocked.cost) {
-          triggerHaptic('warning');
-          skyState.lastPoppedMessage = `⚠️ Need ${nextLocked.cost} Balloon Coins for Gas #${nextLocked.id}!`;
-          persistSkyVibeState();
-          renderBalloonShopUI();
-          return;
-        }
-        triggerHaptic('medium');
-        skyState.balloonCoins -= nextLocked.cost;
-        nextLocked.unlocked = true;
-        skyState.balloonPage = Math.floor((nextLocked.id - 1) / 6);
-        skyState.lastPoppedMessage = `🎈 Unlocked #${nextLocked.id} (-${nextLocked.cost} 🎈🪙)! Tap Ad Pop!`;
-        persistSkyVibeState();
-        renderBalloonShopUI();
-      });
-
-      document.getElementById('claim-balloon-reward-btn')?.addEventListener('click', () => {
-        const readyToPop = skyState.balloons.find(b => b.unlocked && !b.popped);
-        if (!readyToPop) {
-          triggerHaptic('warning');
-          skyState.lastPoppedMessage = '🔒 Unlock a gas balloon with Balloon Coins first!';
-          persistSkyVibeState();
-          renderBalloonShopUI();
-          return;
-        }
-        playAdToClaim(
-          `Popping Gas Balloon #${readyToPop.id}`,
-          `Watch short ad to claim +${readyToPop.rewardCoins} Balloon Coins`,
-          () => {
-            readyToPop.popped = true;
-            skyState.balloonCoins += readyToPop.rewardCoins;
-            const poppedTotal = skyState.balloons.filter(x => x.popped).length;
-            if (poppedTotal >= 30 && !skyState.balloonGrandBonusWon) {
-              skyState.balloonGrandBonusWon = true;
-              skyState.balloonWonCount += 1;
-              skyState.lastPoppedMessage = `🏆 30/30 Popped! Won +1 Balloon (🎈) & +${readyToPop.rewardCoins} 🎈🪙!`;
-            } else {
-              skyState.lastPoppedMessage = `💥 Popped #${readyToPop.id} (${poppedTotal}/30)! Won +${readyToPop.rewardCoins} 🎈🪙!`;
-            }
-            persistSkyVibeState();
-            renderBalloonShopUI();
-          }
-        );
-      });
-
-      document.getElementById('complete-kite-level-btn')?.addEventListener('click', () => {
-        triggerHaptic('medium');
-        if (skyState.kiteLevel < 30) skyState.kiteLevel += 1;
-        persistSkyVibeState();
-        renderKiteFlyingUI(true);
-      });
-
-      document.getElementById('claim-kite-reward-btn')?.addEventListener('click', () => {
-        const curKiteData = kiteLevelsData[skyState.kiteLevel - 1];
-        if (!curKiteData) return;
-        if (skyState.claimedKiteLevels[skyState.kiteLevel] || skyState.kiteCoins < curKiteData.cost) {
-          triggerHaptic('warning');
-          return;
-        }
-        playAdToClaim(
-          `Kite Level ${skyState.kiteLevel} Reward Ad`,
-          `Spending ${curKiteData.cost} 🪁🪙 to claim +${curKiteData.winCoins} 🪁🪙 Kite Coins`,
-          () => {
-            skyState.kiteCoins -= curKiteData.cost;
-            skyState.kiteCoins += curKiteData.winCoins;
-            skyState.claimedKiteLevels[skyState.kiteLevel] = true;
-            const totalClaimed = Object.keys(skyState.claimedKiteLevels).length;
-            if (totalClaimed >= 30 && !skyState.kiteGrandBonusWon) {
-              skyState.kiteGrandBonusWon = true;
-              skyState.kiteWonCount += 1;
-            }
-            if (skyState.kiteLevel < 30) skyState.kiteLevel += 1;
-            persistSkyVibeState();
-            renderKiteFlyingUI(true);
-          }
-        );
-      });
-
-      document.querySelectorAll('.theme-card-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          triggerHaptic('light');
-          skyState.selectedTheme = btn.dataset.theme;
-          document.querySelectorAll('.theme-card-btn').forEach(b => b.classList.remove('ring-2', 'ring-amber-300'));
-          btn.classList.add('ring-2', 'ring-amber-300');
-          applyPopupThemeBackground(skyState.mode);
-          persistSkyVibeState();
-        });
-      });
-
-      document.querySelectorAll('.art-style-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          triggerHaptic('light');
-          skyState.bannerArtStyle = btn.dataset.art;
-          document.querySelectorAll('.art-style-btn').forEach(b => b.classList.remove('ring-2', 'ring-amber-300'));
-          btn.classList.add('ring-2', 'ring-amber-300');
-          updateBannerBackdropGraphic(skyState.bannerArtStyle);
-          persistSkyVibeState();
-        });
-      });
-
-      document.querySelectorAll('.sticker-pick-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          triggerHaptic('light');
-          skyState.customSticker = btn.dataset.sticker;
-          document.querySelectorAll('.sticker-pick-btn').forEach(b => b.classList.remove('ring-2', 'ring-amber-300'));
-          btn.classList.add('ring-2', 'ring-amber-300');
-          const defaultSticker = skyState.mode === 'snow' ? '❄️' : skyState.mode === 'balloon' ? '🎈' : '🪁';
-          const bEl = document.getElementById('popup-sticker-badge');
-          if (bEl) bEl.textContent = skyState.customSticker === 'AUTO' ? defaultSticker : skyState.customSticker;
-          persistSkyVibeState();
-        });
-      });
-
-      document.getElementById('reset-balloons-edit-btn')?.addEventListener('click', () => {
-        triggerHaptic('medium');
-        skyState.balloons = createInitialBalloons();
-        skyState.balloonPage = 0;
-        skyState.balloonGrandBonusWon = false;
-        skyState.lastPoppedMessage = '🎈 All 30 gas balloons refilled at the stall!';
-        persistSkyVibeState();
-        if (skyState.mode === 'balloon') updateModeProgressBar('balloon');
-      });
-
-      document.getElementById('apply-design-edit-btn')?.addEventListener('click', () => {
-        triggerHaptic('medium');
-        const tIn = document.getElementById('edit-app-title');
-        if (tIn && tIn.value.trim()) skyState.appTitle = tIn.value.trim();
-        const cIn = document.getElementById('edit-mode-coins');
-        if (cIn) {
-          const parsedCoins = Math.max(0, parseInt(cIn.value, 10) || 0);
-          if (skyState.mode === 'snow') skyState.snowCoins = parsedCoins;
-          else if (skyState.mode === 'balloon') skyState.balloonCoins = parsedCoins;
-          else if (skyState.mode === 'kite') skyState.kiteCoins = parsedCoins;
-        }
-        persistSkyVibeState();
-        openEventPlayPopup(skyState.mode);
-      });
-    })();
-
     function openMegaPrizeModal(focusTab = 'mega') {
       if (focusTab && ['snow', 'balloon', 'kite'].includes(focusTab)) {
         _selectedGiftEventId = focusTab;
@@ -4234,7 +2963,6 @@
     window.addEventListener('settings:changed', () => {
       if (typeof syncPassLevelEventCredits === 'function') syncPassLevelEventCredits();
       if (typeof renderMegaPrizeAndEventGifts === 'function') renderMegaPrizeAndEventGifts();
-      if (typeof renderEventPlay3dModal === 'function') renderEventPlay3dModal();
     });
 
     // Warm-decode currency-specific closed/open Gift Box PNG sprites once so 1..500 tiers paint smoothly
@@ -4271,17 +2999,17 @@
       let rank = 1;
 
       if (type === 'coins') {
-        if (amt >= 4000) rank = 4;
-        else if (amt >= 2000) rank = 3;
-        else if (amt >= 1000) rank = 2;
+        if (amt >= 400) rank = 4;
+        else if (amt >= 200) rank = 3;
+        else if (amt >= 100) rank = 2;
       } else if (type === 'tickets' || type === 'diamonds') {
         if (amt >= 150) rank = 4;
         else if (amt >= 50) rank = 3;
         else if (amt >= 5) rank = 2;
       } else if (type === 'stars') {
-        if (amt >= 1000 || (tier >= 100 && tier % 100 === 0) || tier >= 500) rank = 4;
-        else if (amt >= 500) rank = 3;
-        else if (amt >= 100) rank = 2;
+        if (amt >= 100 || (tier >= 100 && tier % 100 === 0) || tier >= 500) rank = 4;
+        else if (amt >= 50) rank = 3;
+        else if (amt >= 10) rank = 2;
       }
 
       if (tier >= 100 && tier % 100 === 0) {
@@ -4663,7 +3391,7 @@
       }
 
       if (track === "pass" && !state.passActivated) {
-        showToast("⚡ Season Pass required (Price: 3,000 ⭐)!");
+        showToast("⚡ Season Pass required (Price: 5,000 ⭐)!");
         openActivatePassModal();
         return;
       }
@@ -5061,7 +3789,7 @@
         return;
       }
       el.style.color = "#38bdf8";
-      el.textContent = `⏱️ Season ${seasonNum} Ends: ${formatSeasonDuration(diff)}`;
+      el.textContent = formatSeasonDuration(diff);
     }
     window.addEventListener("settings:changed", updatePassHeroSeasonTimer);
     setInterval(() => {
@@ -5106,12 +3834,6 @@
     window.getClaimAllEligibleRewards = getClaimAllEligibleRewards;
     window.syncPassStateFromStorage = syncPassStateFromStorage;
     window.updatePassHeroSeasonTimer = updatePassHeroSeasonTimer;
-    window.openEventPlayPopup = openEventPlayPopup;
-    window.closeEventPlayPopup = closeEventPlayPopup;
-    window.renderEventPlay3dModal = renderEventPlay3dModal;
-    window.renderThirtyTabsUI = renderThirtyTabsUI;
-    window.renderBalloonShopUI = renderBalloonShopUI;
-    window.renderKiteFlyingUI = renderKiteFlyingUI;
     window.syncPassLevelEventCredits = syncPassLevelEventCredits;
     window.openMegaPrizeModal = openMegaPrizeModal;
     window.openMegaGiftTaskLink = openMegaGiftTaskLink;

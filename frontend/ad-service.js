@@ -71,13 +71,46 @@ if (typeof window.show_10691428 !== 'function' && typeof window.show_11677609 ==
   window.show_10691428 = window.show_11677609;
 }
 
+function getAdminAdConfig() {
+  try {
+    const raw = localStorage.getItem('tap_empire_ad_config');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch (e) {}
+  try {
+    const appRaw = localStorage.getItem('tap_empire_app_settings');
+    if (appRaw) {
+      const appCfg = JSON.parse(appRaw);
+      if (appCfg && appCfg.adConfig && typeof appCfg.adConfig === 'object') return appCfg.adConfig;
+    }
+  } catch (e) {}
+  return {};
+}
+
 function runRewardedAd() {
   return new Promise((resolve) => {
+    const adCfg = getAdminAdConfig();
     const onCompleted = () => {
-      resolve({ success: true });
+      resolve({ success: true, adConfig: adCfg });
     };
 
-    // Rewarded interstitial
+    if (adCfg && adCfg.enabled === false) {
+      onCompleted();
+      return;
+    }
+
+    const adminDirectUrl = String(adCfg.rewardedUrl || adCfg.adLink || adCfg.directLink || '').trim();
+    const customZoneFnName = adCfg.zoneId ? `show_${String(adCfg.zoneId).replace(/[^0-9a-zA-Z_]/g, '')}` : '';
+    const customZoneFn = customZoneFnName && typeof window[customZoneFnName] === 'function' ? window[customZoneFnName] : null;
+
+    if (customZoneFn) {
+      Promise.resolve(customZoneFn()).then(onCompleted).catch(onCompleted);
+      return;
+    }
+
+    // Rewarded interstitial (Admin configured or default Monetag zone)
     if (typeof window.show_11677609 === 'function') {
       window.show_11677609().then(() => {
         onCompleted();
@@ -98,6 +131,12 @@ function runRewardedAd() {
       }).catch(() => {
         onCompleted();
       });
+    } else if (adminDirectUrl && /^https?:\/\//i.test(adminDirectUrl)) {
+      try {
+        const w = window.open(adminDirectUrl, '_blank');
+        if (w) try { w.blur(); window.focus(); } catch (e) {}
+      } catch (e) {}
+      onCompleted();
     } else {
       onCompleted();
     }

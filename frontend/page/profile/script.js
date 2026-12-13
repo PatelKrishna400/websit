@@ -17,18 +17,6 @@ try {
   };
 } catch (e) {}
 
-function openAdminCompulsoryLock() {
-  window.location.href = '../../../admin/index.html';
-}
-window.openAdminCompulsoryLock = openAdminCompulsoryLock;
-
-function switchProfileTab(tabKey) {
-  if (tabKey === 'admin') {
-    window.location.href = '../../../admin/index.html';
-  }
-}
-window.switchProfileTab = switchProfileTab;
-
 const HTML_ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 function escapeHtml(str) {
   if (typeof str !== 'string') return str ? String(str) : '';
@@ -96,12 +84,6 @@ function updateAdminLiveDisplays() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  const urlParams = new URLSearchParams(window.location.search);
-  const targetTab = (urlParams.get('tab') || urlParams.get('open') || '').toLowerCase();
-  if (targetTab === 'admin') {
-    window.location.replace('../../../admin/index.html');
-    return;
-  }
   autoLoginWithTelegram();
   updateAdminLiveDisplays();
   if (typeof updatePlayerSessionUI === 'function') updatePlayerSessionUI();
