@@ -4682,6 +4682,7 @@ async function saveAdConfigToCloud(config) {
     updatedAt: Date.now()
   };
   try { localStorage.setItem('task_game_ad_config', JSON.stringify(payload)); } catch (e) {}
+  try { localStorage.setItem('tap_empire_ad_config', JSON.stringify(payload)); } catch (e) {}
   if (isBrowserOffline()) return false;
   const jobs = [];
   if (db && !isFirestoreQuotaBlocked()) {
@@ -5107,6 +5108,16 @@ function mergeAppSettings(incoming) {
       endTime: Math.max(0, Number((src.seasonPass && src.seasonPass.endTime) ?? DEFAULT_APP_SETTINGS.seasonPass.endTime ?? 0) || 0)
     },
     passMegaEvents: mergePassMegaEvents(DEFAULT_APP_SETTINGS.passMegaEvents, src.passMegaEvents),
+    ...(Array.isArray(src.quizBank) ? { quizBank: src.quizBank } : (Array.isArray(DEFAULT_APP_SETTINGS.quizBank) ? { quizBank: DEFAULT_APP_SETTINGS.quizBank } : {})),
+    ...(src.walletWithdrawalRules && typeof src.walletWithdrawalRules === 'object'
+      ? { walletWithdrawalRules: { ...src.walletWithdrawalRules } }
+      : (DEFAULT_APP_SETTINGS.walletWithdrawalRules && typeof DEFAULT_APP_SETTINGS.walletWithdrawalRules === 'object' ? { walletWithdrawalRules: { ...DEFAULT_APP_SETTINGS.walletWithdrawalRules } } : {})),
+    ...(src.minWithdrawStars !== undefined ? { minWithdrawStars: Number(src.minWithdrawStars) || 0 } : (src.walletWithdrawalRules && src.walletWithdrawalRules.minWithdrawStars !== undefined ? { minWithdrawStars: Number(src.walletWithdrawalRules.minWithdrawStars) || 0 } : {})),
+    ...(src.dailyWithdrawLimit !== undefined ? { dailyWithdrawLimit: Number(src.dailyWithdrawLimit) || 0 } : (src.walletWithdrawalRules && src.walletWithdrawalRules.dailyWithdrawLimit !== undefined ? { dailyWithdrawLimit: Number(src.walletWithdrawalRules.dailyWithdrawLimit) || 0 } : {})),
+    ...(src.withdrawProcessingNote !== undefined ? { withdrawProcessingNote: String(src.withdrawProcessingNote) } : (src.walletWithdrawalRules && src.walletWithdrawalRules.withdrawProcessingNote !== undefined ? { withdrawProcessingNote: String(src.walletWithdrawalRules.withdrawProcessingNote) } : {})),
+    ...(src.withdrawalsEnabled !== undefined ? { withdrawalsEnabled: src.withdrawalsEnabled !== false } : (src.walletWithdrawalRules && src.walletWithdrawalRules.withdrawalsEnabled !== undefined ? { withdrawalsEnabled: src.walletWithdrawalRules.withdrawalsEnabled !== false } : {})),
+    ...(src.telegramBotLink !== undefined ? { telegramBotLink: String(src.telegramBotLink) } : (DEFAULT_APP_SETTINGS.telegramBotLink !== undefined ? { telegramBotLink: String(DEFAULT_APP_SETTINGS.telegramBotLink) } : {})),
+    ...(src.defaultTaskCode !== undefined ? { defaultTaskCode: String(src.defaultTaskCode) } : (DEFAULT_APP_SETTINGS.defaultTaskCode !== undefined ? { defaultTaskCode: String(DEFAULT_APP_SETTINGS.defaultTaskCode) } : {})),
     updatedAt: Number(src.updatedAt || Date.now())
   };
 }
@@ -5256,7 +5267,7 @@ function listenToAppSettings(callback) {
     if (typeof rawObj.settingsJson === 'string' && rawObj.settingsJson.trim()) {
       try { parsedFromJson = JSON.parse(rawObj.settingsJson) || {}; } catch (e) {}
     }
-    const structuredKeys = ['categoryLimits', 'shopConfig', 'starUnlock', 'storyVideoSilverRule', 'quizDiamondExchange', 'vipPlan', 'vipPlans', 'proGroup', 'dailyProgression', 'walletOffers', 'walletWithdrawalRules', 'eventLevels', 'seasonPass', 'passMegaEvents', 'telegramBotLink', 'defaultTaskCode', 'adConfig', 'quizBank'];
+    const structuredKeys = ['categoryLimits', 'shopConfig', 'starUnlock', 'storyVideoSilverRule', 'quizDiamondExchange', 'vipPlan', 'vipPlans', 'proGroup', 'dailyProgression', 'walletOffers', 'walletWithdrawalRules', 'minWithdrawStars', 'dailyWithdrawLimit', 'withdrawProcessingNote', 'withdrawalsEnabled', 'eventLevels', 'seasonPass', 'passMegaEvents', 'telegramBotLink', 'defaultTaskCode', 'adConfig', 'quizBank'];
     const structuredOverrides = {};
     structuredKeys.forEach((k) => {
       if (rawObj[k] !== undefined) structuredOverrides[k] = rawObj[k];

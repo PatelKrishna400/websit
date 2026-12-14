@@ -852,7 +852,7 @@
 
     const packMap = new Map();
     allPro.forEach(t => {
-      const gid = t.eventPackId || t.groupId || 'pro_default_group';
+      const gid = t.eventPackId || t.groupId || t.id || 'pro_default_group';
       if (!packMap.has(gid)) packMap.set(gid, []);
       packMap.get(gid).push(t);
     });
@@ -860,7 +860,7 @@
     const stateMap = getProGroupStateMap();
     const bundles = [];
     packMap.forEach((packTasks, groupId) => {
-      const groupTasks = packTasks.slice(0, 3);
+      const groupTasks = packTasks;
       const refTask = groupTasks[0];
       const costAmount = (refTask.groupCostAmount !== undefined && refTask.groupCostAmount !== '')
         ? Math.max(0, parseInt(refTask.groupCostAmount, 10) || 0)
@@ -1140,9 +1140,12 @@
       ...safeJsonParse(localStorage.getItem('tap_empire_ad_config'), {})
     };
     const taskBot = String((task && (task.telegramBotLink || task.botLink || task.botUrl)) || '').trim();
-    const cfgBot = String(settings.telegramBotLink || adCfg.telegramBotLink || (settings.adConfig && settings.adConfig.telegramBotLink) || '').trim();
     const fallbackUrl = String((task && (task.url || task.link)) || '').trim();
-    const resolved = taskBot || cfgBot || fallbackUrl || 'https://t.me/';
+    const validTaskUrl = /^https?:\/\//i.test(fallbackUrl) ? fallbackUrl : '';
+    const popupUrlRaw = String((task && (task.popupCode || task.popupSecretCode)) || '').trim();
+    const validPopupUrl = /^https?:\/\//i.test(popupUrlRaw) ? popupUrlRaw : '';
+    const cfgBot = String(settings.telegramBotLink || adCfg.telegramBotLink || (settings.adConfig && settings.adConfig.telegramBotLink) || '').trim();
+    const resolved = taskBot || validTaskUrl || validPopupUrl || cfgBot || 'https://t.me/';
     return /^https?:\/\//i.test(resolved) ? resolved : 'https://t.me/';
   }
 
@@ -1153,6 +1156,11 @@
       settings.defaultTaskCode ||
       'TASK100'
     ).trim();
+  }
+
+  function getAdminTaskPopupCode(task) {
+    const popup = String((task && (task.popupCode || task.popupSecretCode)) || '').trim();
+    return popup || getAdminTaskCode(task);
   }
 
   function ensureTaskActionFlowModalInDom() {
@@ -1204,7 +1212,7 @@
     const rew = getTaskRewardInfo(task);
     if (titleEl) titleEl.textContent = task.title || 'Complete Task via Telegram Bot';
     if (pillEl) pillEl.textContent = formatRewardParts(rew, task);
-    if (codeEl) codeEl.textContent = getAdminTaskCode(task);
+    if (codeEl) codeEl.textContent = getAdminTaskPopupCode(task);
     if (copyBtn) copyBtn.textContent = '📋 Copy';
     if (botBtn) botBtn.href = getAdminTaskBotUrl(task);
     if (verifyBtn) {
@@ -1291,7 +1299,7 @@
     const cat = normalizeCategory(task.category, task);
     if (cat === 'pro') {
       const bundles = buildProGroupBundles();
-      const targetPackId = task.eventPackId || task.groupId || 'pro_default_group';
+      const targetPackId = task.eventPackId || task.groupId || task.id || 'pro_default_group';
       const bundle = bundles.find(b => b.groupId === targetPackId) || bundles[0];
       if (bundle && (bundle.isExpired || !bundle.isUnlocked)) {
         alert(bundle.isExpired ? '⌛ Pro group timer expired.' : '🔒 Unlock the Pro Group first.');
@@ -1365,7 +1373,7 @@
     }
     const cat = normalizeCategory(task.category, task);
     if (cat === 'pro') {
-      const targetPackId = task.eventPackId || task.groupId || 'pro_default_group';
+      const targetPackId = task.eventPackId || task.groupId || task.id || 'pro_default_group';
       const bundle = buildProGroupBundles().find(b => b.groupId === targetPackId) || buildProGroupBundle();
       if (bundle && (bundle.isExpired || !bundle.isUnlocked)) {
         if (errEl) {
