@@ -72,23 +72,55 @@ if (typeof window.show_10691428 !== 'function' && typeof window.show_11677609 ==
 }
 
 function getAdminAdConfig() {
-  for (const k of ['tap_empire_ad_config', 'task_game_ad_config']) {
+  const normalizeAdEntry = (src) => {
+    const obj = src && typeof src === 'object' ? src : {};
+    const z = String(obj.zoneId || obj.monetagZoneId || obj.adZoneId || '').trim();
+    const u = String(obj.rewardedUrl || obj.adLink || obj.directLink || obj.link || '').trim();
+    return {
+      ...obj,
+      ...(z ? { zoneId: z } : {}),
+      ...(u ? { rewardedUrl: u, adLink: u } : {})
+    };
+  };
+
+  const dedicated = [];
+  let rank = 10;
+  for (const k of ['task_game_ad_config', 'tap_empire_ad_config']) {
     try {
       const raw = localStorage.getItem(k);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') return parsed;
+        if (parsed && typeof parsed === 'object') {
+          dedicated.push({ data: normalizeAdEntry(parsed), ts: Number(parsed.updatedAt || 0), rank });
+        }
       }
     } catch (e) {}
+    rank += 10;
   }
+
+  let appAdEntry = null;
   try {
     const appRaw = localStorage.getItem('tap_empire_app_settings');
     if (appRaw) {
       const appCfg = JSON.parse(appRaw);
-      if (appCfg && appCfg.adConfig && typeof appCfg.adConfig === 'object') return appCfg.adConfig;
+      if (appCfg && appCfg.adConfig && typeof appCfg.adConfig === 'object') {
+        appAdEntry = { data: normalizeAdEntry(appCfg.adConfig), ts: Number(appCfg.adConfig.updatedAt || 0), rank: 0 };
+      }
     }
   } catch (e) {}
-  return {};
+
+  const entries = [...(appAdEntry ? [appAdEntry] : []), ...dedicated];
+  if (!entries.length) return {};
+
+  // Only compare timestamps when candidates actually carry explicit adConfig.updatedAt (> 0),
+  // otherwise keep priority order: appSettings.adConfig < task_game_ad_config < tap_empire_ad_config.
+  const allTimestamped = entries.every(e => e.ts > 0);
+  entries.sort((a, b) => {
+    if (allTimestamped && a.ts !== b.ts) return a.ts - b.ts;
+    return a.rank - b.rank;
+  });
+
+  return normalizeAdEntry(Object.assign({}, ...entries.map(e => e.data)));
 }
 
 function ensureMonetagZoneSdk(zoneId, scriptUrl) {

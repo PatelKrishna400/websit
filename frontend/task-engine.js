@@ -166,7 +166,6 @@
       categoryLimits: { common: 10, simple: 10, star: 10, pro: 3, ultra: 1, quiz: 30, diamond: 10, story: 10, video: 10, ...(raw.categoryLimits || {}) },
       starUnlock: { diamondCostPerTask: 1, ...(raw.starUnlock || {}) },
       storyVideoSilverRule: { storyCountRequired: 5, videoCountRequired: 5, silverCoinsReward: 1, ...(raw.storyVideoSilverRule || {}) },
-      quizDiamondExchange: { diamondsCost: 1, bronzeCoinsGain: 1, enabled: true, ...(raw.quizDiamondExchange || {}) },
       vipPlan: { costStars: 1000, dailyTasksLimit: 10, durationDays: 30, enabled: true, restrictions: '1,000 Stars for 10 tasks/day.', ...(raw.vipPlan || {}) },
       proGroup: { costAmount: 5000, costCurrency: 'coins', timerMinutes: 1440, dailyLimit: 3, active: true, ...(raw.proGroup || {}) },
       dailyProgression: { freeTasksPerDay: 10, dailyIncrement: 10, allowAdExtraTasks: true, adExtraTaskCount: 20, ...(raw.dailyProgression || {}) },
@@ -629,48 +628,6 @@
       currentSetStory: Math.min(reqStory, currentSetStory),
       currentSetVideo: Math.min(reqVideo, currentSetVideo)
     };
-  }
-
-  async function convertDiamondsToBronzeCoins() {
-    const settings = getSettings();
-    const ex = settings.quizDiamondExchange || {};
-    if (ex.enabled === false) {
-      alert('Diamond → Bronze Coin exchange is currently disabled by Admin.');
-      return false;
-    }
-    const costD = Math.max(1, parseInt(ex.diamondsCost ?? 1, 10) || 1);
-    const gainB = Math.max(1, parseInt(ex.bronzeCoinsGain ?? 1, 10) || 1);
-    const curD = (window.firebaseSync && typeof window.firebaseSync.getDiamonds === 'function')
-      ? window.firebaseSync.getDiamonds()
-      : (parseInt(localStorage.getItem('task_user_diamonds') || '0', 10) || 0);
-    if (curD < costD) {
-      alert(`❌ Insufficient Diamonds! Need ${costD} 💎 to get ${gainB} Bronze Coin(s) (You have ${curD} 💎). Complete Diamond Tasks or Pass Tiers to win Diamonds.`);
-      return false;
-    }
-    if (!confirm(`💎 Convert ${costD} Diamond(s) into ${gainB} Bronze Coin(s) for Quiz Tasks?`)) {
-      return false;
-    }
-    const txId = `quiz_diamond_to_bronze_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-    if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
-      const mut = await window.Firebase.atomicBalanceMutation({
-        deltaDiamonds: -costD,
-        deltaBronzeCoins: gainB,
-        reason: `Quiz Exchange: ${costD} 💎 → ${gainB} Bronze Coins`,
-        txId
-      });
-      if (!mut.ok) {
-        alert(`❌ ${mut.error || 'Exchange failed.'}`);
-        return false;
-      }
-    } else if (window.firebaseSync) {
-      if (window.firebaseSync.subtractDiamonds(costD, 'Quiz Bronze Coin Exchange') === false) return false;
-      window.firebaseSync.addBronzeCoins(gainB, 'Quiz Bronze Coin Exchange');
-    }
-    if (typeof window.showToast === 'function') {
-      window.showToast(`🥉 +${gainB} Bronze Coin${gainB > 1 ? 's' : ''} added for Quiz Tasks!`);
-    }
-    refreshAllTaskViews();
-    return true;
   }
 
   function getQuizTargetCommonCount(task) {
@@ -2160,16 +2117,21 @@
         </div>`;
     }
 
-    // Quiz Task Page Only: Start Game (Cost: 1 Ad) + 10 Random Questions + 8/10 Win = +0.2 Bronze Coin
+    // Quiz Task Page Only: Start Game (Cost: 1 Ad) + 10 Random Questions + 8/10 Win = +0.2 Bronze Coin + Bronze Loading Bar
     if (cat === 'quiz') {
+      const qSettings = getAdminQuizSettings();
       const bronzeBal = Math.round((parseFloat(localStorage.getItem('task_user_bronze_coins') || localStorage.getItem('user_bronze_coins') || '0') || 0) * 100) / 100;
       const quizRounds = Math.max(0, parseInt(localStorage.getItem('tap_empire_quiz_rounds_completed') || '0', 10) || 0);
+      const reqQuizzes = Math.max(1, qSettings.quizzesPerBronze || 5);
+      const frac = Math.round((bronzeBal - Math.floor(bronzeBal)) * 100) / 100;
+      const curSetQuizzes = frac > 0.001 ? Math.min(reqQuizzes, Math.round(frac * reqQuizzes)) : (quizRounds % reqQuizzes);
+      const quizBronzePct = Math.min(100, Math.round((curSetQuizzes / reqQuizzes) * 100));
       bannerHtml += `
         <div id="quizUnlimitedBanner" style="background:linear-gradient(135deg,rgba(6,78,59,0.95) 0%,rgba(4,47,46,0.98) 100%);border:1.5px solid rgba(52,211,153,0.65);border-radius:16px;padding:0.85rem;margin-bottom:0.42rem;box-shadow:0 8px 24px rgba(16,185,129,0.22);">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:0.55rem;">
             <div>
               <div style="font-size:0.98rem;font-weight:900;color:#fde047;">🧠 Random Quiz Mode</div>
-              <div style="font-size:0.72rem;color:#d1fae5;margin-top:2px;">Cost: <b>1 Ad 📺</b> • 10 Random Questions • Win 8/10 = <b>+0.2 Bronze Coin 🥉</b></div>
+              <div style="font-size:0.72rem;color:#d1fae5;margin-top:2px;">Cost: <b>1 Ad 📺</b> • ${qSettings.questionsPerRound} Questions • Win ${qSettings.passMinCorrect}/${qSettings.questionsPerRound} = <b>+${Math.round((qSettings.bronzeCoinsReward / reqQuizzes) * 100) / 100} Bronze Coin 🥉</b></div>
             </div>
             <button type="button" id="btnStartUnlimitedQuiz" onclick="TapEngine.startUnlimitedQuizWithAd()" style="padding:0.52rem 1rem;border-radius:11px;border:none;background:linear-gradient(135deg,#10b981 0%,#059669 100%);color:#fff;font-weight:900;font-size:0.82rem;cursor:pointer;box-shadow:0 4px 12px rgba(16,185,129,0.4);">📺 Watch 1 Ad &amp; Play</button>
           </div>
@@ -2178,13 +2140,20 @@
             <span>🏆 Quiz Wins: <b>${quizRounds}</b></span>
           </div>
         </div>
-        <div id="quizBronzeBalanceBanner" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.65rem 0.85rem;margin-bottom:0.38rem;">
-          <div style="display:flex;align-items:center;gap:8px;">
+        <div id="quizBronzeBalanceBanner" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.68rem 0.85rem;margin-bottom:0.38rem;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:0.45rem;">
             <img src="${ENGINE_BASE_URL}assets/stickers/sticker-bronze-coin.png" alt="Bronze Coin" style="width:32px;height:32px;object-fit:contain;flex-shrink:0;" />
             <div>
-              <div style="font-weight:900;color:#fed7aa;font-size:0.86rem;">Quiz Bronze Coins: <span id="quizBannerBronzeVal" class="bronze-coin-value">${bronzeBal.toLocaleString()}</span></div>
-              <div style="font-size:0.7rem;color:#a7f3d0;">Complete 5 Quizzes to win +1 Bronze Coin (Use in Ultra Tasks)</div>
+              <div style="font-weight:900;color:#fed7aa;font-size:0.85rem;">Bronze Coins: <span id="quizBannerBronzeVal" class="bronze-coin-value">${bronzeBal.toLocaleString()}</span> &bull; +${qSettings.bronzeCoinsReward} on ${reqQuizzes} Wins</div>
+              <div style="font-size:0.71rem;color:#a7f3d0;margin-top:2px;">Complete ${reqQuizzes} Quizzes (${qSettings.passMinCorrect}/${qSettings.questionsPerRound} pass) to win +${qSettings.bronzeCoinsReward} Bronze Coin (Use in Ultra Tasks)</div>
             </div>
+          </div>
+          <div style="font-size:0.72rem;font-weight:800;color:#fed7aa;display:flex;justify-content:space-between;margin-bottom:0.25rem;">
+            <span>Bronze Coin Progress (${reqQuizzes} Quiz Wins)</span>
+            <span>${curSetQuizzes} / ${reqQuizzes} (${quizBronzePct}%)</span>
+          </div>
+          <div style="width:100%;height:11px;background:rgba(3,8,22,0.85);border-radius:999px;overflow:hidden;border:1px solid ${theme.border};">
+            <div style="height:100%;width:${quizBronzePct}%;background:${theme.barBg};transition:width 0.35s ease;border-radius:999px;"></div>
           </div>
         </div>`;
     }
@@ -2252,11 +2221,6 @@
     const added = grantAdExtraCommonTasks();
     refreshAllTaskViews();
     alert(`📺 Ad Completed! Renewed +${added} extra Common Tasks for today.`);
-  }
-
-  async function promptBuyVipPlan() {
-    alert('Unlock Star Tasks directly with Diamonds!');
-    return { ok: false, error: 'Use Diamonds to unlock Star Tasks.' };
   }
 
   function refreshAllTaskViews() {
@@ -2358,11 +2322,17 @@
       ...safeJsonParse(localStorage.getItem('tap_empire_ad_config'), {})
     };
     const fromCfg = [
+      ...(Array.isArray(cfg.quiz) ? cfg.quiz : []),
+      ...(Array.isArray(cfg.unlimitedQuiz) ? cfg.unlimitedQuiz : []),
       ...(Array.isArray(cfg.quizBank) ? cfg.quizBank : []),
       ...(Array.isArray(cfg.quizQuestions) ? cfg.quizQuestions : []),
       ...(Array.isArray(cfg.quizzes) ? cfg.quizzes : []),
+      ...(cfg.quizConfig && Array.isArray(cfg.quizConfig.questions) ? cfg.quizConfig.questions : []),
+      ...(cfg.quizSettings && Array.isArray(cfg.quizSettings.questions) ? cfg.quizSettings.questions : []),
+      ...(Array.isArray(adCfg.quiz) ? adCfg.quiz : []),
       ...(Array.isArray(adCfg.quizBank) ? adCfg.quizBank : []),
-      ...(Array.isArray(adCfg.quizQuestions) ? adCfg.quizQuestions : [])
+      ...(Array.isArray(adCfg.quizQuestions) ? adCfg.quizQuestions : []),
+      ...(Array.isArray(adCfg.quizzes) ? adCfg.quizzes : [])
     ];
     const fromTasks = getStoredTasks()
       .filter(t => normalizeCategory(t.category, t) === 'quiz')
@@ -2648,7 +2618,6 @@
     getVipPlans,
     getVipPlanState,
     purchaseConfiguredVipPlan,
-    promptBuyVipPlan,
     getTaskCostInfo,
     getTaskRewardInfo,
     getTaskTimingStatus,
@@ -2657,7 +2626,6 @@
     getStoryCompletedIds,
     getVideoCompletedIds,
     getStoryVideoProgress,
-    convertDiamondsToBronzeCoins,
     buildProGroupBundle,
     buildProGroupBundles,
     unlockProGroup,

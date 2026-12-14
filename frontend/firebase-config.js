@@ -1165,7 +1165,7 @@ window.syncUnifiedPlayerHeaderMeta = function syncUnifiedPlayerHeaderMeta() {
     });
   } else if (isPassPage) {
     document.querySelectorAll('#headerUserLevel').forEach((el) => {
-      el.textContent = `PROFILE • LVL ${passLevel}/500`;
+      el.textContent = `PROFILE • LVL ${passLevel}`;
     });
   }
 
@@ -1289,7 +1289,6 @@ const CLOUD_STATE_SYNC_KEYS = new Set([
   'user_bronze_coins',
   'task_user_silver_coins',
   'user_silver_coins',
-  'sky_vibe_pass_state',
   'wallet_claimed_offers',
   'wallet_ultra_task_credits',
   'wallet_ultra_total_completed'
@@ -1447,7 +1446,6 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
       videoCompletedIds: safeJson('tap_empire_video_completed_ids') || [],
       starUnlockedCosts: safeJson('tap_empire_star_unlocked_costs') || {},
       proGroupState: safeJson('tap_empire_pro_group_state') || {},
-      skyVibeState: safeJson('sky_vibe_pass_state') || null,
       pendingPrizes: safeJson('tap_empire_pending_prizes') || {},
       dailyStreak: safeJson('task_game_daily_streak_v2') || {},
       dailyStreakCount: Math.max(0, parseInt(localStorage.getItem('task_daily_streak_count') || '0', 10) || 0),
@@ -1471,8 +1469,6 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
       referralsList: safeJson('task_game_referrals_list') || [],
       referralCount: Math.max(0, parseInt(localStorage.getItem('task_referral_count') || '0', 10) || 0),
       supportTickets: safeJson('user_support_tickets') || [],
-      sunflowerState: localStorage.getItem('sunflower_game_state') || null,
-      honeyBeeState: localStorage.getItem('honeybee_game_state') || null,
       gameStats: {
         gamesPlayed: parseInt(localStorage.getItem('task_games_played') || '0', 10),
         coinsWonToday: parseInt(localStorage.getItem('task_coins_won_today') || '0', 10),
@@ -1617,9 +1613,6 @@ function applyIncomingUserCloudData(data, { forceBalanceEvents = false } = {}) {
       try { const p = JSON.parse(localStorage.getItem('tap_empire_video_completed_ids') || '[]'); if (Array.isArray(p)) localVideo = p; } catch (e) {}
       const mergedVideo = isResetNewer ? data.videoCompletedIds : [...new Set([...localVideo, ...data.videoCompletedIds])];
       rawSetItem('tap_empire_video_completed_ids', JSON.stringify(mergedVideo));
-    }
-    if (data.skyVibeState && typeof data.skyVibeState === 'object') {
-      rawSetItem('sky_vibe_pass_state', JSON.stringify(data.skyVibeState));
     }
     if (data.starUnlockedCosts && typeof data.starUnlockedCosts === 'object') {
       rawSetItem('tap_empire_star_unlocked_costs', JSON.stringify(data.starUnlockedCosts));
@@ -1854,10 +1847,14 @@ let userRtdbUnsubscribe = null;
  * Dual Real-time listener for current user's profile in BOTH Firestore AND RTDB
  */
 const _cloudProfileCreatedUids = new Set();
+let _userSyncGeneration = 0;
 function startRealtimeUserSync(targetUid = null) {
   if (!db && !rtdb) return null;
   const uid = targetUid || getEffectivePlayerUid();
   if (!uid) return null;
+
+  const syncGen = ++_userSyncGeneration;
+  let cancelled = false;
 
   if (userDocUnsubscribe) {
     try { userDocUnsubscribe(); } catch (e) {}
@@ -1868,34 +1865,44 @@ function startRealtimeUserSync(targetUid = null) {
     userRtdbUnsubscribe = null;
   }
 
-  if (db && !isFirestoreQuotaBlocked()) {
-    try {
-      const userRef = doc(db, 'users', String(uid));
-      userDocUnsubscribe = onSnapshot(userRef, (docSnap) => {
-        if (docSnap.exists()) {
-          applyIncomingUserCloudData(docSnap.data() || {});
-        } else if (!_cloudProfileCreatedUids.has(String(uid))) {
-          _cloudProfileCreatedUids.add(String(uid));
-          saveCurrentProfileToFirestore();
-        }
-      }, (err) => {
-        markFirestoreQuotaBlocked(err);
-        console.log("[Firebase] User Firestore sync running in fallback mode.");
-      });
-    } catch (e) {}
-  }
+  const attachListeners = async () => {
+    const authUser = (auth && auth.currentUser && auth.currentUser.uid)
+      ? auth.currentUser
+      : await ensureFirebaseAuthReady(2500);
+    if (cancelled || syncGen !== _userSyncGeneration || !authUser || !authUser.uid) return;
 
-  if (rtdb) {
-    try {
-      userRtdbUnsubscribe = onValue(ref(rtdb, 'users/' + String(uid)), (snap) => {
-        if (snap.exists()) {
-          applyIncomingUserCloudData(snap.val() || {});
-        }
-      }, () => {});
-    } catch (e) {}
-  }
+    if (db && !isFirestoreQuotaBlocked()) {
+      try {
+        const userRef = doc(db, 'users', String(uid));
+        userDocUnsubscribe = onSnapshot(userRef, (docSnap) => {
+          if (docSnap.exists()) {
+            applyIncomingUserCloudData(docSnap.data() || {});
+          } else if (!_cloudProfileCreatedUids.has(String(uid))) {
+            _cloudProfileCreatedUids.add(String(uid));
+            saveCurrentProfileToFirestore();
+          }
+        }, (err) => {
+          markFirestoreQuotaBlocked(err);
+          console.log("[Firebase] User Firestore sync running in fallback mode.");
+        });
+      } catch (e) {}
+    }
+
+    if (rtdb) {
+      try {
+        userRtdbUnsubscribe = onValue(ref(rtdb, 'users/' + String(uid)), (snap) => {
+          if (snap.exists()) {
+            applyIncomingUserCloudData(snap.val() || {});
+          }
+        }, () => {});
+      } catch (e) {}
+    }
+  };
+
+  attachListeners();
 
   return () => {
+    cancelled = true;
     if (typeof userDocUnsubscribe === 'function') { try { userDocUnsubscribe(); } catch (e) {} }
     if (typeof userRtdbUnsubscribe === 'function') { try { userRtdbUnsubscribe(); } catch (e) {} }
   };
@@ -3239,6 +3246,8 @@ async function saveTasksToCloud(tasks) {
   } catch (e) {}
 
   if (isBrowserOffline()) return false;
+  if (isAuthorizedAdminSession()) await ensureAdminLockActive(2500);
+  else await ensureFirebaseAuthReady(2500);
 
   const jobs = [];
   if (db && !isFirestoreQuotaBlocked()) {
@@ -3335,13 +3344,11 @@ function listenToCloudTasks(onUpdateCallback) {
     }
   };
 
-  const tasksListenStartMs = Date.now();
   if (db && !isFirestoreQuotaBlocked()) {
     try {
       const globalRef = doc(db, 'referral_codes', 'GLOBAL_TASKS');
       unsubGlobal = onSnapshot(globalRef, (snapshot) => {
         if (snapshot.exists()) {
-          recordFirebaseReadTelemetry('firestore_global_tasks', tasksListenStartMs);
           handleIncomingTasks(snapshot.data());
         }
       }, (err) => {
@@ -3353,7 +3360,6 @@ function listenToCloudTasks(onUpdateCallback) {
       const sysRef = doc(db, 'system', 'tasks_config');
       unsubSys = onSnapshot(sysRef, (snapshot) => {
         if (snapshot.exists()) {
-          recordFirebaseReadTelemetry('firestore_tasks_config', tasksListenStartMs);
           handleIncomingTasks(snapshot.data());
         }
       }, (err) => { markFirestoreQuotaBlocked(err); });
@@ -3364,7 +3370,6 @@ function listenToCloudTasks(onUpdateCallback) {
     try {
       unsubRtdb = onValue(ref(rtdb, 'system/tasks_config'), (snap) => {
         if (snap.exists()) {
-          recordFirebaseReadTelemetry('rtdb_tasks_config', tasksListenStartMs);
           handleIncomingTasks(snap.val());
         }
       }, () => {});
@@ -3417,64 +3422,74 @@ function listenToCloudUsers(onUpdateCallback) {
     }
   };
 
-  if (db && !isFirestoreQuotaBlocked()) {
-    // 1. Live stream of most recently active 500 players (fast real-time updates)
-    try {
-      const recentQ = query(collection(db, 'users'), orderBy('updatedAt', 'desc'), limit(500));
-      unsubFs = onSnapshot(recentQ, (snapshot) => {
-        ingestSnapshot(snapshot);
-        scheduleEmit();
-      }, (err) => {
-        // Fallback if some records lack updatedAt or index is warming
-        if (!isFirestoreQuotaBlocked()) {
-          try {
-            unsubFs = onSnapshot(query(collection(db, 'users'), limit(500)), (snap) => {
-              ingestSnapshot(snap);
-              scheduleEmit();
-            }, (e2) => markFirestoreQuotaBlocked(e2));
-          } catch (e3) {}
-        }
-      });
-    } catch (e) {}
+  const bootUsersListeners = async () => {
+    if (isAuthorizedAdminSession()) {
+      await ensureAdminLockActive(2500);
+    } else {
+      await ensureFirebaseAuthReady(2500);
+    }
+    if (cancelled) return;
 
-    // 2. Non-blocking cursor pagination to load 10,000+ players in chunks of 2,000
-    (async () => {
+    if (db && !isFirestoreQuotaBlocked()) {
+      // 1. Live stream of most recently active 500 players (fast real-time updates)
       try {
-        let lastDoc = null;
-        let fetchedPages = 0;
-        while (!cancelled && !isFirestoreQuotaBlocked() && fetchedPages < 25) {
-          const pageQ = lastDoc
-            ? query(collection(db, 'users'), startAfter(lastDoc), limit(2000))
-            : query(collection(db, 'users'), limit(2000));
-          const snap = await withCloudTimeout(getDocs(pageQ), null, 3000);
-          if (cancelled || !snap || snap.empty) break;
-          ingestSnapshot(snap);
+        const recentQ = query(collection(db, 'users'), orderBy('updatedAt', 'desc'), limit(500));
+        unsubFs = onSnapshot(recentQ, (snapshot) => {
+          ingestSnapshot(snapshot);
           scheduleEmit();
-          lastDoc = snap.docs[snap.docs.length - 1];
-          fetchedPages++;
-          if (snap.docs.length < 2000) break;
-          await new Promise(r => setTimeout(r, 30));
-        }
-      } catch (err) {
-        markFirestoreQuotaBlocked(err);
-      }
-    })();
-  }
-
-  // Fallback / initial RTDB snapshot load once without attaching 10k-node real-time flood
-  if (rtdb) {
-    get(ref(rtdb, 'users')).then((snap) => {
-      if (!cancelled && snap.exists()) {
-        const obj = snap.val() || {};
-        Object.entries(obj).forEach(([k, v]) => {
-          if (!usersMap.has(String(k))) {
-            usersMap.set(String(k), projectCompactAdminUser(String(k), v));
+        }, (err) => {
+          // Fallback if some records lack updatedAt or index is warming
+          if (!isFirestoreQuotaBlocked()) {
+            try {
+              unsubFs = onSnapshot(query(collection(db, 'users'), limit(500)), (snap) => {
+                ingestSnapshot(snap);
+                scheduleEmit();
+              }, (e2) => markFirestoreQuotaBlocked(e2));
+            } catch (e3) {}
           }
         });
-        scheduleEmit();
-      }
-    }).catch(() => {});
-  }
+      } catch (e) {}
+
+      // 2. Non-blocking cursor pagination to load 10,000+ players in chunks of 2,000
+      (async () => {
+        try {
+          let lastDoc = null;
+          let fetchedPages = 0;
+          while (!cancelled && !isFirestoreQuotaBlocked() && fetchedPages < 25) {
+            const pageQ = lastDoc
+              ? query(collection(db, 'users'), startAfter(lastDoc), limit(2000))
+              : query(collection(db, 'users'), limit(2000));
+            const snap = await withCloudTimeout(getDocs(pageQ), null, 3000);
+            if (cancelled || !snap || snap.empty) break;
+            ingestSnapshot(snap);
+            scheduleEmit();
+            lastDoc = snap.docs[snap.docs.length - 1];
+            fetchedPages++;
+            if (snap.docs.length < 2000) break;
+            await new Promise(r => setTimeout(r, 30));
+          }
+        } catch (err) {
+          markFirestoreQuotaBlocked(err);
+        }
+      })();
+    }
+
+    // Fallback / initial RTDB snapshot load once without attaching 10k-node real-time flood
+    if (rtdb) {
+      get(ref(rtdb, 'users')).then((snap) => {
+        if (!cancelled && snap.exists()) {
+          const obj = snap.val() || {};
+          Object.entries(obj).forEach(([k, v]) => {
+            if (!usersMap.has(String(k))) {
+              usersMap.set(String(k), projectCompactAdminUser(String(k), v));
+            }
+          });
+          scheduleEmit();
+        }
+      }).catch(() => {});
+    }
+  };
+  bootUsersListeners();
 
   return () => {
     cancelled = true;
@@ -3578,6 +3593,45 @@ async function heartbeatSingleAdminLock(deviceId, sessionToken) {
   }
 }
 
+async function ensureAdminLockActive(timeoutMs = 2500) {
+  if (!isAuthorizedAdminSession() || isBrowserOffline()) return false;
+  const authUser = (auth && auth.currentUser && auth.currentUser.uid)
+    ? auth.currentUser
+    : await ensureFirebaseAuthReady(timeoutMs);
+  const authUid = (authUser && authUser.uid) || (auth && auth.currentUser && auth.currentUser.uid) || '';
+  if (!authUid) return false;
+  let localLock = {};
+  try { localLock = JSON.parse(localStorage.getItem(ADMIN_LOCAL_LOCK_KEY) || '{}') || {}; } catch (e) {}
+  const dev = String(localLock.holderDeviceId || '').trim();
+  const tok = String(localLock.sessionToken || '').trim();
+  const now = Date.now();
+  const stale = !localLock.active
+    || localLock.adminUser !== '400@kp'
+    || String(localLock.holderAuthUid || '') !== authUid
+    || (now - Number(localLock.updatedAt || 0)) > 90000;
+  if (!stale) return true;
+  if (dev && tok) {
+    const res = await acquireSingleAdminLock(dev, tok);
+    if (res && res.ok) return true;
+  }
+  const fallbackPayload = {
+    active: true,
+    adminUser: '400@kp',
+    holderDeviceId: dev || 'admin_session',
+    holderAuthUid: authUid,
+    sessionToken: tok || ('adm_' + now),
+    updatedAt: now
+  };
+  try { localStorage.setItem(ADMIN_LOCAL_LOCK_KEY, JSON.stringify(fallbackPayload)); } catch (e) {}
+  if (db && !isFirestoreQuotaBlocked()) {
+    try { await withFirestoreWriteTimeout(setDoc(doc(db, 'system', 'admin_lock'), fallbackPayload, { merge: true }), timeoutMs); } catch (e) {}
+  }
+  if (rtdb) {
+    try { await withRtdbWriteTimeout(set(ref(rtdb, 'system/admin_lock'), fallbackPayload), timeoutMs); } catch (e) {}
+  }
+  return true;
+}
+
 async function releaseSingleAdminLock(sessionToken) {
   const tok = String(sessionToken || '');
   const authUid = (auth && auth.currentUser && auth.currentUser.uid) ? auth.currentUser.uid : '';
@@ -3637,6 +3691,8 @@ function listenToAdminLock(callback) {
 async function saveUserToCloud(user) {
   if (!user || !user.id) return false;
   if (isBrowserOffline()) return false;
+  if (isAuthorizedAdminSession()) await ensureAdminLockActive(2500);
+  else await ensureFirebaseAuthReady(2500);
   const resolvedName = String(user.displayName || user.name || '').trim();
   const nowTs = Date.now();
   const payload = { ...user, balanceUpdatedAt: nowTs, updatedAt: nowTs };
@@ -3818,6 +3874,8 @@ const RESERVED_SYSTEM_REF_IDS = new Set(['GLOBAL_TASKS', 'GLOBAL_APP_SETTINGS', 
  */
 async function resetUserAccountInCloud(userId, userObj = null, options = {}) {
   if (!userId) return false;
+  if (isAuthorizedAdminSession()) await ensureAdminLockActive(2500);
+  else await ensureFirebaseAuthReady(2500);
   const skipLocalBroadcast = !!(options && options.skipLocalBroadcast);
   console.log(`%c[Firebase Cloud] Resetting ALL data to initial zero/default for user "${userId}"...`, "color: #f59e0b; font-weight: bold;");
 
@@ -3879,11 +3937,8 @@ async function resetUserAccountInCloud(userId, userObj = null, options = {}) {
     videoCompletedIds: [],
     starUnlockedCosts: {},
     proGroupState: {},
-    skyVibeState: null,
     claims: {},
     claimedMilestones: {},
-    sunflowerState: null,
-    honeyBeeState: null,
     gameStats: {
       gamesPlayed: 0,
       coinsWonToday: 0,
@@ -4039,6 +4094,8 @@ async function _deleteCloudRecordsForUser(userId, altUid = null) {
  */
 async function deleteUserFromCloud(userId, userObj = null) {
   if (!userId) return false;
+  if (isAuthorizedAdminSession()) await ensureAdminLockActive(2500);
+  else await ensureFirebaseAuthReady(2500);
   console.log(`%c[Firebase Cloud] Deleting all data for user "${userId}"...`, "color: #ef4444; font-weight: bold;");
 
   const altUid = (userObj && userObj.uid && userObj.uid !== userId) ? userObj.uid : null;
@@ -4095,6 +4152,8 @@ async function deleteUserFromCloud(userId, userObj = null) {
  * Respects RTDB per-child rules and preserves reserved GLOBAL_* documents.
  */
 async function deleteAllUsersFromCloud(targetUsers = [], options = {}) {
+  if (isAuthorizedAdminSession()) await ensureAdminLockActive(2500);
+  else await ensureFirebaseAuthReady(2500);
   const list = Array.isArray(targetUsers) ? targetUsers : [];
   const fullWipe = !!(options && options.fullWipe);
   const deletedIds = new Set();
@@ -4201,6 +4260,8 @@ async function deleteAllUsersFromCloud(targetUsers = [], options = {}) {
  * Bulk-reset/remove game data (balances, missions, claims, streaks, pass progress) for multiple users.
  */
 async function resetAllUsersInCloud(targetUsers = []) {
+  if (isAuthorizedAdminSession()) await ensureAdminLockActive(2500);
+  else await ensureFirebaseAuthReady(2500);
   const list = Array.isArray(targetUsers) ? targetUsers : [];
   const resetIds = [];
   const CHUNK = 10;
@@ -4311,6 +4372,9 @@ async function verifyReferralCodeInCloud(code, currentUserId) {
     };
   }
 
+  if (!isBrowserOffline()) {
+    await ensureFirebaseAuthReady(2500);
+  }
   let cloudData = null;
 
   if (db && !isFirestoreQuotaBlocked() && !isBrowserOffline()) {
@@ -4400,7 +4464,7 @@ async function verifyReferralCodeInCloud(code, currentUserId) {
     ownerName: cloudData.userName || 'Friend',
     ownerUserId: cloudData.userId,
     rewardCoins: 100,
-    source: db ? 'Firebase Firestore' : 'Firebase RTDB'
+    source: 'Cloud Server'
   };
 }
 
@@ -4621,12 +4685,17 @@ function listenToCloudWithdrawals(callback) {
 
   const startListeners = async () => {
     const isAdmin = isAuthorizedAdminSession();
+    if (isAdmin) {
+      await ensureAdminLockActive(2500);
+      if (cancelled) return;
+    }
     let authUid = (auth && auth.currentUser && auth.currentUser.uid) ? auth.currentUser.uid : '';
     if (!isAdmin && !authUid) {
       const u = await ensureFirebaseAuthReady(2500);
       if (cancelled) return;
-      authUid = (u && u.uid) ? u.uid : getEffectivePlayerUid();
+      authUid = (u && u.uid) ? u.uid : '';
     }
+    if (!isAdmin && !authUid) return;
 
     if (db && !isFirestoreQuotaBlocked()) {
       try {
@@ -4677,13 +4746,30 @@ function listenToCloudWithdrawals(callback) {
  */
 async function saveAdConfigToCloud(config) {
   if (!config) return false;
+  const resolvedZone = String(config.zoneId || config.monetagZoneId || config.adZoneId || '').trim();
+  const resolvedUrl = String(config.rewardedUrl || config.adLink || config.directLink || config.link || '').trim();
   const payload = {
     ...config,
+    ...(resolvedZone ? { zoneId: resolvedZone } : {}),
+    ...(resolvedUrl ? { rewardedUrl: resolvedUrl, adLink: resolvedUrl } : {}),
     updatedAt: Date.now()
   };
   try { localStorage.setItem('task_game_ad_config', JSON.stringify(payload)); } catch (e) {}
   try { localStorage.setItem('tap_empire_ad_config', JSON.stringify(payload)); } catch (e) {}
+  try {
+    const rawSettings = localStorage.getItem(APP_SETTINGS_STORAGE_KEY);
+    if (rawSettings) {
+      const parsedSettings = JSON.parse(rawSettings);
+      if (parsedSettings && typeof parsedSettings === 'object') {
+        parsedSettings.adConfig = { ...(parsedSettings.adConfig || {}), ...payload };
+        localStorage.setItem(APP_SETTINGS_STORAGE_KEY, JSON.stringify(parsedSettings));
+      }
+    }
+  } catch (e) {}
+  try { window.dispatchEvent(new CustomEvent('adconfig:changed', { detail: payload })); } catch (e) {}
   if (isBrowserOffline()) return false;
+  if (isAuthorizedAdminSession()) await ensureAdminLockActive(2500);
+  else await ensureFirebaseAuthReady(2500);
   const jobs = [];
   if (db && !isFirestoreQuotaBlocked()) {
     jobs.push(withFirestoreWriteTimeout(setDoc(doc(db, 'system', 'ad_config'), payload, { merge: true }), 2500));
@@ -4703,14 +4789,40 @@ function listenToCloudAdConfig(callback) {
   let unsubFs = null;
   let unsubRt = null;
   const applyAdConfig = (data) => {
-    if (!data) return;
+    if (!data || typeof data !== 'object') return;
+    let existing = {};
+    try { existing = JSON.parse(localStorage.getItem('tap_empire_ad_config') || '{}') || {}; } catch (e) {}
+    const incomingTs = Number(data.updatedAt || 0);
+    const localTs = Number(existing.updatedAt || 0);
+    if (incomingTs > 0 && localTs > 0 && incomingTs < localTs) return;
+
+    const resolvedZone = String(data.zoneId || data.monetagZoneId || data.adZoneId || '').trim();
+    const resolvedUrl = String(data.rewardedUrl || data.adLink || data.directLink || data.link || '').trim();
+    const normalized = {
+      ...data,
+      ...(resolvedZone ? { zoneId: resolvedZone } : {}),
+      ...(resolvedUrl ? { rewardedUrl: resolvedUrl, adLink: resolvedUrl } : {})
+    };
     try {
-      const json = JSON.stringify(data);
+      const json = JSON.stringify(normalized);
       localStorage.setItem('task_game_ad_config', json);
       localStorage.setItem('tap_empire_ad_config', json);
     } catch (e) {}
-    try { window.dispatchEvent(new CustomEvent('adconfig:changed', { detail: data })); } catch (e) {}
-    if (typeof callback === 'function') callback(data);
+    try {
+      const rawSettings = localStorage.getItem(APP_SETTINGS_STORAGE_KEY);
+      if (rawSettings) {
+        const parsedSettings = JSON.parse(rawSettings);
+        if (parsedSettings && typeof parsedSettings === 'object') {
+          const curAdTs = Number((parsedSettings.adConfig && parsedSettings.adConfig.updatedAt) || 0);
+          if (!parsedSettings.adConfig || incomingTs >= curAdTs) {
+            parsedSettings.adConfig = { ...(parsedSettings.adConfig || {}), ...normalized };
+            localStorage.setItem(APP_SETTINGS_STORAGE_KEY, JSON.stringify(parsedSettings));
+          }
+        }
+      }
+    } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('adconfig:changed', { detail: normalized })); } catch (e) {}
+    if (typeof callback === 'function') callback(normalized);
   };
   if (db && !isFirestoreQuotaBlocked()) {
     try {
@@ -5108,6 +5220,8 @@ function mergeAppSettings(incoming) {
       endTime: Math.max(0, Number((src.seasonPass && src.seasonPass.endTime) ?? DEFAULT_APP_SETTINGS.seasonPass.endTime ?? 0) || 0)
     },
     passMegaEvents: mergePassMegaEvents(DEFAULT_APP_SETTINGS.passMegaEvents, src.passMegaEvents),
+    ...(Array.isArray(src.quiz) ? { quiz: src.quiz } : {}),
+    ...(Array.isArray(src.unlimitedQuiz) ? { unlimitedQuiz: src.unlimitedQuiz } : {}),
     ...(Array.isArray(src.quizBank) ? { quizBank: src.quizBank } : (Array.isArray(DEFAULT_APP_SETTINGS.quizBank) ? { quizBank: DEFAULT_APP_SETTINGS.quizBank } : {})),
     ...(Array.isArray(src.quizQuestions) ? { quizQuestions: src.quizQuestions } : {}),
     ...(Array.isArray(src.quizzes) ? { quizzes: src.quizzes } : {}),
@@ -5219,6 +5333,8 @@ async function saveAppSettingsToCloud(partialSettings) {
   if (isBrowserOffline()) {
     return false;
   }
+  if (isAuthorizedAdminSession()) await ensureAdminLockActive(2500);
+  else await ensureFirebaseAuthReady(2500);
   const jobs = [];
   if (db && !isFirestoreQuotaBlocked()) {
     const settingsJson = JSON.stringify(merged);
@@ -5246,34 +5362,15 @@ async function saveAppSettingsToCloud(partialSettings) {
   return results.some(Boolean);
 }
 
-const FIREBASE_READ_TELEMETRY_KEY = 'tap_empire_firebase_read_meta';
-function recordFirebaseReadTelemetry(source, startMs) {
-  const now = Date.now();
-  const durationMs = Math.max(1, Math.round(now - (startMs || now)));
-  let meta = { lastReadAt: now, lastSource: source, lastDurationMs: durationMs, sources: {} };
-  try {
-    const prev = JSON.parse(localStorage.getItem(FIREBASE_READ_TELEMETRY_KEY) || '{}');
-    if (prev && typeof prev === 'object') {
-      meta.sources = prev.sources && typeof prev.sources === 'object' ? prev.sources : {};
-    }
-  } catch (e) {}
-  meta.sources[source] = { at: now, durationMs };
-  try { localStorage.setItem(FIREBASE_READ_TELEMETRY_KEY, JSON.stringify(meta)); } catch (e) {}
-  window.FIREBASE_READ_TELEMETRY = meta;
-  try { window.dispatchEvent(new CustomEvent('firebase:read', { detail: meta })); } catch (e) {}
-}
-
 function listenToAppSettings(callback) {
-  const listenStartMs = Date.now();
   let lastSettingsTs = 0;
-  const applySettings = (rawObj, sourceLabel = 'app_settings') => {
+  const applySettings = (rawObj) => {
     if (!rawObj || typeof rawObj !== 'object') return;
-    recordFirebaseReadTelemetry(sourceLabel, listenStartMs);
     let parsedFromJson = {};
     if (typeof rawObj.settingsJson === 'string' && rawObj.settingsJson.trim()) {
       try { parsedFromJson = JSON.parse(rawObj.settingsJson) || {}; } catch (e) {}
     }
-    const structuredKeys = ['categoryLimits', 'shopConfig', 'starUnlock', 'storyVideoSilverRule', 'quizDiamondExchange', 'vipPlan', 'vipPlans', 'proGroup', 'dailyProgression', 'walletOffers', 'walletWithdrawalRules', 'minWithdrawStars', 'dailyWithdrawLimit', 'withdrawProcessingNote', 'withdrawalsEnabled', 'eventLevels', 'seasonPass', 'passMegaEvents', 'passLevels', 'telegramBotLink', 'defaultTaskCode', 'adConfig', 'quizBank', 'quizQuestions', 'quizzes', 'quizConfig', 'quizSettings'];
+    const structuredKeys = ['categoryLimits', 'shopConfig', 'starUnlock', 'storyVideoSilverRule', 'quizDiamondExchange', 'vipPlan', 'vipPlans', 'proGroup', 'dailyProgression', 'walletOffers', 'walletWithdrawalRules', 'minWithdrawStars', 'dailyWithdrawLimit', 'withdrawProcessingNote', 'withdrawalsEnabled', 'eventLevels', 'seasonPass', 'passMegaEvents', 'passLevels', 'telegramBotLink', 'defaultTaskCode', 'adConfig', 'quiz', 'unlimitedQuiz', 'quizBank', 'quizQuestions', 'quizzes', 'quizConfig', 'quizSettings'];
     const structuredOverrides = {};
     structuredKeys.forEach((k) => {
       if (rawObj[k] !== undefined) structuredOverrides[k] = rawObj[k];
@@ -5292,6 +5389,21 @@ function listenToAppSettings(callback) {
     if (!localCur.updatedAt || merged.updatedAt >= localCur.updatedAt) {
       localStorage.setItem(APP_SETTINGS_STORAGE_KEY, JSON.stringify(merged));
       syncSeasonPassTimersToStorage(merged.seasonPass);
+      if (merged.adConfig && typeof merged.adConfig === 'object') {
+        try {
+          const existingAd = JSON.parse(localStorage.getItem('tap_empire_ad_config') || '{}') || {};
+          const mergedAdTs = Number(merged.adConfig.updatedAt || 0);
+          const localAdTs = Number(existingAd.updatedAt || 0);
+          const hasDedicatedLocal = !!(existingAd.zoneId || existingAd.monetagZoneId || existingAd.rewardedUrl || existingAd.adLink);
+          if ((!hasDedicatedLocal && !localAdTs) || (mergedAdTs > 0 && mergedAdTs >= localAdTs)) {
+            const adPayload = { ...existingAd, ...merged.adConfig, updatedAt: mergedAdTs || merged.updatedAt || Date.now() };
+            const adJson = JSON.stringify(adPayload);
+            localStorage.setItem('task_game_ad_config', adJson);
+            localStorage.setItem('tap_empire_ad_config', adJson);
+            window.dispatchEvent(new CustomEvent('adconfig:changed', { detail: adPayload }));
+          }
+        } catch (e) {}
+      }
       window.dispatchEvent(new CustomEvent('settings:changed', { detail: merged }));
       if (typeof callback === 'function') callback(merged);
     }
@@ -5491,7 +5603,7 @@ async function savePassEventToCloud(evt, { isTimerRollover = false } = {}) {
     }
   }
   if (rtdb && !blockedByCloudTimer && !isBrowserOffline()) {
-    if (await withRtdbWriteTimeout(update(ref(rtdb, 'pass_events/current'), clean), 2000)) {
+    if (await withRtdbWriteTimeout(set(ref(rtdb, 'pass_events/current'), clean), 2000)) {
       ok = true;
     }
   }
@@ -5712,14 +5824,12 @@ async function checkAndRolloverPassEventByTimer(rawNow = Date.now()) {
     const playerBeforeSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '1', 10) || 1);
     let resolved = resolveDeterministicPassTimerState(null, rawNow);
     syncPassEventToStorage(resolved);
-    if (resolved.restartedByTimer) {
+    if (resolved.restartedByTimer || resolved.initializedDefault) {
       const cloudRes = await savePassEventToCloud(resolved, { isTimerRollover: true });
       if (cloudRes && cloudRes.blockedByCloudTimer && cloudRes.event) {
         resolved = resolveDeterministicPassTimerState(cloudRes.event, rawNow);
         syncPassEventToStorage(resolved);
       }
-    } else if (resolved.initializedDefault && (db || rtdb)) {
-      await savePassEventToCloud(resolved, { isTimerRollover: false });
     }
 
     const playerCurrentSeason = Math.max(1, parseInt(localStorage.getItem('task_pass_active_season_id') || '1', 10) || 1);
@@ -6064,7 +6174,7 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
             isInternalSync = false;
           }
           updateAllDomBalances(curC, curS, curT, curD, curB, curSv);
-          return { ok: false, duplicate: cloudErr.message === 'DUPLICATE_TX', error: cloudErr.message === 'DUPLICATE_TX' ? 'Duplicate transaction or already claimed' : 'Insufficient balance verified in Firebase' };
+          return { ok: false, duplicate: cloudErr.message === 'DUPLICATE_TX', error: cloudErr.message === 'DUPLICATE_TX' ? 'Duplicate transaction or already claimed' : 'Insufficient balance verified on server' };
         }
         await Promise.race([saveCurrentProfileToFirestore(), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
       }
@@ -6145,6 +6255,7 @@ async function processWithdrawalDecisionInCloud({ wdId, decision, deliveryLink =
   if (!isAuthorizedAdminSession()) {
     return { ok: false, error: 'Unauthorized: Admin session required' };
   }
+  await ensureAdminLockActive(2500);
   if (!wdId || (decision !== 'approved' && decision !== 'rejected')) {
     return { ok: false, error: 'Invalid request decision' };
   }
@@ -6322,10 +6433,10 @@ function normalizeFeedbackPayload(feedbackData = {}) {
 async function saveFeedbackToCloud(feedbackData) {
   if (!feedbackData) return false;
   try {
-    const payload = normalizeFeedbackPayload(feedbackData);
-    if (!payload.message) return false;
     if (isBrowserOffline()) return false;
     await ensureFirebaseAuthReady(2500);
+    const payload = normalizeFeedbackPayload(feedbackData);
+    if (!payload.message) return false;
 
     const jobs = [];
     if (db && !isFirestoreQuotaBlocked()) {
@@ -6378,38 +6489,44 @@ function listenToCloudFeedbacks(callback) {
     }
   };
 
-  if (db && !isFirestoreQuotaBlocked()) {
-    try {
-      const q = query(collection(db, 'feedbacks'), orderBy('createdAt', 'desc'), limit(200));
-      unsubFs = onSnapshot(q, (snapshot) => {
-        fsMap.clear();
-        snapshot.forEach((docSnap) => {
-          fsMap.set(String(docSnap.id), { ...docSnap.data(), id: String(docSnap.id) });
-        });
-        emit();
-      }, (err) => {
-        markFirestoreQuotaBlocked(err);
-      });
-    } catch (e) {}
-  }
+  const bootFeedbackListeners = async () => {
+    await ensureAdminLockActive(2500);
+    if (cancelled) return;
 
-  if (rtdb) {
-    try {
-      const fbRef = rtdbQuery(ref(rtdb, 'feedbacks'), limitToLast(200));
-      unsubRtdb = onValue(fbRef, (snap) => {
-        rtdbMap.clear();
-        if (snap.exists()) {
-          const val = snap.val() || {};
-          Object.keys(val).forEach((k) => {
-            if (val[k] && typeof val[k] === 'object') {
-              rtdbMap.set(String(k), { ...val[k], id: String(k) });
-            }
+    if (db && !isFirestoreQuotaBlocked()) {
+      try {
+        const q = query(collection(db, 'feedbacks'), orderBy('createdAt', 'desc'), limit(200));
+        unsubFs = onSnapshot(q, (snapshot) => {
+          fsMap.clear();
+          snapshot.forEach((docSnap) => {
+            fsMap.set(String(docSnap.id), { ...docSnap.data(), id: String(docSnap.id) });
           });
-        }
-        emit();
-      }, () => {});
-    } catch (e) {}
-  }
+          emit();
+        }, (err) => {
+          markFirestoreQuotaBlocked(err);
+        });
+      } catch (e) {}
+    }
+
+    if (rtdb) {
+      try {
+        const fbRef = rtdbQuery(ref(rtdb, 'feedbacks'), limitToLast(200));
+        unsubRtdb = onValue(fbRef, (snap) => {
+          rtdbMap.clear();
+          if (snap.exists()) {
+            const val = snap.val() || {};
+            Object.keys(val).forEach((k) => {
+              if (val[k] && typeof val[k] === 'object') {
+                rtdbMap.set(String(k), { ...val[k], id: String(k) });
+              }
+            });
+          }
+          emit();
+        }, () => {});
+      } catch (e) {}
+    }
+  };
+  bootFeedbackListeners();
 
   return () => {
     cancelled = true;
@@ -6421,6 +6538,7 @@ function listenToCloudFeedbacks(callback) {
 async function deleteFeedbackFromCloud(fbId) {
   if (!fbId || !isAuthorizedAdminSession()) return false;
   if (isBrowserOffline()) return false;
+  await ensureAdminLockActive(2500);
   const id = String(fbId);
   const jobs = [];
   if (db && !isFirestoreQuotaBlocked()) {

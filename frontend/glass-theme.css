@@ -24,6 +24,11 @@
   --lg-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+body, button, input, select, textarea {
+  font-family: 'Fredoka', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+  font-variant-emoji: emoji;
+}
+
 /* ==========================================================================
    0. PURE-CSS LIQUID-GLASS KEYFRAMES (Single-Color Specular Motion, No Video)
    ========================================================================== */
@@ -100,8 +105,7 @@
   z-index: 99 !important;
 }
 
-.below-menu-bar .lg-ripple-wave,
-.admin-menu-bar .lg-ripple-wave {
+.below-menu-bar .lg-ripple-wave {
   background: rgba(255, 255, 255, 0.24) !important;
   background-image: none !important;
 }
@@ -126,9 +130,8 @@
    ========================================================================== */
 
 .mobile-container .below-menu-bar,
-.below-menu-bar,
-.admin-menu-bar {
-  height: 74px !important;
+.below-menu-bar {
+  height: 62px !important;
   background: rgba(18, 24, 36, 0.76) !important;
   background-image: none !important;
   backdrop-filter: blur(10px) saturate(108%) !important;
@@ -136,9 +139,9 @@
   border-top: 1px solid rgba(255, 255, 255, 0.24) !important;
   border-left: 1px solid rgba(255, 255, 255, 0.12) !important;
   border-right: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-radius: 22px 22px 0 0 !important;
-  padding: 6px 10px !important;
-  gap: 6px !important;
+  border-radius: 18px 18px 0 0 !important;
+  padding: 4px 8px !important;
+  gap: 4px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
@@ -150,8 +153,7 @@
 
 /* Subtle single-color glass rim breath across top edge (zero gradients) */
 .mobile-container .below-menu-bar::before,
-.below-menu-bar::before,
-.admin-menu-bar::before {
+.below-menu-bar::before {
   content: '';
   position: absolute;
   top: 0;
@@ -167,24 +169,26 @@
 }
 
 .below-menu-bar .below-menu-item,
-.below-menu-bar .center-home-btn,
-.admin-menu-bar .admin-menu-item {
+.below-menu-bar .center-home-btn {
   position: relative !important;
   top: 0 !important;
   flex: 1 1 0% !important;
-  height: 58px !important;
+  min-width: 0 !important;
+  height: 50px !important;
   margin: 0 !important;
-  padding: 4px 4px !important;
-  gap: 3px !important;
+  padding: 3px 2px !important;
+  gap: 2px !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
-  border-radius: 18px !important;
+  border-radius: 14px !important;
   background: transparent !important;
   background-image: none !important;
   border: 1px solid transparent !important;
   box-shadow: none !important;
+  user-select: none !important;
+  -webkit-tap-highlight-color: transparent !important;
   transition:
     transform 0.26s var(--lg-ease-spring),
     background 0.24s ease,
@@ -192,8 +196,7 @@
     box-shadow 0.24s ease !important;
 }
 
-.below-menu-bar .below-menu-item:hover:not(.active),
-.admin-menu-bar .admin-menu-item:hover:not(.active) {
+.below-menu-bar .below-menu-item:hover:not(.active) {
   background: rgba(255, 255, 255, 0.08) !important;
   background-image: none !important;
   border-color: rgba(255, 255, 255, 0.18) !important;
@@ -202,28 +205,25 @@
 /* Active Menu Item = Single Clean Frosted White/Slate Capsule (No Double Inner Box) */
 .below-menu-bar .below-menu-item.active,
 .below-menu-bar .below-menu-item.active:not(.center-home-btn),
-.below-menu-bar .center-home-btn.active,
-.admin-menu-bar .admin-menu-item.active {
+.below-menu-bar .center-home-btn.active {
   background: rgba(255, 255, 255, 0.16) !important;
   background-image: none !important;
   border: 1px solid rgba(255, 255, 255, 0.42) !important;
-  border-radius: 18px !important;
+  border-radius: 14px !important;
   box-shadow:
     0 4px 14px rgba(0, 0, 0, 0.20),
     inset 0 1px 0 rgba(255, 255, 255, 0.46) !important;
 }
 
-/* Clean Borderless Icon Slots Aligned on One Baseline (Uniform 34x34 Box & 30px Sticker) */
+/* Clean Borderless Icon Slots Aligned on One Baseline (Uniform 28x28 Box & 24px Sticker) */
 .below-menu-bar .menu-icon-wrap,
-.below-menu-bar .menu-icon-wrap.menu-icon-admin,
-.below-menu-bar .center-home-icon-wrap,
-.admin-menu-bar .menu-icon-wrap {
+.below-menu-bar .center-home-icon-wrap {
   position: relative !important;
-  width: 34px !important;
-  height: 34px !important;
+  width: 28px !important;
+  height: 28px !important;
   margin: 0 !important;
   padding: 0 !important;
-  border-radius: 12px !important;
+  border-radius: 10px !important;
   background: transparent !important;
   background-image: none !important;
   backdrop-filter: none !important;
@@ -240,19 +240,17 @@
 }
 
 .below-menu-bar .menu-icon-wrap::before,
-.below-menu-bar .center-home-icon-wrap::before,
-.admin-menu-bar .menu-icon-wrap::before {
+.below-menu-bar .center-home-icon-wrap::before {
   display: none !important;
   content: none !important;
 }
 
 .below-menu-bar .menu-3d-sticker,
-.below-menu-bar .center-home-3d-sticker,
-.admin-menu-bar .menu-3d-sticker {
+.below-menu-bar .center-home-3d-sticker {
   position: relative !important;
   z-index: 2;
-  width: 30px !important;
-  height: 30px !important;
+  width: 24px !important;
+  height: 24px !important;
   opacity: 0.84 !important;
   animation: none !important;
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.30)) !important;
@@ -270,9 +268,7 @@
 }
 
 .below-menu-bar .below-menu-item:hover .menu-icon-wrap,
-.below-menu-bar .below-menu-item:hover .menu-icon-admin,
-.below-menu-bar .center-home-btn:hover .center-home-icon-wrap,
-.admin-menu-bar .admin-menu-item:hover .menu-icon-wrap {
+.below-menu-bar .center-home-btn:hover .center-home-icon-wrap {
   transform: translateY(-1.5px) scale(1.05) !important;
   background: transparent !important;
   background-image: none !important;
@@ -281,9 +277,7 @@
 }
 
 .below-menu-bar .below-menu-item.active .menu-icon-wrap,
-.below-menu-bar .below-menu-item.active .menu-icon-admin,
-.below-menu-bar .center-home-btn.active .center-home-icon-wrap,
-.admin-menu-bar .admin-menu-item.active .menu-icon-wrap {
+.below-menu-bar .center-home-btn.active .center-home-icon-wrap {
   background: transparent !important;
   background-image: none !important;
   border: none !important;
@@ -294,49 +288,36 @@
 .below-menu-bar .below-menu-item.active .menu-3d-sticker,
 .below-menu-bar .center-home-btn.active .center-home-3d-sticker,
 .below-menu-bar .below-menu-item.active .menu-icon-wrap svg,
-.below-menu-bar .center-home-btn.active .center-home-icon-wrap svg,
-.admin-menu-bar .admin-menu-item.active .menu-3d-sticker {
+.below-menu-bar .center-home-btn.active .center-home-icon-wrap svg {
   opacity: 1 !important;
   animation: none !important;
   filter: drop-shadow(0 3px 8px rgba(255, 255, 255, 0.24)) !important;
   transform: scale(1.06) !important;
 }
 
-.below-menu-bar .menu-label,
-.admin-menu-bar .menu-label {
+.below-menu-bar .menu-label {
   color: rgba(226, 232, 240, 0.72) !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.30) !important;
-  font-size: 0.64rem !important;
+  font-family: 'Fredoka', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif !important;
+  font-size: 0.6rem !important;
   font-weight: 600 !important;
   line-height: 1.05 !important;
-  letter-spacing: 0.02em !important;
+  letter-spacing: 0.01em !important;
+  white-space: nowrap !important;
   animation: none !important;
 }
 
 .below-menu-bar .below-menu-item:hover .menu-label,
-.below-menu-bar .below-menu-item.active .menu-label,
-.admin-menu-bar .admin-menu-item:hover .menu-label,
-.admin-menu-bar .admin-menu-item.active .menu-label {
+.below-menu-bar .below-menu-item.active .menu-label {
   color: #ffffff !important;
   font-weight: 700 !important;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
   animation: none !important;
 }
 
-.below-menu-bar .below-menu-item.active::after,
-.admin-menu-bar .admin-menu-item.active::after {
+.below-menu-bar .below-menu-item.active::after {
   display: none !important;
   content: none !important;
-}
-
-.admin-menu-bar .admin-nav-counter {
-  top: 2px !important;
-  right: 8px !important;
-  background: rgba(248, 250, 252, 0.94) !important;
-  background-image: none !important;
-  color: #0f172a !important;
-  border: 1px solid rgba(15, 23, 42, 0.75) !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22) !important;
 }
 
 /* ==========================================================================
@@ -349,11 +330,8 @@
 .ticket-pill,
 .diamond-pill,
 .shop-balance-pill,
-.shop-balance-pill.star-box,
-.shop-balance-pill.ticket-box,
 .cat-balance-pill,
 .cat-banner-stat-pill,
-.admin-header-pill,
 .vip-balance-pill,
 .invite-menu-pill,
 .profile-link-item .invite-menu-pill,
@@ -361,30 +339,18 @@
 .best-pill,
 .shop-free-pill,
 .shop-free-pill.ticket,
-.tg-username-pill,
 .tg-code-type-pill,
-.admin-top-pill-btn,
-.admin-root-pill,
-.season-modal-timer-pill,
 #verifyModalBountyPill,
 #walletUltraCreditsStrip,
-#tabTimeOfferBadge,
-.user-rank-you-pill,
-.row-you-pill,
-.pro-event-live-pill,
-.pass-live-pill,
 .pass-cycle-pill-inline,
 .pass-jump-current-btn,
-.admin-event-status-pill,
 .ad-badge,
 .shop-ad-badge,
 .sq-badge,
 .sq-badge.sq-badge-hot,
 .sq-badge.sq-badge-best,
 .plan-discount-badge.popular-badge,
-.plan-discount-badge.best-badge,
-.help-step-badge,
-.ultra-calc-pill {
+.plan-discount-badge.best-badge {
   background: rgba(255, 255, 255, 0.11) !important;
   background-image: none !important;
   backdrop-filter: none !important;
@@ -402,7 +368,6 @@
 .streak-pill:hover,
 .ticket-pill:hover,
 .diamond-pill:hover,
-.admin-header-pill:hover,
 .invite-menu-pill:hover,
 .pass-jump-current-btn:hover {
   border-color: rgba(255, 255, 255, 0.46) !important;
@@ -416,23 +381,14 @@
 .streak-pill *,
 .ticket-pill *,
 .diamond-pill *,
-.shop-balance-pill .pill-val,
-.shop-balance-pill.star-box .pill-val,
-.shop-balance-pill.ticket-box .pill-val,
-.admin-header-pill *,
 .popular-pill,
 .best-pill,
 .shop-free-pill,
-.tg-username-pill,
 .profile-link-item .invite-menu-pill,
 .invite-menu-pill,
 .pass-cycle-pill-inline,
 .pass-jump-current-btn {
   color: #f8fafc !important;
-}
-
-.shop-balance-pill .pill-label {
-  color: var(--lg-text-muted) !important;
 }
 
 /* Preserve fixed positioning on toasts with flat single-color frosted glass */
@@ -449,37 +405,6 @@
 }
 
 /* Top Pass Event Credit Orbs (Snow, Balloon, Kite -> Single-Color Crystal Frosted Orbs) */
-#btnHeaderEvtSnow,
-#btnHeaderEvtBalloon,
-#btnHeaderEvtKite {
-  position: relative !important;
-  border-radius: 50% !important;
-  background: rgba(255, 255, 255, 0.13) !important;
-  background-image: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.34) !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.42) !important;
-  overflow: visible !important;
-}
-
-#btnHeaderEvtSnow:hover,
-#btnHeaderEvtBalloon:hover,
-#btnHeaderEvtKite:hover {
-  transform: translateY(-1.5px) scale(1.06) !important;
-  background: rgba(255, 255, 255, 0.22) !important;
-  border-color: rgba(255, 255, 255, 0.56) !important;
-}
-
-#hdrEvtCredit_snow,
-#hdrEvtCredit_balloon,
-#hdrEvtCredit_kite {
-  background: rgba(248, 250, 252, 0.94) !important;
-  background-image: none !important;
-  color: #0f172a !important;
-  border: 1.5px solid rgba(15, 23, 42, 0.85) !important;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
-}
 
 /* Pass Top Bar Level Badge & Progress Bar (Flat Single-Color Crystal Glass) */
 #arcadePassHud {
@@ -513,16 +438,8 @@
    ========================================================================== */
 
 .tg-switcher-tabs,
-.admin-event-tabs,
-.shop-category-tabs,
-.task-category-tabs,
 .tg-auth-tabs,
-.tg-profile-tabs-header,
-.top-nav-tabs,
-.event-page-tabs,
-.admin-mode-tabs,
-.admin-editor-cat-tabs,
-.wallet-nav-switcher {
+.tg-profile-tabs-header {
   background: rgba(255, 255, 255, 0.06) !important;
   background-image: none !important;
   backdrop-filter: none !important;
@@ -533,38 +450,14 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
 }
 
-.admin-event-tabs,
-.admin-editor-cat-tabs {
-  border-radius: 20px !important;
-}
-
-.wallet-switcher-tab,
 .switcher-tab,
-.admin-event-tab-btn,
 .task-category-tab,
-#tabCommonTasks,
-.task-category-tab.tab-cat-common,
-#tabSimpleTasks,
-.task-category-tab.tab-cat-simple,
-#tabPremiumTasks,
-.task-category-tab.tab-cat-premium,
-#tabProTasks,
-.task-category-tab.tab-cat-pro,
 .shop-cat-tab,
-.tg-ptab-btn,
 .tg-tab-btn,
 .tg-auth-tab-btn,
 .fb-mode-btn,
-.top-tab-btn,
-.event-page-tab,
-.admin-mode-tab-btn,
-.admin-cat-tab-btn,
-.admin-editor-cat-pill,
-.games-feature-tab,
 .filter-pill,
-.cooldown-timer-tab,
-.timer-tab-black,
-.timer-tab-orange {
+.cooldown-timer-tab {
   position: relative !important;
   border-radius: 9999px !important;
   background: rgba(255, 255, 255, 0.08) !important;
@@ -583,28 +476,12 @@
     color 0.2s ease !important;
 }
 
-.wallet-switcher-tab:hover,
 .switcher-tab:hover,
-.admin-event-tab-btn:hover,
 .task-category-tab:hover,
-#tabCommonTasks:hover,
-.task-category-tab.tab-cat-common:hover,
-#tabSimpleTasks:hover,
-.task-category-tab.tab-cat-simple:hover,
-#tabPremiumTasks:hover,
-.task-category-tab.tab-cat-premium:hover,
-#tabProTasks:hover,
-.task-category-tab.tab-cat-pro:hover,
 .shop-cat-tab:hover,
-.tg-ptab-btn:hover,
 .tg-tab-btn:hover,
 .tg-auth-tab-btn:hover,
 .fb-mode-btn:hover,
-.top-tab-btn:hover,
-.event-page-tab:hover,
-.admin-mode-tab-btn:hover,
-.admin-cat-tab-btn:hover,
-.admin-editor-cat-pill:hover,
 .filter-pill:hover {
   background: rgba(255, 255, 255, 0.15) !important;
   background-image: none !important;
@@ -613,51 +490,12 @@
   transform: translateY(-1px);
 }
 
-.wallet-switcher-tab.active,
 .switcher-tab.active,
-.admin-event-tab-btn.active,
-#adminEventTopTabs .admin-event-tab-btn.active,
-#adminEventTopTabs .admin-event-tab-btn.tab-pass.active,
-#adminEventTopTabs .admin-event-tab-btn.tab-settings.active,
-#adminEventTopTabs .admin-event-tab-btn.tab-season.active,
-#adminEventTopTabs .admin-event-tab-btn.tab-support.active,
-.admin-event-tab-btn.tab-pro.active,
-.admin-event-tab-btn.tab-pass.active,
 .task-category-tab.active,
-#tabCommonTasks.active,
-.task-category-tab.tab-cat-common.active,
-#tabSimpleTasks.active,
-.task-category-tab.tab-cat-simple.active,
-#tabPremiumTasks.active,
-.task-category-tab.tab-cat-premium.active,
-#tabProTasks.active,
-.task-category-tab.tab-cat-pro.active,
 .shop-cat-tab.active,
-.tg-ptab-btn.active,
 .tg-tab-btn.active,
-.tg-tab-btn.active-coin,
-.tg-tab-btn.active-common,
-.tg-tab-btn.active-task,
-.tg-tab-btn.active-star,
-.tg-tab-btn.active-pro,
-.tg-tab-btn.active-ultra,
 .tg-auth-tab-btn.active,
 .fb-mode-btn.active,
-.top-tab-btn.active,
-.event-page-tab.active,
-.admin-mode-tab-btn.active,
-.admin-cat-tab-btn.active,
-.admin-editor-cat-pill.active,
-.admin-editor-cat-pill.active[data-tab-cat="common"],
-.admin-editor-cat-pill.active[data-tab-cat="simple"],
-.admin-editor-cat-pill.active[data-tab-cat="premium"],
-.admin-editor-cat-pill.active[data-tab-cat="pro"],
-.admin-editor-cat-pill.active[data-tab-cat="ultra"],
-.admin-editor-cat-pill.active[data-tab-cat="quiz"],
-.admin-editor-cat-pill.active[data-tab-cat="diamond"],
-.admin-editor-cat-pill.active[data-tab-cat="story"],
-.admin-editor-cat-pill.active[data-tab-cat="video"],
-.admin-editor-cat-pill.active[data-tab-cat="ultra_pro"],
 .filter-pill.active,
 [role="tab"][aria-selected="true"] {
   background: rgba(255, 255, 255, 0.22) !important;
@@ -716,7 +554,6 @@
 }
 
 .tap-task-card,
-.admin-task-card,
 .giftcard-card,
 .roadmap-level-row {
   content-visibility: auto;
@@ -793,26 +630,6 @@
   color: #ffffff !important;
 }
 
-#evt3dTab_snow,
-#evt3dTab_balloon,
-#evt3dTab_kite {
-  position: relative !important;
-  border-radius: 18px !important;
-  background: rgba(255, 255, 255, 0.10) !important;
-  background-image: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.24) !important;
-  overflow: hidden !important;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.26) !important;
-}
-
-#evt3dTab_snow > div,
-#evt3dTab_balloon > div,
-#evt3dTab_kite > div {
-  background: rgba(255, 255, 255, 0.12) !important;
-  background-image: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.28) !important;
-}
-
 /* ==========================================================================
    4. ALL ROUNDED BUTTONS — SINGLE-COLOR SOFT FROSTED CRYSTAL WHITE/SLATE GLASS
       Zero pink-to-blue or multi-stop gradients, pure uniform translucent glass
@@ -831,109 +648,39 @@
 .btn-tg-verify,
 .btn-tg-collect-prize,
 .btn-claim-coins,
-.btn-claim-ad,
-.btn-claim,
-.btn-claim.btn-task-open,
-.btn-claim.btn-task-verify,
-.btn-task-open,
-.btn-task-unlock,
-.btn-task-verify,
 .sq-price-btn,
 .shop-square-card .sq-price-btn,
 .shop-ad-card .btn-buy,
-.btn-ticket-2,
-.btn-ticket-3,
 .btn-buy,
-.btn-buy-gift,
 .btn-buy-giftcard,
 .btn-buy-vip-plan,
 .btn-buy-vip-plan.popular-btn,
 .btn-buy-vip-plan.best-btn,
-.vip-pass-promo-card .vip-promo-btn,
 .btn-wallet-submit,
 .btn-wallet-cancel,
-.btn-wallet-watch-ad,
-.btn-watch-ad-unlock,
 .btn-verify-confirm,
 .btn-verify-cancel,
 .btn-verify-reopen-link,
 .btn-verify-code,
 .btn-save-custom-code,
-.btn-simulate-invite,
-.btn-farm-tool,
-.btn-card-action,
 .btn-tg-primary,
-.btn-tg-play,
-.btn-tg-buy-mini,
 .btn-tg-token-login,
-.btn-edit-tg-profile,
-.btn-edit-profile-icon,
 .btn-copy-code,
-.btn-copy-link,
-.btn-close-invite-modal,
-.btn-close-modal,
 .btn-modal-done,
 .modal-btn-claim,
 .modal-btn-close,
 .btn-admin-action-primary,
-.btn-admin-action-secondary,
-.btn-admin-action-restore,
-.btn-admin-action-danger,
-.btn-admin-add-user,
-.btn-admin-delete,
-.btn-admin-reset,
-.btn-admin-pro-edit,
-.btn-admin-pass-edit,
-.btn-task-edit-action,
-.btn-admin-submit,
 .btn-admin-modal-submit,
 .btn-admin-modal-cancel,
-.btn-admin-logout,
-.btn-cat-menu,
-.btn-cat-add,
-.btn-cat-edit,
-.btn-cat-edit-all,
-.btn-cat-delete,
-.btn-cat-restart,
-.btn-ctrl-code,
-.btn-preset,
-.btn-preset-danger,
-.btn-primary,
-.btn-secondary,
-.btn-secondary-gray,
 .btn-dark,
 .btn-blue,
 .btn-yellow,
 .btn-green,
-.btn-gold,
 .btn-3d-gray,
-.btn-push-action,
-.btn-player-login-submit,
-.btn-season-action,
-.btn-season-modal-close,
-.btn-season-watch-ad,
-.btn-qualify-now,
-.btn-go-tasks,
-.btn-go-tasks-modal,
-.btn-quick-pill,
-.btn-social-share,
-.btn-telegram,
-.btn-whatsapp,
-.btn-native,
 .btn-share-ms-invite,
-.btn-claim-season-reward,
 .btn-claim-ms-star,
 .btn-check-login-action,
 .btn-fb-signout,
-.btn-devices-switch,
-.btn-session-switch,
-.btn-terminate-all-sessions,
-.btn-terminate-single,
-.event-join-btn,
-.games-feature-tab .games-cta-btn,
-.admin-event-btn-secondary,
-.admin-event-btn-warn,
-.admin-event-btn-danger-sm,
 .hub-open-pill,
 .task-category-hub .task-hub-card[class*="hub-card-"] .hub-card-arrow[class*="-arrow"],
 button[onclick*="navigateBack"] {
@@ -954,31 +701,23 @@ button[onclick*="navigateBack"] {
 
 .btn-game,
 .btn-hero-action,
-.btn-task-open,
-.btn-task-verify,
 .sq-price-btn,
 .btn-buy-giftcard,
 .btn-claim-coins,
 .btn-wallet-submit,
 .btn-verify-confirm,
 .modal-btn-claim,
-.btn-admin-submit,
 .btn-admin-modal-submit,
-.btn-card-action,
 .btn-tg-primary,
 .hub-open-pill,
 .task-category-hub .task-hub-card[class*="hub-card-"] .hub-card-arrow[class*="-arrow"],
-.wallet-switcher-tab,
 .switcher-tab,
-.admin-event-tab-btn,
 .coin-pill,
 .star-pill,
 .streak-pill {
   position: relative !important;
 }
 
-.btn-close-invite-modal,
-.btn-edit-tg-profile,
 .verify-modal-close-btn,
 .vip-modal-close-btn,
 .modal-close-btn {
@@ -986,10 +725,7 @@ button[onclick*="navigateBack"] {
 }
 
 .btn-back-header,
-.btn-triangle-down,
 .btn-invite-exit-circle,
-.btn-close-modal,
-#btnAdminOpenSettings,
 button[onclick*="navigateBack"],
 button.w-8.h-8,
 a.w-8.h-8 {
@@ -1005,10 +741,6 @@ a.w-8.h-8 {
 .btn-toggle-pass-amber::after,
 .btn-toggle-pass-green::before,
 .btn-toggle-pass-green::after,
-.btn-task-open::before,
-.btn-task-open::after,
-.btn-task-verify::before,
-.btn-task-verify::after,
 .sq-price-btn::before,
 .sq-price-btn::after,
 .btn-buy-giftcard::before,
@@ -1021,18 +753,12 @@ a.w-8.h-8 {
 .btn-verify-confirm::after,
 .modal-btn-claim::before,
 .modal-btn-claim::after,
-.btn-admin-submit::before,
-.btn-admin-submit::after,
 .btn-admin-modal-submit::before,
 .btn-admin-modal-submit::after,
-.btn-card-action::before,
-.btn-card-action::after,
 .btn-tg-primary::before,
 .btn-tg-primary::after,
 .btn-buy-vip-plan::before,
 .btn-buy-vip-plan::after,
-#btnWatchAd::before,
-#btnWatchAd::after,
 #btnWatchAdCoins::before,
 #btnWatchAdCoins::after,
 #btnWatchAdTickets::before,
@@ -1045,8 +771,6 @@ a.w-8.h-8 {
 
 .btn-game > :not(.absolute),
 .btn-hero-action > :not(.absolute),
-.btn-task-open > :not(.absolute),
-.btn-task-verify > :not(.absolute),
 .sq-price-btn > :not(.absolute),
 .btn-buy-giftcard > :not(.absolute),
 .btn-claim-coins > :not(.absolute),
@@ -1059,8 +783,6 @@ a.w-8.h-8 {
 .btn-yellow,
 .btn-action-gold,
 .btn-toggle-pass-amber,
-.btn-task-verify,
-.btn-claim.btn-task-verify,
 .btn-tg-verify,
 .btn-tg-collect-prize,
 .btn-verify-confirm,
@@ -1072,21 +794,12 @@ a.w-8.h-8 {
 .btn-buy.btn-affordable,
 .shop-ad-card .btn-buy.btn-affordable,
 .btn-buy-vip-plan.best-btn,
-.vip-pass-promo-card .vip-promo-btn,
 .btn-admin-action-primary,
-.btn-admin-submit,
 .btn-admin-modal-submit,
-.btn-admin-pass-edit,
-.btn-primary,
-.btn-season-action,
-.btn-claim-season-reward.active,
-#btnWatchAd,
 #btnWatchAdCoins,
 #btnWatchAdTickets,
-#btnWatchAd.btn-affordable,
 #btnWatchAdCoins.btn-affordable,
-#btnWatchAdTickets.btn-affordable,
-#btnSaveAllTasksTop {
+#btnWatchAdTickets.btn-affordable {
   background: rgba(255, 255, 255, 0.22) !important;
   background-image: none !important;
   border: 1px solid rgba(255, 255, 255, 0.50) !important;
@@ -1104,54 +817,21 @@ a.w-8.h-8 {
 .btn-action-emerald,
 .btn-action-purple,
 .btn-green,
-.btn-gold,
 .btn-toggle-pass-green,
-.btn-task-open,
-.btn-claim.btn-task-open,
-.btn-task-unlock,
 .btn-tg-open,
 .mobile-container.theme-common .btn-tg-open,
 .btn-tg-primary,
-.btn-tg-play,
-.btn-tg-buy-mini,
 .btn-tg-token-login,
 .btn-hero-action,
-.btn-claim,
-.btn-claim-ad,
 .btn-claim-coins,
-.btn-wallet-watch-ad,
-.btn-watch-ad-unlock,
 .btn-verify-code,
 .btn-save-custom-code,
-.btn-simulate-invite,
-.btn-card-action,
-.btn-card-action.success,
-.btn-task-edit-action,
-.btn-cat-add,
-.btn-cat-restart,
-.btn-cat-edit,
-.btn-cat-edit-all,
-.btn-ctrl-code,
-.btn-preset,
-.btn-admin-add-user,
-.btn-admin-pro-edit,
 .btn-copy-code,
-.btn-copy-link,
-.btn-go-tasks,
-.btn-go-tasks-modal,
 .btn-buy-vip-plan,
 .btn-buy-vip-plan.popular-btn,
-.btn-social-share,
-.btn-telegram,
-.btn-whatsapp,
-.btn-native,
 .btn-share-ms-invite,
 .btn-claim-ms-star,
 .btn-check-login-action,
-.btn-qualify-now,
-.btn-player-login-submit,
-.event-join-btn,
-.games-feature-tab .games-cta-btn,
 .hub-open-pill,
 .task-category-hub .task-hub-card[class*="hub-card-"] .hub-card-arrow[class*="-arrow"] {
   background: rgba(255, 255, 255, 0.14) !important;
@@ -1165,56 +845,21 @@ a.w-8.h-8 {
 
 /* TIER 3: Muted / Cancel / Locked / Subtle Buttons — Soft Frosted Crystal Glass */
 .btn-dark,
-.btn-secondary,
-.btn-secondary-gray,
 .btn-3d-gray,
-.btn-timer-cooling,
 .sq-price-btn,
 .shop-square-card .sq-price-btn,
 .shop-ad-card .btn-buy,
-.btn-ticket-2,
-.btn-ticket-3,
 .btn-buy,
-.btn-buy-gift,
 .btn-buy-giftcard,
-.btn-buy-giftcard.locked-req,
-.btn-farm-tool,
 .btn-verify-cancel,
 .btn-verify-reopen-link,
 .btn-wallet-cancel,
 .btn-admin-modal-cancel,
-.btn-admin-action-secondary,
-.btn-admin-action-restore,
-.btn-admin-action-danger,
-.btn-admin-delete,
-.btn-admin-reset,
-.btn-admin-logout,
-.btn-cat-menu,
-.btn-cat-delete,
-.btn-preset-danger,
-.btn-card-action.danger,
-.btn-close-modal,
-.btn-close-invite-modal,
 .btn-modal-done,
 .modal-btn-close,
-.btn-edit-tg-profile,
-.btn-edit-profile-icon,
 .btn-back-header,
 button[onclick*="navigateBack"],
-.btn-triangle-down,
-.btn-push-action,
-.btn-quick-pill,
-.btn-claim-season-reward.locked,
-.btn-season-modal-close,
-.btn-season-watch-ad,
-.btn-fb-signout,
-.btn-devices-switch,
-.btn-session-switch,
-.btn-terminate-all-sessions,
-.btn-terminate-single,
-.admin-event-btn-secondary,
-.admin-event-btn-warn,
-.admin-event-btn-danger-sm {
+.btn-fb-signout {
   background: rgba(255, 255, 255, 0.08) !important;
   background-image: none !important;
   border: 1px solid rgba(255, 255, 255, 0.24) !important;
@@ -1229,9 +874,7 @@ button[onclick*="navigateBack"],
 .shop-square-card .sq-price-btn.btn-affordable,
 .shop-ad-card .btn-buy.btn-affordable,
 .btn-buy.btn-affordable,
-.btn-buy-gift.btn-affordable,
 .btn-buy-giftcard.btn-affordable,
-#btnWatchAd.btn-affordable,
 #btnWatchAdCoins.btn-affordable,
 #btnWatchAdTickets.btn-affordable {
   background: rgba(255, 255, 255, 0.22) !important;
@@ -1244,7 +887,6 @@ button[onclick*="navigateBack"],
     inset 0 1px 0 rgba(255, 255, 255, 0.52) !important;
 }
 
-#btnWatchAd:disabled,
 #btnWatchAdCoins:disabled,
 #btnWatchAdTickets:disabled {
   background: rgba(15, 23, 42, 0.48) !important;
@@ -1264,10 +906,6 @@ button[onclick*="navigateBack"],
 .btn-tg-verify:hover,
 .btn-tg-collect-prize:hover,
 .btn-claim-coins:hover,
-.btn-task-open:hover,
-.btn-claim.btn-task-open:hover,
-.btn-task-verify:hover,
-.btn-claim.btn-task-verify:hover,
 .sq-price-btn:hover,
 .shop-ad-card .btn-buy:hover,
 .btn-buy:hover,
@@ -1275,20 +913,15 @@ button[onclick*="navigateBack"],
 .btn-buy-vip-plan:hover,
 .btn-buy-vip-plan.popular-btn:hover,
 .btn-buy-vip-plan.best-btn:hover,
-.btn-card-action:hover,
 .btn-tg-primary:hover,
-.btn-admin-submit:hover,
 .btn-admin-modal-submit:hover,
 .btn-wallet-submit:hover,
 .btn-verify-confirm:hover,
 .modal-btn-claim:hover,
 .hub-open-pill:hover,
 .task-category-hub .task-hub-card[class*="hub-card-"] .hub-card-arrow[class*="-arrow"]:hover,
-.games-feature-tab:hover .games-cta-btn,
-#btnWatchAd:hover,
 #btnWatchAdCoins:hover,
 #btnWatchAdTickets:hover,
-#btnWatchAd.btn-affordable:hover,
 #btnWatchAdCoins.btn-affordable:hover,
 #btnWatchAdTickets.btn-affordable:hover,
 button[onclick*="navigateBack"]:hover,
@@ -1309,21 +942,14 @@ button[onclick*="navigateBack"]:hover,
 .btn-tg-verify:active,
 .btn-tg-collect-prize:active,
 .btn-claim-coins:active,
-.btn-task-open:active,
-.btn-task-verify:active,
 .sq-price-btn:active,
 .btn-buy:active,
-#btnWatchAd:active,
 #btnWatchAdCoins:active,
 #btnWatchAdTickets:active,
 .btn-buy-giftcard:active,
-.btn-card-action:active,
 .btn-tg-primary:active,
-.btn-admin-submit:active,
 .btn-admin-modal-submit:active,
-.wallet-switcher-tab:active,
 .switcher-tab:active,
-.admin-event-tab-btn:active,
 .hub-open-pill:active {
   transform: translateY(1px) scale(0.965) !important;
 }
@@ -1332,13 +958,8 @@ button[onclick*="navigateBack"]:hover,
    5. MONOCHROME SINGLE-COLOR FROSTED GLASS MODALS & CARDS (Zero Gradients)
    ========================================================================== */
 
-.tg-modal-card,
 .streak-modal-card,
 .invite-friends-card,
-.admin-modal-card,
-.wallet-modal-card,
-.verify-modal-card,
-.modal-card,
 .reward-modal-card,
 .vip-modal-box,
 .task-verify-modal-box,
@@ -1362,11 +983,6 @@ button[onclick*="navigateBack"]:hover,
   border-bottom: 1px solid rgba(255, 255, 255, 0.20) !important;
 }
 
-#evt3dFreeGiftSection,
-#evt3dGiftClaimBox,
-#evt3dWonBanner,
-#evt3dHatchPrizeBox,
-#eventCreditsConverterCard,
 #megaPrizeSectionCard,
 #passClaimAllBanner,
 .mobile-container.theme-common .tap-progress-card,
@@ -1374,7 +990,6 @@ button[onclick*="navigateBack"]:hover,
 .tap-progress-card,
 .tap-task-card,
 .cat-status-banner,
-.ticket-shop-card,
 .hero-volcanic-bg,
 .pass-hero-card {
   background: rgba(255, 255, 255, 0.08) !important;
@@ -1385,9 +1000,4 @@ button[onclick*="navigateBack"]:hover,
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
 }
 
-#evt3dMinigameProgressBar,
-.pass-evt-progress-fill {
-  background: rgba(248, 250, 252, 0.88) !important;
-  background-image: none !important;
-  box-shadow: 0 0 10px rgba(255, 255, 255, 0.22) !important;
-}
+

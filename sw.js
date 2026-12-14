@@ -1,7 +1,7 @@
-/* Tap Empire Service Worker — Instant Cache & Fast Cross-Page App Shell */
-const CACHE_NAME = 'tap-empire-v4';
+/* Tap Empire Service Worker — Instant Media Cache & Network-First App Shell */
+const CACHE_NAME = 'tap-empire-v5';
 const MEDIA_EXT_RE = /\.(?:png|jpe?g|webp|webm|gif|ico|svg)$/i;
-const SHELL_EXT_RE = /\.(?:html|css|js)$/i;
+const SHELL_ASSET_RE = /\.(?:css|js)$/i;
 
 const CORE_PRECACHE_URLS = [
   './frontend/firebase-config.js',
@@ -26,7 +26,6 @@ const CORE_PRECACHE_URLS = [
   './frontend/page/help/style.css',
   './frontend/page/help/script.js',
   './frontend/page/leaderboard/index.html',
-  './frontend/page/leaderboard/script.js',
   './frontend/page/leaderboard/assets/hero-berserker-sticker.png',
   './frontend/page/leaderboard/assets/gift-coin-closed.png',
   './frontend/page/leaderboard/assets/gift-coin-open.png',
@@ -93,8 +92,25 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Local HTML/CSS/JS shell: Stale-While-Revalidate for instantaneous reloads & tab switches
-  if (SHELL_EXT_RE.test(path) || req.mode === 'navigate') {
+  // 2. HTML navigation: Network-First (with cache fallback offline) so latest updates show immediately
+  if (req.mode === 'navigate' || /\.html$/i.test(path)) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        fetch(req)
+          .then((resp) => {
+            if (resp && resp.ok && resp.type === 'basic') {
+              try { cache.put(req, resp.clone()); } catch (e) {}
+            }
+            return resp;
+          })
+          .catch(() => cache.match(req, { ignoreSearch: true }).then((c) => c || Response.error()))
+      )
+    );
+    return;
+  }
+
+  // 3. Local CSS/JS bundles: Stale-While-Revalidate for fast reloads & tab switches
+  if (SHELL_ASSET_RE.test(path)) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
         cache.match(req, { ignoreSearch: true }).then((cached) => {

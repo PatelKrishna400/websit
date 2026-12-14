@@ -71,10 +71,7 @@
     const info = CATEGORY_HEADER_MAP[activeCategory] || CATEGORY_HEADER_MAP.common;
     const passLvl = Math.max(0, parseInt(localStorage.getItem('task_pass_level') || '0', 10) || 0);
     if (titleEl) titleEl.textContent = `${info.icon} ${info.title}`;
-    if (rankEl && window.TapEngine) {
-      const lim = window.TapEngine.getCategoryLimitInfo(activeCategory);
-      rankEl.textContent = `LVL ${passLvl} (${lim.completedToday}/${lim.limit})`;
-    } else if (rankEl) {
+    if (rankEl) {
       rankEl.textContent = `LVL ${passLvl}`;
     }
     if (typeof window.updateDailyStreakHeaderDisplays === 'function') {
@@ -127,10 +124,6 @@
         rightPillHtml = `<span class="cat-banner-stat-pill" id="silverPill" title="Silver Coins (Story & Video)"><img src="../../assets/stickers/sticker-silver-coin.png" alt="Silver Coins" class="ui-3d-sticker-sm" style="width:16px;height:16px;object-fit:contain;display:block;" /><span id="catBannerSilverVal">${sv.toLocaleString()}</span></span>`;
       } else if (cat === 'pro') {
         rightPillHtml = `<span class="cat-banner-stat-pill" id="proBannerCoinPill" title="Coin Balance" style="cursor:pointer;" onclick="window.openBalanceManageModal && window.openBalanceManageModal('coins')"><img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-sm" style="width:16px;height:16px;object-fit:contain;display:block;" /><span id="catBannerCoinVal">${coinsVal.toLocaleString()}</span></span>`;
-      } else {
-        const limitInfo = window.TapEngine.getCategoryLimitInfo ? window.TapEngine.getCategoryLimitInfo(cat) : { completedToday: 0, limit: 10 };
-        const maxLim = limitInfo.limit !== undefined ? limitInfo.limit : (limitInfo.dailyLimit !== undefined ? limitInfo.dailyLimit : 10);
-        rightPillHtml = `<span class="cat-banner-stat-pill">${meta.icon} ${limitInfo.completedToday}/${maxLim}</span>`;
       }
 
       const iconMap = {

@@ -30,6 +30,8 @@ service cloud.firestore {
         && isValidNonNegNum(data, 'stars')
         && isValidNonNegNum(data, 'tickets')
         && isValidNonNegNum(data, 'diamonds')
+        && isValidNonNegNum(data, 'bronzeCoins')
+        && isValidNonNegNum(data, 'silverCoins')
         && isValidNonNegNum(data, 'ultraCredits')
         && isValidNonNegNum(data, 'ultraTotalCompleted');
     }
@@ -59,10 +61,15 @@ service cloud.firestore {
 
     // 2. Per-Player Game & Mini-App State
     match /players_data/{docId} {
-      allow read: if isSignedIn()
+      allow get: if isSignedIn()
         && (isSingleAdmin()
+          || resource == null
+          || docId == request.auth.uid
           || docId.matches('^' + request.auth.uid + '_.*')
-          || (resource != null && resource.data.ownerAuthUid == request.auth.uid));
+          || resource.data.ownerAuthUid == request.auth.uid);
+      allow list: if isSignedIn()
+        && (isSingleAdmin()
+          || resource.data.ownerAuthUid == request.auth.uid);
       allow create, update: if isSignedIn()
         && (isSingleAdmin()
           || docId.matches('^' + request.auth.uid + '_.*')

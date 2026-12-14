@@ -783,7 +783,7 @@
           <div id="headerUserAvatar" class="user-avatar w-[34px] h-[34px] flex items-center justify-center flex-shrink-0"><img src="../../assets/avatars/avatar-1.png" alt="Avatar" width="34" height="34" loading="eager" decoding="sync" fetchpriority="high" class="sticker-3d-avatar-img w-[34px] h-[34px] object-contain block" style="background:transparent;border:none;box-shadow:none;" /></div>
           <div class="flex flex-col min-w-0 leading-tight">
             <span id="headerUserName" class="user-name font-bold text-[13px] text-white truncate">Player</span>
-            <span id="headerUserLevel" class="user-level font-extrabold text-[9.5px] text-sky-400 tracking-wider truncate">PROFILE &bull; LVL 0/500</span>
+            <span id="headerUserLevel" class="user-level font-extrabold text-[9.5px] text-sky-400 tracking-wider truncate">PROFILE &bull; LVL 0</span>
           </div>
         </div>
       </div>
@@ -872,7 +872,7 @@
           <img src="../../assets/stickers/sticker-gift.png" alt="Mega Prize" class="w-6 h-6 object-contain pointer-events-none select-none flex-shrink-0" style="background:transparent;border:none;" decoding="async" />
           <span class="flex flex-col items-start leading-tight text-left min-w-0">
             <span class="text-[13.5px] sm:text-sm text-white text-outline-xs tracking-wide font-display truncate">Mega Gift</span>
-            <span id="heroMegaLevelCountText" class="text-[10px] font-extrabold text-cyan-200 tracking-tight truncate">LVL 0/500</span>
+            <span id="heroMegaLevelCountText" class="text-[10px] font-extrabold text-cyan-200 tracking-tight truncate">₹100 Prize</span>
           </span>
         </button>
       </div>
@@ -1095,88 +1095,6 @@
 
     </div>
   </div>
-
-  <!-- LEADERBOARD USER / CONTENDER EDIT MODAL (Admin Direct Edit) -->
-  <div class="task-verify-modal-overlay" id="leaderboardUserEditModalOverlay" onclick="handleLeaderboardEditBackdrop(event)" style="display: none; position: fixed; inset: 0; background: rgba(3, 8, 22, 0.92); z-index: 10000; align-items: center; justify-content: center; padding: 1rem; box-sizing: border-box;">
-    <div class="roadmap-modal-card" onclick="event.stopPropagation()" style="background: linear-gradient(145deg, #0a1938 0%, #060f24 100%); border: 2px solid rgba(56, 189, 248, 0.45); border-radius: 20px; width: 100%; max-width: 440px; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 24px rgba(56, 189, 248, 0.25); overflow-y: auto; box-sizing: border-box; padding: 1.25rem;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid rgba(56, 189, 248, 0.2); padding-bottom: 0.75rem;">
-        <div>
-          <div style="font-weight: 900; font-size: 1.1rem; color: #38bdf8;">✏️ Edit Contender</div>
-          <div id="lbEditIdDisplay" style="font-size: 0.72rem; color: #94a3b8; font-family: monospace;">UID: usr_1</div>
-        </div>
-        <button type="button" onclick="closeLeaderboardUserEditModal()" style="background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); color: #ffffff; width: 30px; height: 30px; border-radius: 50%; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: 900;">✕</button>
-      </div>
-
-      <form id="leaderboardUserEditForm" onsubmit="handleSaveLeaderboardUser(event)" style="display: flex; flex-direction: column; gap: 0.75rem;">
-        <input type="hidden" id="lbEditUserId" value="" />
-
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <div style="display: flex; flex-direction: column; align-items: center; gap: 3px;">
-            <div id="lbEditAvatarPreview" style="font-size: 1.8rem; line-height: 1;">⚡</div>
-            <input type="text" id="lbEditAvatarInput" maxlength="4" style="width: 48px; text-align: center; font-size: 1.1rem; padding: 3px; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 6px; color: #fff;" oninput="document.getElementById('lbEditAvatarPreview').textContent = this.value || '⚡'" />
-          </div>
-          <div style="flex: 1;">
-            <label style="font-size: 0.72rem; color: #94a3b8; font-weight: 700;">Display Name *</label>
-            <input type="text" id="lbEditNameInput" required maxlength="30" style="width: 100%; box-sizing: border-box; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 8px; padding: 0.5rem; color: #fff; font-weight: 700; margin-top: 3px;" />
-            <div id="lbEditNameDisplay" style="display: none;"></div>
-          </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
-          <div>
-            <label style="font-size: 0.72rem; color: #38bdf8; font-weight: 700;">Leaderboard Tasks (🎯) *</label>
-            <input type="number" id="lbEditEventTasks" min="0" required style="width: 100%; box-sizing: border-box; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 8px; padding: 0.45rem; color: #fff; font-weight: 700; margin-top: 3px;" />
-          </div>
-          <div>
-            <label style="font-size: 0.72rem; color: #94a3b8; font-weight: 700;">Total Career Tasks (📋) *</label>
-            <input type="number" id="lbEditTotalTasks" min="0" required style="width: 100%; box-sizing: border-box; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 8px; padding: 0.45rem; color: #fff; font-weight: 700; margin-top: 3px;" />
-          </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem;">
-          <div>
-            <label style="font-size: 0.72rem; color: #fbbf24; font-weight: 700;">Coins (🪙)</label>
-            <input type="number" id="lbEditCoins" min="0" step="50" required style="width: 100%; box-sizing: border-box; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(251, 191, 36, 0.4); border-radius: 8px; padding: 0.45rem; color: #fbbf24; font-weight: 700; margin-top: 3px;" />
-          </div>
-          <div>
-            <label style="font-size: 0.72rem; color: #facc15; font-weight: 700;">Stars (⭐)</label>
-            <input type="number" id="lbEditStars" min="0" step="1" required style="width: 100%; box-sizing: border-box; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(250, 204, 21, 0.4); border-radius: 8px; padding: 0.45rem; color: #facc15; font-weight: 700; margin-top: 3px;" />
-          </div>
-          <div>
-            <label style="font-size: 0.72rem; color: #c084fc; font-weight: 700;">Tickets (🎟️)</label>
-            <input type="number" id="lbEditTickets" min="0" step="1" required style="width: 100%; box-sizing: border-box; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(192, 132, 252, 0.4); border-radius: 8px; padding: 0.45rem; color: #c084fc; font-weight: 700; margin-top: 3px;" />
-          </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
-          <div>
-            <label style="font-size: 0.72rem; color: #94a3b8; font-weight: 700;">Level Tier</label>
-            <select id="lbEditLevelSelect" style="width: 100%; box-sizing: border-box; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 8px; padding: 0.45rem; color: #fff; font-weight: 700; margin-top: 3px;">
-              <option value="LVL 1 • NOVICE">LVL 1 • Novice</option>
-              <option value="LVL 2 • CADET">LVL 2 • Cadet</option>
-              <option value="LVL 3 • SPECIALIST">LVL 3 • Specialist</option>
-              <option value="LVL 5 • TASK MASTER">LVL 5 • Task Master</option>
-              <option value="LVL 10 • CHAMPION">LVL 10 • Champion</option>
-            </select>
-          </div>
-          <div>
-            <label style="font-size: 0.72rem; color: #94a3b8; font-weight: 700;">Account Status</label>
-            <select id="lbEditStatusSelect" style="width: 100%; box-sizing: border-box; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 8px; padding: 0.45rem; color: #fff; font-weight: 700; margin-top: 3px;">
-              <option value="active">Active Player 🟢</option>
-              <option value="inactive">Inactive Player ⚪</option>
-              <option value="suspended">Suspended 🔴</option>
-            </select>
-          </div>
-        </div>
-
-        <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.75rem; border-top: 1px solid rgba(56, 189, 248, 0.2); padding-top: 0.75rem;">
-          <button type="button" onclick="closeLeaderboardUserEditModal()" style="padding: 0.55rem 0.95rem; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; color: #e2e8f0; font-weight: 700; cursor: pointer;">Cancel</button>
-          <button type="submit" style="padding: 0.55rem 1.15rem; background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); border: none; border-radius: 8px; color: #ffffff; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4);">Save &amp; Recalculate ✓</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
 
   <!-- ======================================================================
        8. JAVASCRIPT: 500 LEVELS ENGINE, REAL-TIME DATA & CLAIM LOGIC
@@ -1840,26 +1758,28 @@
         }
       }
 
+      const megaCfgForHud = getPassMegaEventsConfig();
+      const sIdForHud = String(Math.max(1, parseInt(state.seasonId || localStorage.getItem('task_pass_active_season_id') || '1', 10) || 1));
+      const megaClaimsHud = getSeasonMegaGiftClaimsMap();
       const rankEl = document.getElementById("userRankDisplay") || document.getElementById("headerPassLevel");
       if (rankEl) {
-        rankEl.textContent = "LVL " + (state.currentLevel || 0) + "/" + MAX_TIERS;
+        rankEl.textContent = "LVL " + (state.currentLevel || 0);
       }
       const heroMegaCnt = document.getElementById("heroMegaLevelCountText");
       if (heroMegaCnt) {
-        heroMegaCnt.textContent = "LVL " + (state.currentLevel || 0) + "/" + MAX_TIERS;
+        heroMegaCnt.textContent = megaClaimsHud[sIdForHud]
+          ? "Claimed ✓"
+          : ((state.currentLevel || 0) >= megaCfgForHud.megaTargetLevel ? "Ready! Claim 🎁" : `₹${megaCfgForHud.megaAmountInr} Prize`);
       }
       const headerLvlEl = document.getElementById("headerUserLevel");
       if (headerLvlEl) {
-        headerLvlEl.textContent = "PROFILE • LVL " + (state.currentLevel || 0) + "/" + MAX_TIERS;
+        headerLvlEl.textContent = "PROFILE • LVL " + (state.currentLevel || 0);
       }
       if (typeof syncPassLevelEventCredits === 'function') {
         syncPassLevelEventCredits();
       }
       if (typeof refreshHeaderGiftDot === 'function') {
         refreshHeaderGiftDot();
-      }
-      if (!document.getElementById('eventPlay3dModal')?.classList.contains('hidden') && typeof renderEventPlay3dModal === 'function') {
-        renderEventPlay3dModal();
       }
       if (!document.getElementById('preview-modal')?.classList.contains('hidden') && typeof renderMegaPrizeAndEventGifts === 'function') {
         renderMegaPrizeAndEventGifts();
@@ -2487,15 +2407,11 @@
 
     function spawnConfetti() {}
 
-    let _selectedGiftEventId = 'snow';
-
     function getPassMegaEventsConfig() {
       const s = (window.TapEmpireUtils && typeof window.TapEmpireUtils.getAppSettings === 'function')
         ? window.TapEmpireUtils.getAppSettings()
         : null;
       const cfg = (s && s.passMegaEvents) || {};
-      const defaultEvents = [];
-      const events = defaultEvents;
       const megaInr = Math.max(1, parseInt(cfg.megaAmountInr ?? 100, 10) || 100);
       return {
         megaTitle: String(cfg.megaTitle || `₹${megaInr.toLocaleString()} Gift Card`).trim(),
@@ -2507,12 +2423,10 @@
         megaTaskLink: String(cfg.megaTaskLink !== undefined ? cfg.megaTaskLink : 'https://t.me/TaskEarnChannel').trim(),
         megaVerifyCode: String(cfg.megaVerifyCode !== undefined ? cfg.megaVerifyCode : 'GIFT100').trim(),
         creditsPerPassLevel: Math.max(1, parseInt(cfg.creditsPerPassLevel ?? 1, 10) || 1),
-        coinsPerCredit: Math.max(1, parseInt(cfg.coinsPerCredit ?? 100, 10) || 100),
-        events
+        coinsPerCredit: Math.max(1, parseInt(cfg.coinsPerCredit ?? 100, 10) || 100)
       };
     }
 
-    const PASS_EVT_SESSION_KEY = 'pass_event_active_session';
     const PASS_MEGA_SESSION_KEY = 'pass_mega_gift_session';
 
     function formatEventCountdownMs(ms) {
@@ -2554,22 +2468,6 @@
       try {
         localStorage.removeItem(key);
       } catch (e) {}
-    }
-
-    function formatEventRewardsText(ev) {
-      const rwParts = [];
-      if (Number(ev.rewardCoins) > 0) rwParts.push(`+${Number(ev.rewardCoins).toLocaleString()} 🪙`);
-      if (Number(ev.rewardTickets) > 0) rwParts.push(`+${Number(ev.rewardTickets).toLocaleString()} 🎟️`);
-      if (Number(ev.rewardDiamonds) > 0) rwParts.push(`+${Number(ev.rewardDiamonds).toLocaleString()} 💎`);
-      return rwParts.length ? rwParts.join(' / ') : '+250 🪙';
-    }
-
-    function getSeasonEventClaimsMap() {
-      try {
-        return JSON.parse(localStorage.getItem('season_event_gifts_claimed') || '{}') || {};
-      } catch (e) {
-        return {};
-      }
     }
 
     function getSeasonMegaGiftClaimsMap() {
@@ -2627,28 +2525,6 @@
       const megaClaims = getSeasonMegaGiftClaimsMap();
       const megaReady = lvl >= cfg.megaTargetLevel && !megaClaims[sId];
       dot.classList.toggle('hidden', !megaReady);
-    }
-
-    function selectGiftEventTab(eventId) {
-      if (eventId && ['snow', 'balloon', 'kite'].includes(eventId)) {
-        _selectedGiftEventId = eventId;
-      }
-      renderMegaPrizeAndEventGifts();
-    }
-
-    function updateConvertCreditsPreview() {
-      const cfg = getPassMegaEventsConfig();
-      const inputEl = document.getElementById('convertEventCreditsInput');
-      const previewEl = document.getElementById('convertCoinsPreviewText');
-      const qty = Math.max(0, parseInt(inputEl?.value || '0', 10) || 0);
-      if (previewEl) previewEl.textContent = (qty * cfg.coinsPerCredit).toLocaleString();
-    }
-
-    function setMaxConvertCredits() {
-      const avail = getEventGiftCredits();
-      const inputEl = document.getElementById('convertEventCreditsInput');
-      if (inputEl) inputEl.value = String(Math.max(1, avail));
-      updateConvertCreditsPreview();
     }
 
     function renderMegaPrizeAndEventGifts() {
@@ -2753,77 +2629,6 @@
         }
       }
       refreshHeaderGiftDot();
-    }
-
-    async function claimSelectedEventGift() {
-      const cfg = getPassMegaEventsConfig();
-      const ev = cfg.events.find(e => e.id === _selectedGiftEventId) || cfg.events[0];
-      if (!ev) return;
-      const sId = String(Math.max(1, parseInt(state.seasonId || localStorage.getItem('task_pass_active_season_id') || '1', 10) || 1));
-      const lvl = Math.max(0, parseInt(state.currentLevel || 0, 10) || 0);
-      if (lvl < ev.targetLevel) {
-        showToast(`🔒 Reach Pass Level ${ev.targetLevel} first to unlock ${ev.shortLabel} Gift!`);
-        return;
-      }
-      const claims = getSeasonEventClaimsMap();
-      const claimKey = `${sId}_${ev.id}`;
-      if (claims[claimKey]) {
-        showToast(`✓ ${ev.shortLabel} Gift already claimed this season!`);
-        return;
-      }
-      claims[claimKey] = { claimedAt: Date.now(), credits: ev.creditReward };
-      const nextCredits = getEventGiftCredits() + ev.creditReward;
-      localStorage.setItem('season_event_gifts_claimed', JSON.stringify(claims));
-      localStorage.setItem('task_event_gift_credits', String(nextCredits));
-      if (window.Firebase && typeof window.Firebase.savePlayerPassDataToFirebase === 'function') {
-        await window.Firebase.savePlayerPassDataToFirebase({
-          eventGiftCredits: nextCredits,
-          eventGiftsClaimed: claims
-        }).catch(() => {});
-      }
-      spawnConfetti();
-      renderMegaPrizeAndEventGifts();
-      showToast(`🎁 +${ev.creditReward} Event Credits claimed from ${ev.shortLabel}! Convert to Coins below!`);
-    }
-
-    async function convertEventCreditsToCoins() {
-      const cfg = getPassMegaEventsConfig();
-      const avail = getEventGiftCredits();
-      const inEl = document.getElementById('convertEventCreditsInput');
-      const qty = Math.max(0, parseInt(inEl?.value || '0', 10) || 0);
-      if (avail <= 0) {
-        showToast('🔒 Complete Snow, Balloon, or Kite event levels to earn Gift Credits first!');
-        return;
-      }
-      if (qty <= 0 || qty > avail) {
-        showToast(`Enter between 1 and ${avail} Credits to convert.`);
-        return;
-      }
-      const coinsGain = qty * cfg.coinsPerCredit;
-      const nextCredits = Math.max(0, avail - qty);
-      localStorage.setItem('task_event_gift_credits', String(nextCredits));
-
-      if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
-        await window.Firebase.atomicBalanceMutation({
-          deltaCoins: coinsGain,
-          reason: `Converted ${qty} Event Gift Credits`,
-          txId: `evt_cred_coin_${Date.now()}`,
-          extraFields: { eventGiftCredits: nextCredits }
-        }).catch(() => {});
-      } else {
-        const curC = parseInt(localStorage.getItem('user_coins') || localStorage.getItem('task_game_coins') || '0', 10) || 0;
-        const nextC = curC + coinsGain;
-        localStorage.setItem('user_coins', String(nextC));
-        localStorage.setItem('task_game_coins', String(nextC));
-      }
-      if (window.Firebase && typeof window.Firebase.savePlayerPassDataToFirebase === 'function') {
-        await window.Firebase.savePlayerPassDataToFirebase({ eventGiftCredits: nextCredits }).catch(() => {});
-      }
-      if (typeof window.updateAllDomBalances === 'function') window.updateAllDomBalances();
-      updateHUD();
-      spawnConfetti();
-      renderEventPlay3dModal();
-      showToast(`🪙 Converted ${qty} Credits into +${coinsGain.toLocaleString()} Coins!`);
     }
 
     function openMegaGiftTaskLink() {
@@ -2938,25 +2743,11 @@
       showToast(`🎉 ${cfg.megaTitle} Claimed! Request sent for delivery! ✓`, 4500);
     }
 
-    /* ========================================================================
-       SKY VIBE 3-CIRCLE EVENT SYSTEM (SNOW 30 • BALLOON MAN 30 • SOARING KITE 30)
-       Zero SVG, Persistent LocalStorage + Firestore Cloud Sync
-       ======================================================================== */
-    const SKY_VIBE_STORAGE_KEY = 'sky_vibe_pass_state';
-
-    function openMegaPrizeModal(focusTab = 'mega') {
-      if (focusTab && ['snow', 'balloon', 'kite'].includes(focusTab)) {
-        _selectedGiftEventId = focusTab;
-      }
+    function openMegaPrizeModal() {
       syncPassLevelEventCredits();
       renderMegaPrizeAndEventGifts();
       const m = document.getElementById('preview-modal');
       if (m) m.classList.remove('hidden');
-      if (focusTab && focusTab !== 'mega') {
-        setTimeout(() => {
-          document.getElementById('giftEventsCircleSection')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }, 60);
-      }
     }
 
     function openPreviewModal() {
@@ -3373,11 +3164,6 @@
     }
 
     window.openMegaPrizeModal = openMegaPrizeModal;
-    window.selectGiftEventTab = selectGiftEventTab;
-    window.claimSelectedEventGift = claimSelectedEventGift;
-    window.convertEventCreditsToCoins = convertEventCreditsToCoins;
-    window.setMaxConvertCredits = setMaxConvertCredits;
-    window.updateConvertCreditsPreview = updateConvertCreditsPreview;
     window.claimMegaPrizeGiftCard = claimMegaPrizeGiftCard;
     window.openPreviewModal = openPreviewModal;
     window.closePreviewModal = closePreviewModal;
@@ -3854,12 +3640,8 @@
     window.claimMegaPrizeGiftCard = claimMegaPrizeGiftCard;
     window.renderTiers = renderTiers;
     window.flushPassTiers = flushPassTiers;
-    window.convertEventCreditsToCoins = convertEventCreditsToCoins;
-    window.updateConvertCreditsPreview = updateConvertCreditsPreview;
-    window.setMaxConvertCredits = setMaxConvertCredits;
   </script>
   <script src="../../task-engine.js"></script>
-  <script src="script.js" defer></script>
   <script src="../../daily-streak.js" defer></script>
   <script src="../../tap-video-fx.js" defer></script>
 </body>

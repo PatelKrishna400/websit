@@ -43,16 +43,6 @@ function getWalletSettings() {
     if (raw && raw.walletOffers) return raw.walletOffers;
   } catch (e) {}
   return {
-    oneTimeOffer: {
-      enabled: false,
-      title: '₹1,000 Amazon Shopping Voucher',
-      giftAmountInr: 1000,
-      starCost: 1000,
-      requiredUltraTasks: 90,
-      deductUltraTasks: 90,
-      timerHours: 48,
-      countdownEndMs: 0
-    },
     ultraMilestones: [
       { id: 'ultra_ms_50', title: '₹1,000 Amazon Shopping Voucher', requiredUltraTasks: 50, deductUltraTasks: 50, giftAmountInr: 1000, starCost: 10000, enabled: true },
       { id: 'ultra_ms_100', title: '₹5,000 Amazon Shopping Voucher', requiredUltraTasks: 100, deductUltraTasks: 100, giftAmountInr: 5000, starCost: 50000, enabled: true },
@@ -94,26 +84,6 @@ function getClaimedWalletOffersMap() {
   } catch (e) {
     return {};
   }
-}
-
-function getOneTimeOfferConfig() {
-  return { enabled: false, giftAmountInr: 0 };
-}
-
-function getOneTimeOfferDeadlineMs(cfg) {
-  const adminEnd = Number(cfg.countdownEndMs || 0);
-  if (adminEnd > 0) return adminEnd;
-  const hrs = Math.max(1, parseInt(cfg.timerHours || 48, 10) || 48);
-  const key = 'wallet_time_offer_deadline_ms';
-  const stored = parseInt(localStorage.getItem(key) || '0', 10) || 0;
-  const storedHrs = parseInt(localStorage.getItem('wallet_time_offer_hrs') || '0', 10) || 0;
-  if (!stored || storedHrs !== hrs) {
-    const nextEnd = Date.now() + hrs * 3600000;
-    localStorage.setItem(key, String(nextEnd));
-    localStorage.setItem('wallet_time_offer_hrs', String(hrs));
-    return nextEnd;
-  }
-  return stored;
 }
 
 function formatOfferTimer(ms) {
@@ -173,7 +143,6 @@ function updateWalletDisplays() {
   const currentName = localStorage.getItem('player_username') || 'Player';
   if (userName && userName.textContent !== currentName) userName.textContent = currentName;
 
-  checkOneTimeOfferClaimed();
   renderWalletUltraMilestones();
 }
 
@@ -182,116 +151,6 @@ window.updateWalletDisplays = updateWalletDisplays;
 window.openEligibilityModal = openEligibilityModal;
 window.closeEligibilityModal = closeEligibilityModal;
 window.buyGiftCard = buyGiftCard;
-
-function switchWalletTab(tab) {
-  const stdTab = document.getElementById('tabWalletStandard');
-  const otoTab = document.getElementById('tabWalletOneTime');
-  const stdView = document.getElementById('walletViewStandard');
-  const otoView = document.getElementById('walletViewOneTime');
-
-  if (tab === 'onetime') {
-    if (stdTab) stdTab.classList.remove('active');
-    if (otoTab) otoTab.classList.add('active');
-    if (stdView) stdView.style.display = 'none';
-    if (otoView) otoView.style.display = 'flex';
-  } else {
-    if (stdTab) stdTab.classList.add('active');
-    if (otoTab) otoTab.classList.remove('active');
-    if (stdView) stdView.style.display = 'flex';
-    if (otoView) otoView.style.display = 'none';
-  }
-}
-window.switchWalletTab = switchWalletTab;
-
-function checkOneTimeOfferClaimed() {
-  const cfg = getOneTimeOfferConfig();
-  const claimedMap = getClaimedWalletOffersMap();
-  const isClaimed = !!claimedMap.one_time_offer || localStorage.getItem('wallet_one_time_offer_claimed') === 'true';
-  const credits = getUltraCredits();
-  const stars = parseInt(localStorage.getItem('task_game_stars') || '0', 10) || 0;
-  const reqUltra = Math.max(0, parseInt(cfg.requiredUltraTasks ?? 1, 10) || 0);
-  const deductUltra = Math.max(0, parseInt(cfg.deductUltraTasks ?? reqUltra, 10) || 0);
-  const starCost = Math.max(0, parseInt(cfg.starCost ?? 0, 10) || 0);
-  const giftInr = Math.max(1, parseInt(cfg.giftAmountInr ?? 50, 10) || 50);
-
-  const tabOneTime = document.getElementById('tabWalletOneTime');
-  const viewOneTime = document.getElementById('walletViewOneTime');
-  if (isClaimed) {
-    if (tabOneTime) tabOneTime.style.display = 'none';
-    if (viewOneTime) {
-      const wasOpen = viewOneTime.style.display !== 'none';
-      viewOneTime.style.display = 'none';
-      if (wasOpen && typeof switchWalletTab === 'function') switchWalletTab('standard');
-    }
-    return;
-  } else {
-    if (tabOneTime) tabOneTime.style.display = '';
-  }
-
-  const endMs = getOneTimeOfferDeadlineMs(cfg);
-  const remMs = endMs - Date.now();
-  const isExpired = cfg.enabled === false || remMs <= 0;
-
-  const tabBadge = document.getElementById('tabTimeOfferBadge');
-  const titleEl = document.getElementById('oneTimeOfferTitle');
-  const starsEl = document.getElementById('oneTimeOfferStarsVal');
-  const reqStrip = document.getElementById('oneTimeOfferReqStrip');
-  const cdBadge = document.getElementById('oneTimeCountdownBadge');
-  const btn = document.getElementById('btnBuyOneTimeOffer');
-
-  if (tabBadge) tabBadge.textContent = `₹${giftInr}`;
-  if (titleEl) titleEl.textContent = cfg.title || `₹${giftInr} Amazon Shopping Voucher`;
-  if (starsEl) starsEl.textContent = starCost.toLocaleString();
-  if (reqStrip) {
-    const pct = reqUltra > 0 ? Math.min(100, Math.round((credits / reqUltra) * 100)) : 100;
-    const reqHtml = `<span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;">${walletStickerHtml('sticker-bolt.png', 'Ultra')} Ultra Credits: <b style="color:${credits >= reqUltra ? '#34d399' : '#fbbf24'};">${Math.min(credits, reqUltra)}/${reqUltra}</b> (${pct}%) &bull; Uses ${deductUltra} Credit${deductUltra === 1 ? '' : 's'}</span>`;
-    if (reqStrip.dataset.lastHtml !== reqHtml) {
-      reqStrip.dataset.lastHtml = reqHtml;
-      reqStrip.innerHTML = reqHtml;
-    }
-  }
-  if (cdBadge) {
-    const cdHtml = cfg.enabled === false
-      ? `${walletStickerHtml('sticker-hourglass.png')} Disabled`
-      : (remMs <= 0 ? `${walletStickerHtml('sticker-hourglass.png')} Expired` : `${walletStickerHtml('sticker-timer.png')} Ends in ${formatOfferTimer(remMs)}`);
-    if (cdBadge.dataset.lastHtml !== cdHtml) {
-      cdBadge.dataset.lastHtml = cdHtml;
-      cdBadge.innerHTML = cdHtml;
-    }
-    cdBadge.style.color = isExpired ? '#f87171' : '#fbbf24';
-  }
-
-  if (btn) {
-    if (isExpired) {
-      btn.disabled = true;
-      const expHtml = cfg.enabled === false
-        ? `${walletStickerHtml('sticker-hourglass.png')}<span>Offer Paused</span>`
-        : `${walletStickerHtml('sticker-hourglass.png')}<span>Offer Expired</span>`;
-      if (btn.dataset.lastHtml !== expHtml) {
-        btn.dataset.lastHtml = expHtml;
-        btn.innerHTML = expHtml;
-      }
-      btn.style.background = '#334155';
-      btn.style.borderColor = '#475569';
-      btn.style.color = '#f87171';
-      btn.style.cursor = 'not-allowed';
-    } else {
-      btn.disabled = false;
-      btn.style.background = '';
-      btn.style.borderColor = '';
-      btn.style.color = '';
-      btn.style.cursor = 'pointer';
-      const activeHtml = (credits >= reqUltra && stars >= starCost)
-        ? `${walletStickerHtml('sticker-unlock.png')}<span>Unlock Request</span>`
-        : `${walletStickerHtml('sticker-unlock.png')}<span>Unlock Request (${Math.min(credits, reqUltra)}/${reqUltra})</span>`;
-      if (btn.dataset.lastHtml !== activeHtml) {
-        btn.dataset.lastHtml = activeHtml;
-        btn.innerHTML = activeHtml;
-      }
-    }
-  }
-}
-window.checkOneTimeOfferClaimed = checkOneTimeOfferClaimed;
 
 function walletStickerHtml(file, alt = '', cls = 'ui-3d-sticker-xs') {
   return `<img src="../../assets/stickers/${file}" alt="${escapeHtml(alt)}" class="${cls}" />`;
@@ -378,20 +237,6 @@ function renderWalletUltraMilestones() {
   }
 }
 
-function openConfiguredOneTimeOffer() {
-  const cfg = getOneTimeOfferConfig();
-  const gift = Math.max(1, parseInt(cfg.giftAmountInr ?? 50, 10) || 50);
-  const starCost = Math.max(0, parseInt(cfg.starCost ?? 0, 10) || 0);
-  const reqUltra = Math.max(0, parseInt(cfg.requiredUltraTasks ?? 1, 10) || 0);
-  const deductUltra = Math.max(0, parseInt(cfg.deductUltraTasks ?? reqUltra, 10) || 0);
-  openBuyModal(gift, starCost, cfg.title || `₹${gift} Amazon Shopping Voucher`, '../../assets/stickers/sticker-gift.png', {
-    offerKey: 'one_time_offer',
-    reqUltra,
-    deductUltra
-  });
-}
-window.openConfiguredOneTimeOffer = openConfiguredOneTimeOffer;
-
 function openConfiguredMilestoneOffer(milestoneId) {
   const w = getWalletSettings();
   const m = (w.ultraMilestones || []).find(x => String(x.id) === String(milestoneId));
@@ -439,33 +284,10 @@ function buyGiftCard(rsAmount, starCost, title, imgPath, offerOpts) {
 }
 
 function openBuyModal(rsAmount, starCost, title, imgPath, offerOpts) {
-  let opts = (offerOpts && typeof offerOpts === 'object') ? { ...offerOpts } : {};
-  const rsNum = parseInt(rsAmount, 10);
-  if (offerOpts === true || (!offerOpts && rsNum === 50)) {
-    const cfg = getOneTimeOfferConfig();
-    opts = {
-      offerKey: 'one_time_offer',
-      reqUltra: Math.max(0, parseInt(cfg.requiredUltraTasks ?? 1, 10) || 0),
-      deductUltra: Math.max(0, parseInt(cfg.deductUltraTasks ?? cfg.requiredUltraTasks ?? 1, 10) || 0)
-    };
-  }
-
+  const opts = (offerOpts && typeof offerOpts === 'object') ? { ...offerOpts } : {};
   const offerKey = opts.offerKey || '';
   const reqUltra = Math.max(0, parseInt(opts.reqUltra || 0, 10) || 0);
   const deductUltra = Math.max(0, parseInt(opts.deductUltra !== undefined ? opts.deductUltra : reqUltra, 10) || 0);
-  const claimedMap = getClaimedWalletOffersMap();
-
-  if (offerKey === 'one_time_offer' && (claimedMap.one_time_offer || localStorage.getItem('wallet_one_time_offer_claimed') === 'true')) {
-    alert('This offer has already been claimed by your account (1-Time Only)!');
-    return;
-  }
-  if (offerKey === 'one_time_offer') {
-    const cfg = getOneTimeOfferConfig();
-    if (cfg.enabled === false || Date.now() >= getOneTimeOfferDeadlineMs(cfg)) {
-      alert('⌛ This Time Offer has expired or is currently disabled.');
-      return;
-    }
-  }
 
   const modal = document.getElementById('buyModalOverlay');
   const imgEl = document.getElementById('buyModalImg');
@@ -875,24 +697,6 @@ async function handleConfirmBuy(event) {
   // Add to transaction history
   if (typeof window.addTransaction === 'function') {
     window.addTransaction(`Redeemed ${title}`, `-${starCost.toLocaleString()} ⭐`, 'Just now');
-  }
-
-  if (window.TelegramStars && typeof window.TelegramStars.addTransaction === 'function') {
-    window.TelegramStars.addTransaction({
-      id: `XTR-SPEND-${Math.floor(100000 + Math.random() * 900000)}`,
-      amount: -starCost,
-      currency: 'XTR',
-      date: Math.floor(Date.now() / 1000),
-      formattedDate: 'Today, ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      peer: 'starsTransactionPeer',
-      title: `Redeemed ${title}`,
-      description: `Amazon Voucher ${claimCode}`,
-      status: 'completed',
-      paymentMethod: 'voucher_redemption'
-    });
-    if (typeof window.renderTgTransactionsLedger === 'function') {
-      window.renderTgTransactionsLedger();
-    }
   }
 }
 

@@ -53,12 +53,6 @@
     setTxt('storyTasksCount', counts.story);
     setTxt('videoTasksCount', counts.video);
 
-    const commonBadgeEl = document.getElementById('hubCommonLimitBadge');
-    if (commonBadgeEl && typeof window.TapEngine.getCategoryLimitInfo === 'function') {
-      const cLim = window.TapEngine.getCategoryLimitInfo('common');
-      commonBadgeEl.textContent = `${cLim.completedToday}/${cLim.limit} Today`;
-    }
-
     const proBadgeEl = document.getElementById('hubProTimerBadge');
     if (proBadgeEl) {
       const bundle = window.TapEngine.buildProGroupBundle();

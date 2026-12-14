@@ -14,7 +14,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Frontend — User Profile</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="../../telegram-stars.css">
   <link rel="stylesheet" href="../../glass-theme.css">
   <link rel="dns-prefetch" href="https://telegram.org">
   <script async src="https://telegram.org/js/telegram-web-app.js"></script>
@@ -523,45 +522,18 @@
 
         </div>
 
-        <!-- Latest Version Commits & Updates Section -->
-        <div style="background: rgba(6, 15, 42, 0.85); border: 1px solid rgba(168, 85, 247, 0.35); border-radius: 12px; padding: 0.9rem;">
-          <div style="font-size: 0.84rem; font-weight: 800; color: #c084fc; margin-bottom: 0.6rem; display: flex; justify-content: space-between; align-items: center;">
-            <span style="display: flex; align-items: center; gap: 6px;"><span>🚀</span> Release Commits &amp; Changelog</span>
-            <span style="font-size: 0.68rem; color: #34d399; background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.4); padding: 2px 6px; border-radius: 6px;">v2.4.0 Live</span>
-          </div>
-          
-          <div style="display: flex; flex-direction: column; gap: 7px; font-size: 0.72rem;">
-            <div style="border-left: 2px solid #a855f7; padding-left: 8px;">
-              <div style="color: #e2e8f0; font-weight: 700;">commit <code style="color: #c084fc;">7a8f92c</code> &bull; Premium Subscriptions</div>
-              <div style="color: #94a3b8;">Added 15-day (500 ⭐), 30-day (1,000 ⭐), and 3-month (2,000 ⭐) plans with discount badges.</div>
-            </div>
-            <div style="border-left: 2px solid #38bdf8; padding-left: 8px;">
-              <div style="color: #e2e8f0; font-weight: 700;">commit <code style="color: #38bdf8;">4d1e05b</code> &bull; Coin Economy Upgrades</div>
-              <div style="color: #94a3b8;">Converted leaderboard prizes (1st: 10,000 🪙) &amp; task verification rewards to Coins.</div>
-            </div>
-            <div style="border-left: 2px solid #f59e0b; padding-left: 8px;">
-              <div style="color: #e2e8f0; font-weight: 700;">commit <code style="color: #f59e0b;">9b2c34a</code> &bull; Wallet Amazon Gift Cards</div>
-              <div style="color: #94a3b8;">Scaled gift vouchers to ₹1,000, ₹5,000, and ₹10,000 Amazon cards with cyber card art.</div>
-            </div>
-            <div style="border-left: 2px solid #10b981; padding-left: 8px;">
-              <div style="color: #e2e8f0; font-weight: 700;">commit <code style="color: #10b981;">1f6e890</code> &bull; Admin Navigation &amp; Exit</div>
-              <div style="color: #94a3b8;">Exit button on Admin menu bar cleanly switches to Profile tab.</div>
-            </div>
-          </div>
-        </div>
-
       </div>
     </div>
   </div>
 
 <!-- ========================================================================
-       TELEGRAM USER AUTHORIZATION SUITE (MTProto auth.sendCode / auth.signIn / QR / Passkey)
+       USER AUTHORIZATION SUITE
        ======================================================================== -->
   <div class="profile-modal-overlay" id="playerLoginModalOverlay" onclick="handlePlayerLoginModalBackdropClick(event)">
     <div class="profile-modal-box tg-auth-modal-wrapper" onclick="event.stopPropagation()">
       <button class="modal-close-btn" onclick="closePlayerLoginModal()">✕</button>
 
-      <!-- Telegram / Firebase Auth Header -->
+      <!-- Account Auth Header -->
       <div class="tg-auth-header">
         <div class="tg-auth-icon-wrap" style="background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.45); box-shadow: 0 0 20px rgba(245, 158, 11, 0.35);">
           <span style="font-size: 1.5rem;">🔥</span>
@@ -583,7 +555,7 @@
       <input type="hidden" id="inputPlayerLoginUsername" value="Player" />
 
       <!-- ====================================================================
-           VIEW 0: FIREBASE AUTHENTICATION (EMAIL & PASSWORD)
+           VIEW 0: EMAIL AUTHENTICATION (EMAIL & PASSWORD)
            ==================================================================== -->
       <div class="tg-auth-view" id="tgAuthViewFirebaseEmail">
         <!-- Mode Toggle: Sign In vs Sign Up -->
@@ -592,7 +564,7 @@
           <button type="button" class="fb-mode-btn" id="btnFbModeSignUp" onclick="setFbAuthMode('signup')">Create Account (Sign Up)</button>
         </div>
 
-        <!-- Signed-in State Box (Shown when user is currently authenticated with Firebase) -->
+        <!-- Signed-in State Box -->
         <div class="fb-logged-in-box" id="fbLoggedInBox" style="display: none;">
           <div class="fb-logged-in-header">
             <span class="fb-status-pulse">🟢</span>
@@ -931,123 +903,6 @@
   </div>
 
   <!-- ========================================================================
-       ACTIVE DEVICES & SESSIONS MODAL (account.getAuthorizations / account.resetAuthorization)
-       ======================================================================== -->
-  <div class="profile-modal-overlay" id="tgActiveSessionsModalOverlay" onclick="handleActiveSessionsModalBackdrop(event)">
-    <div class="profile-modal-box tg-sessions-modal-wrapper" onclick="event.stopPropagation()">
-      <button class="modal-close-btn" onclick="closeTgActiveSessionsModal()">✕</button>
-
-      <div class="tg-sessions-header">
-        <div class="tg-auth-icon-wrap" style="background: rgba(168, 85, 247, 0.2); border-color: rgba(168, 85, 247, 0.4);">
-          <span style="font-size: 1.3rem;">📱</span>
-        </div>
-        <h3 class="tg-auth-title">Active Devices &amp; Sessions</h3>
-        <p class="tg-auth-subtitle"><code>account.getAuthorizations</code> &bull; Terminate or confirm sessions</p>
-      </div>
-
-      <!-- Current Active Session Card -->
-      <div class="tg-session-card current">
-        <div class="tg-session-top">
-          <div class="tg-session-device">
-            <span class="tg-session-type-icon">💻</span>
-            <div>
-              <div class="tg-session-title">Chrome on Windows 11</div>
-              <div class="tg-session-app">Telegram Web K &bull; v2.4 (Official)</div>
-            </div>
-          </div>
-          <span class="tg-session-badge-current">CURRENT</span>
-        </div>
-        <div class="tg-session-meta">
-          <span>🌐 192.168.1.104</span>
-          <span>📍 New Delhi, India</span>
-          <span>⏱️ Active Now</span>
-        </div>
-        <div class="tg-session-authkey">
-          Key Identifier: <code id="tgCurrentAuthKeyId">auth_key_#8841a9bc</code>
-        </div>
-      </div>
-
-      <!-- Connected Sessions List -->
-      <div class="tg-field-label" style="margin: 0.8rem 0 0.4rem 0;">Other Active Sessions</div>
-      <div class="tg-sessions-list" id="tgOtherSessionsList">
-        <!-- Session 1 -->
-        <div class="tg-session-card" id="sessionCardAndroid">
-          <div class="tg-session-top">
-            <div class="tg-session-device">
-              <span class="tg-session-type-icon">📱</span>
-              <div>
-                <div class="tg-session-title">Samsung Galaxy S24 Ultra</div>
-                <div class="tg-session-app">Telegram for Android 10.9 &bull; v10.9.1</div>
-              </div>
-            </div>
-            <button type="button" class="btn-terminate-single" onclick="terminateSingleSession('sessionCardAndroid')">Terminate</button>
-          </div>
-          <div class="tg-session-meta">
-            <span>🌐 103.21.244.12</span>
-            <span>📍 Mumbai, India</span>
-            <span>⏱️ 12m ago</span>
-          </div>
-        </div>
-
-        <!-- Session 2 -->
-        <div class="tg-session-card" id="sessionCardMac">
-          <div class="tg-session-top">
-            <div class="tg-session-device">
-              <span class="tg-session-type-icon">💻</span>
-              <div>
-                <div class="tg-session-title">MacBook Pro (M3 Max)</div>
-                <div class="tg-session-app">Telegram Desktop macOS &bull; v5.2</div>
-              </div>
-            </div>
-            <button type="button" class="btn-terminate-single" onclick="terminateSingleSession('sessionCardMac')">Terminate</button>
-          </div>
-          <div class="tg-session-meta">
-            <span>🌐 49.36.128.91</span>
-            <span>📍 Bengaluru, India</span>
-            <span>⏱️ 2h ago</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Future Auth Tokens Stored Count -->
-      <div class="tg-future-tokens-counter">
-        <span>🔒 <b>Future Auth Tokens Cached:</b> <span id="tgFutureTokensCount" style="color: #38bdf8;">1 / 20</span> (Auto-evicts &gt; 20)</span>
-      </div>
-
-      <!-- Session Actions -->
-      <div style="display: flex; flex-direction: column; gap: 0.45rem; margin-top: 0.8rem;">
-        <button type="button" class="btn-terminate-all-sessions" onclick="terminateAllOtherTgSessions()">
-          🛑 Terminate All Other Sessions (account.resetAuthorization)
-        </button>
-        <button type="button" class="btn-simulate-new-auth" onclick="triggerSimulatedNewAuthAlert()">
-          🔔 Simulate New Login Alert (updateNewAuthorization)
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       NEW LOGIN CONFIRMATION MODAL (updateNewAuthorization)
-       ======================================================================== -->
-  <div class="profile-modal-overlay" id="tgNewSessionConfirmModal" style="display: none; z-index: 10000;">
-    <div class="profile-modal-box" style="max-width: 320px; text-align: center; border-color: rgba(245, 158, 11, 0.5);" onclick="event.stopPropagation()">
-      <div style="font-size: 2.2rem; margin-bottom: 0.4rem;">⚠️</div>
-      <h3 style="color: #ffffff; font-size: 1.05rem; font-weight: 800; margin: 0;">New Authorization Detected</h3>
-      <p style="color: #cbd5e1; font-size: 0.72rem; margin: 0.4rem 0 0.8rem 0; line-height: 1.4;">
-        A new session was just authorized on <b>Telegram Web (Firefox / Frankfurt, Germany)</b> at IP <code>185.220.101.5</code>.
-      </p>
-      <div style="display: flex; gap: 0.5rem; justify-content: center;">
-        <button type="button" class="btn-tg-primary" style="padding: 0.5rem 0.8rem; font-size: 0.75rem;" onclick="confirmNewSessionAlert(true)">
-          ✓ Yes, It Was Me
-        </button>
-        <button type="button" style="background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #fca5a5; border-radius: 10px; padding: 0.5rem 0.8rem; font-size: 0.75rem; font-weight: 800; cursor: pointer;" onclick="confirmNewSessionAlert(false)">
-          ✕ Terminate Session
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================================
        EDIT PROFILE MODAL (Name, Username, Bio, Avatar)
        ======================================================================== -->
   <div class="profile-modal-overlay" id="editTgProfileModalOverlay" onclick="handleEditTgProfileModalBackdrop(event)">
@@ -1101,286 +956,13 @@
     </div>
   </div>
 
-  <!-- ========================================================================
-       EMOJI STATUS PICKER MODAL (account.updateEmojiStatus MTProto Specification)
-       ======================================================================== -->
-  <div class="profile-modal-overlay" id="emojiStatusModalOverlay" onclick="handleEmojiStatusModalBackdrop(event)">
-    <div class="profile-modal-box" onclick="event.stopPropagation()">
-      <button class="modal-close-btn" onclick="closeEmojiStatusPicker()">✕</button>
-      <div style="padding: 1.25rem 1rem;">
-        <div style="text-align: center; margin-bottom: 0.85rem;">
-          <h3 style="font-size: 1.1rem; font-weight: 800; color: #fff;">Choose Emoji Status</h3>
-          <p style="font-size: 0.72rem; color: #94a3b8; margin-top: 2px;">Display a Telegram Premium status badge next to your name</p>
-        </div>
-
-        <div class="tg-emoji-picker-grid" id="tgEmojiPickerGrid">
-          <!-- Dynamically populated -->
-        </div>
-
-        <button type="button" class="btn-admin-modal-cancel" style="width: 100%;" onclick="closeEmojiStatusPicker()">Close</button>
-      </div>
-    </div>
-  </div>
-
-
-  <!-- Admin Modal 1: Create / Edit Task Mission Modal (Supports Single & Multiple Bulk Creation) -->
-  <!-- ========================================================================
-       FLOATING TELEGRAM IN-APP PUSH BANNER (Real-time Push Updates)
-       ======================================================================== -->
-  <div class="tg-push-banner-container" id="tgPushBannerContainer" style="display: none;" onclick="handlePushBannerClick()">
-    <div class="tg-push-banner-box">
-      <div class="tg-push-banner-top">
-        <div class="tg-push-banner-app">
-          <div class="tg-push-banner-icon" id="tgPushBannerIcon">💬</div>
-          <span class="tg-push-banner-appname" id="tgPushBannerSender">Telegram</span>
-        </div>
-        <div class="tg-push-banner-meta">
-          <span class="tg-push-banner-time">now</span>
-          <button type="button" class="tg-push-banner-close" onclick="dismissPushBanner(event)">✕</button>
-        </div>
-      </div>
-      <div class="tg-push-banner-title" id="tgPushBannerTitle">New Message</div>
-      <div class="tg-push-banner-body" id="tgPushBannerBody">You have a new message</div>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       TELEGRAM PUSH NOTIFICATIONS CENTER MODAL (MTProto Handling PUSH-notifications)
-       ======================================================================== -->
-  <div class="profile-modal-overlay" id="tgPushNotificationsModalOverlay" onclick="handlePushModalBackdrop(event)">
-    <div class="profile-modal-box tg-push-modal-wrapper" onclick="event.stopPropagation()">
-      <button class="modal-close-btn" onclick="closeTgPushNotificationsModal()">✕</button>
-
-      <!-- Header -->
-      <div class="tg-auth-header">
-        <div class="tg-auth-icon-wrap" style="background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.4);">
-          <span style="font-size: 1.35rem;">🔔</span>
-        </div>
-        <h3 class="tg-auth-title">Push Notifications (MTProto)</h3>
-        <p class="tg-auth-subtitle"><code>account.registerDevice</code> &bull; Web Push (RFC 8291) &bull; FCM / APNS</p>
-      </div>
-
-      <!-- Push Modal Tabs -->
-      <div class="tg-auth-tabs">
-        <button type="button" class="tg-auth-tab-btn active" id="tabBtnPushStatus" onclick="switchPushModalTab('status')">⚙️ Status &amp; Token</button>
-        <button type="button" class="tg-auth-tab-btn" id="tabBtnPushSim" onclick="switchPushModalTab('sim')">⚡ Simulator</button>
-        <button type="button" class="tg-auth-tab-btn" id="tabBtnPushPrefs" onclick="switchPushModalTab('prefs')">🎛️ Preferences</button>
-        <button type="button" class="tg-auth-tab-btn" id="tabBtnPushLogs" onclick="switchPushModalTab('logs')">📋 History Log</button>
-      </div>
-
-      <!-- TAB 1: DEVICE REGISTRATION & TOKEN STATUS -->
-      <div class="tg-push-tab-view" id="pushTabViewStatus">
-        <div class="tg-push-device-card">
-          <div class="tg-push-card-row">
-            <span class="tg-field-label" style="margin:0;">Subscription State</span>
-            <span class="tg-push-pill active" id="tgPushSubStateBadge">🟢 Registered (Valid 24h)</span>
-          </div>
-          <div class="tg-push-card-row" style="margin-top: 0.6rem;">
-            <span style="font-size: 0.72rem; color: #94a3b8;">Token Type:</span>
-            <span style="font-size: 0.72rem; color: #ffffff; font-weight: 700;">10 - Web Push (RFC 8291)</span>
-          </div>
-          <div class="tg-push-card-row" style="margin-top: 0.4rem;">
-            <span style="font-size: 0.72rem; color: #94a3b8;">Encryption:</span>
-            <span style="font-size: 0.72rem; color: #38bdf8; font-weight: 700;">P-256 ECDH + MTProto v2</span>
-          </div>
-          <div class="tg-push-token-box" id="tgPushTokenDisplay">
-            endpoint: https://fcm.googleapis.com/fcm/send/web_push_98a72...<br/>
-            p256dh: BNq48aKM... | auth: s81j49Xz...
-          </div>
-        </div>
-
-        <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.8rem;">
-          <button type="button" class="btn-tg-primary" onclick="handleRegisterDevice(true)">
-            <span>✓ Re-Register Device (account.registerDevice)</span>
-          </button>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
-            <button type="button" class="btn-push-action secondary" onclick="handleUnregisterDevice()">
-              ✕ Unregister Device
-            </button>
-            <button type="button" class="btn-push-action permission" onclick="requestBrowserPushPermission()">
-              🔔 Browser Permission
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 2: LIVE MTPROTO PUSH SIMULATOR -->
-      <div class="tg-push-tab-view" id="pushTabViewSim" style="display: none;">
-        <div style="font-size: 0.72rem; color: #94a3b8; margin-bottom: 0.6rem;">
-          Click any MTProto event template to trigger an instant real-time notification with audio chime:
-        </div>
-
-        <!-- Simulation Grid -->
-        <div class="tg-sim-grid">
-          <!-- Stars & Gifts Category -->
-          <div class="tg-sim-card" onclick="simulatePushEvent('MESSAGE_STARGIFT', ['Pavel Durov', '100'])">
-            <div class="tg-sim-card-top">
-              <span class="tg-sim-type">MESSAGE_STARGIFT</span>
-              <span class="tg-sim-star">⭐ Stars</span>
-            </div>
-            <div class="tg-sim-text">Pavel sent you a Gift worth 100 Stars!</div>
-          </div>
-
-          <div class="tg-sim-card" onclick="simulatePushEvent('CHANNEL_MESSAGE_GIVEAWAY_STARS', ['Nova Channel', '5 winners', '500'])">
-            <div class="tg-sim-card-top">
-              <span class="tg-sim-type">CHANNEL_MESSAGE_GIVEAWAY_STARS</span>
-              <span class="tg-sim-star">⭐ Stars</span>
-            </div>
-            <div class="tg-sim-text">Nova Channel posted a giveaway of 500 stars!</div>
-          </div>
-
-          <div class="tg-sim-card" onclick="simulatePushEvent('MESSAGE_GIFTCODE', ['Alex', '3 months'])">
-            <div class="tg-sim-card-top">
-              <span class="tg-sim-type">MESSAGE_GIFTCODE</span>
-              <span style="color: #c084fc; font-size: 0.62rem; font-weight: 800;">🎁 Premium</span>
-            </div>
-            <div class="tg-sim-text">Alex sent you a Gift Code for 3m Telegram Premium</div>
-          </div>
-
-          <!-- Messages Category -->
-          <div class="tg-sim-card" onclick="simulatePushEvent('MESSAGE_TEXT', ['Telegram', 'Your authorization code is 78219'])">
-            <div class="tg-sim-card-top">
-              <span class="tg-sim-type">MESSAGE_TEXT</span>
-              <span style="color: #38bdf8; font-size: 0.62rem; font-weight: 800;">💬 Direct</span>
-            </div>
-            <div class="tg-sim-text">Telegram: Your authorization code is 78219</div>
-          </div>
-
-          <div class="tg-sim-card" onclick="simulatePushEvent('CHAT_MESSAGE_TEXT', ['Elena', 'Nova Tasks Global', 'Let\'s finish the daily task!'])">
-            <div class="tg-sim-card-top">
-              <span class="tg-sim-type">CHAT_MESSAGE_TEXT</span>
-              <span style="color: #38bdf8; font-size: 0.62rem; font-weight: 800;">👥 Group</span>
-            </div>
-            <div class="tg-sim-text">Elena @ Nova Tasks: Let's finish the daily task!</div>
-          </div>
-
-          <div class="tg-sim-card" onclick="simulatePushEvent('REACT_TEXT', ['David', '🔥', 'Welcome to Nova!'])">
-            <div class="tg-sim-card-top">
-              <span class="tg-sim-type">REACT_TEXT</span>
-              <span style="color: #f97316; font-size: 0.62rem; font-weight: 800;">🔥 Reaction</span>
-            </div>
-            <div class="tg-sim-text">David: 🔥 to your message "Welcome to Nova!"</div>
-          </div>
-
-          <!-- Calls Category -->
-          <div class="tg-sim-card" onclick="simulatePushEvent('PHONE_CALL_REQUEST', ['Anna Smith'])">
-            <div class="tg-sim-card-top">
-              <span class="tg-sim-type">PHONE_CALL_REQUEST</span>
-              <span style="color: #10b981; font-size: 0.62rem; font-weight: 800;">📞 Call</span>
-            </div>
-            <div class="tg-sim-text">Anna Smith is calling you!</div>
-          </div>
-
-          <!-- Security Category -->
-          <div class="tg-sim-card" onclick="simulatePushEvent('AUTH_REGION', ['Firefox Linux', 'Frankfurt, Germany'])">
-            <div class="tg-sim-card-top">
-              <span class="tg-sim-type">AUTH_REGION</span>
-              <span style="color: #ef4444; font-size: 0.62rem; font-weight: 800;">🔒 Security</span>
-            </div>
-            <div class="tg-sim-text">New login from unrecognized device Firefox Linux, location: Frankfurt</div>
-          </div>
-
-          <!-- Service Announcement Category -->
-          <div class="tg-sim-card" onclick="simulatePushEvent('MESSAGE_ANNOUNCEMENT', [], '⚡ Telegram Stars 2.0 update is live with 50% extra bonuses on referrals!')">
-            <div class="tg-sim-card-top">
-              <span class="tg-sim-type">MESSAGE_ANNOUNCEMENT</span>
-              <span style="color: #fbbf24; font-size: 0.62rem; font-weight: 800;">📢 Official</span>
-            </div>
-            <div class="tg-sim-text">Telegram Stars 2.0 update is live with 50% extra bonuses!</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 3: NOTIFICATION PREFERENCES -->
-      <div class="tg-push-tab-view" id="pushTabViewPrefs" style="display: none;">
-        <div class="tg-push-prefs-list">
-          <div class="tg-pref-row">
-            <div>
-              <div class="tg-pref-label">Private Messages (MESSAGE_TEXT)</div>
-              <div class="tg-pref-desc">Notifications for 1-on-1 private conversations</div>
-            </div>
-            <input type="checkbox" id="prefTgPrivateMsgs" class="tg-pref-toggle" checked onchange="savePushPreferences()" />
-          </div>
-
-          <div class="tg-pref-row">
-            <div>
-              <div class="tg-pref-label">Groups &amp; Channels (CHAT_MESSAGE_TEXT)</div>
-              <div class="tg-pref-desc">Mentions and new posts in subscribed channels</div>
-            </div>
-            <input type="checkbox" id="prefTgGroupMsgs" class="tg-pref-toggle" checked onchange="savePushPreferences()" />
-          </div>
-
-          <div class="tg-pref-row">
-            <div>
-              <div class="tg-pref-label">Stars &amp; Gifts (MESSAGE_STARGIFT)</div>
-              <div class="tg-pref-desc">Alerts when you receive Telegram Stars or Gifts</div>
-            </div>
-            <input type="checkbox" id="prefTgStarsGifts" class="tg-pref-toggle" checked onchange="savePushPreferences()" />
-          </div>
-
-          <div class="tg-pref-row">
-            <div>
-              <div class="tg-pref-label">Audio Chimes (sound1.mp3)</div>
-              <div class="tg-pref-desc">Play Telegram synthesized alert tone on receive</div>
-            </div>
-            <input type="checkbox" id="prefTgAudioChime" class="tg-pref-toggle" checked onchange="savePushPreferences()" />
-          </div>
-
-          <div class="tg-pref-row">
-            <div>
-              <div class="tg-pref-label">Message Previews</div>
-              <div class="tg-pref-desc">Show sender name and message content in banner</div>
-            </div>
-            <input type="checkbox" id="prefTgMsgPreviews" class="tg-pref-toggle" checked onchange="savePushPreferences()" />
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 4: RECENT PUSH HISTORY LOG -->
-      <div class="tg-push-tab-view" id="pushTabViewLogs" style="display: none;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-          <span style="font-size: 0.72rem; color: #94a3b8;">Recent Incoming Notifications</span>
-          <button type="button" class="tg-link-action" onclick="clearPushHistory()">Clear History</button>
-        </div>
-        <div class="tg-push-logs-list" id="tgPushLogsList">
-          <!-- Populated by JS -->
-          <div style="text-align: center; color: #64748b; font-size: 0.74rem; padding: 1.5rem 0;">No notifications received yet.</div>
-        </div>
-      </div>
-
-    </div>
-  </div>
-
   <!-- Toast Notification Element -->
   <div class="profile-toast" id="profileToast"></div>
 
-  <!-- Firebase Cloud Sync & Analytics Connection -->
+  <!-- Cloud Sync Connection -->
   <script type="module" src="../../firebase-config.js"></script>
-  <script src="../../telegram-stars.js" defer></script>
   <script src="../../task-engine.js" defer></script>
   <script src="script.js" defer></script>
-
-  <!-- ========================================================================
-       MODAL: SLIDE SIGN OUT CONFIRMATION MODAL
-       ======================================================================== -->
-  <div class="profile-modal-overlay" id="profileSignOutModalOverlay" onclick="handleSignOutModalBackdropClick(event)">
-    <div class="profile-modal-box slide-signout-card" onclick="event.stopPropagation()" style="max-width: 340px; text-align: center; border: 1.5px solid rgba(239, 68, 68, 0.45); box-shadow: 0 12px 36px rgba(239, 68, 68, 0.25);">
-      <div style="font-size: 2.8rem; margin-bottom: 0.4rem;">🚪</div>
-      <h3 style="font-size: 1.25rem; font-weight: 800; color: #ffffff; margin-bottom: 0.35rem;">Sign Out Account?</h3>
-      <p style="font-size: 0.8rem; color: #94a3b8; line-height: 1.45; margin-bottom: 1.25rem;">
-        Are you sure you want to sign out? Your balances and completed missions will remain securely saved.
-      </p>
-      <div style="display: flex; gap: 0.6rem; justify-content: center;">
-        <button type="button" class="btn-admin-modal-cancel" onclick="closeProfileSignOutModal()" style="flex: 1; padding: 0.65rem; border-radius: 10px; font-weight: 700;">
-          Cancel
-        </button>
-        <button type="button" onclick="confirmProfileSignOut()" style="flex: 1; padding: 0.65rem; border-radius: 10px; font-weight: 800; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: #ffffff; border: 1px solid #f87171; box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4); cursor: pointer;">
-          Sign Out ➔
-        </button>
-      </div>
-    </div>
-  </div>
-
   <script src="../../daily-streak.js" defer></script>
   <script src="../../tap-video-fx.js" defer></script>
 </body>

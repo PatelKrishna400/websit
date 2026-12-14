@@ -91,7 +91,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof renderTgProfileUI === 'function') renderTgProfileUI();
   if (typeof updateProfileOverviewStats === 'function') updateProfileOverviewStats();
   if (typeof updateFutureTokensUI === 'function') updateFutureTokensUI();
-  if (typeof initTgPushSystem === 'function') initTgPushSystem();
   if (typeof updateDailyStreakHeaderDisplays === 'function') updateDailyStreakHeaderDisplays();
 });
 
@@ -761,11 +760,11 @@ async function handleFirebaseEmailAuthSubmit() {
   // Loading state
   const originalText = submitText ? submitText.textContent : 'Submit';
   if (submitBtn) submitBtn.disabled = true;
-  if (submitText) submitText.textContent = 'Authenticating with Firebase...';
+  if (submitText) submitText.textContent = 'Signing in...';
 
   try {
     if (!window.Firebase) {
-      throw new Error('Firebase services are still initializing. Please wait a moment.');
+      throw new Error('Account services are still initializing. Please wait a moment.');
     }
 
     let result = null;
@@ -779,7 +778,7 @@ async function handleFirebaseEmailAuthSubmit() {
     if (result && result.success) {
       const user = result.user;
       showFbAuthBanner('success', `Success! Authenticated as ${user.email}.`);
-      showToast(`🔥 Authenticated with Firebase: ${user.email}`);
+      showToast(`✅ Signed in: ${user.email}`);
 
       // Refresh site header & profile session UI
       updatePlayerSessionUI();
@@ -792,8 +791,8 @@ async function handleFirebaseEmailAuthSubmit() {
       showFbAuthBanner('error', result ? result.error : 'Authentication failed.');
     }
   } catch (err) {
-    console.error("[Firebase Auth Submit]", err);
-    showFbAuthBanner('error', err.message || 'Error communicating with Firebase.');
+    console.error("[Account Auth Submit]", err);
+    showFbAuthBanner('error', err.message || 'Unable to connect right now. Please try again.');
   } finally {
     if (submitBtn) submitBtn.disabled = false;
     if (submitText) submitText.textContent = originalText;
@@ -804,7 +803,7 @@ async function handleFirebaseSignOut() {
   if (window.Firebase && typeof window.Firebase.signOutUser === 'function') {
     await window.Firebase.signOutUser();
   }
-  showToast('🔒 Signed out from Firebase.');
+  showToast('🔒 Signed out safely.');
   updatePlayerSessionUI();
   updateFbAuthModalUI();
 }
@@ -817,7 +816,7 @@ async function handleFirebasePasswordReset() {
     return;
   }
 
-  showFbAuthBanner('info', 'Sending password reset email via Firebase...');
+  showFbAuthBanner('info', 'Sending password reset email...');
   try {
     const res = await window.Firebase.sendPasswordReset(email);
     if (res && res.success) {
@@ -1377,73 +1376,8 @@ function completeTgAuthorization(userData) {
   } catch (e) {}
 }
 
-// Active Devices & Sessions Modal Management
-function openTgActiveSessionsModal() {
-  const modal = document.getElementById('tgActiveSessionsModalOverlay');
-  if (modal) {
-    modal.classList.add('active');
-    modal.style.display = 'flex';
-  }
-  updateFutureTokensUI();
-}
-
-function closeTgActiveSessionsModal() {
-  const modal = document.getElementById('tgActiveSessionsModalOverlay');
-  if (modal) {
-    modal.classList.remove('active');
-    modal.style.display = 'none';
-  }
-}
-
-function handleActiveSessionsModalBackdrop(event) {
-  if (event && (event.target.id === 'tgActiveSessionsModalOverlay' || event.target.classList.contains('profile-modal-overlay'))) {
-    closeTgActiveSessionsModal();
-  }
-}
-
-function terminateSingleSession(cardId) {
-  const card = document.getElementById(cardId);
-  if (card) {
-    card.style.opacity = '0.4';
-    card.style.pointerEvents = 'none';
-    card.innerHTML += `<div style="color: #ef4444; font-size: 0.65rem; font-weight: 800; margin-top: 4px;">✓ Session Terminated (account.resetAuthorization)</div>`;
-    ProfileAudio.playClickSoft();
-    showToast('🛑 Session terminated successfully.');
-  }
-}
-
-function terminateAllOtherTgSessions() {
-  const list = document.getElementById('tgOtherSessionsList');
-  if (list) {
-    list.innerHTML = `<div style="text-align: center; padding: 1rem; color: #10b981; font-size: 0.76rem; font-weight: 700;">✓ All other sessions terminated (account.resetAuthorization). Only current session is active.</div>`;
-    ProfileAudio.playClickSoft();
-    showToast('🛑 Terminated all other active sessions.');
-  }
-}
-
-function triggerSimulatedNewAuthAlert() {
-  const alertModal = document.getElementById('tgNewSessionConfirmModal');
-  if (alertModal) {
-    alertModal.style.display = 'flex';
-    ProfileAudio.playWarningBuzzer();
-  }
-}
-
-function confirmNewSessionAlert(isConfirmed) {
-  const alertModal = document.getElementById('tgNewSessionConfirmModal');
-  if (alertModal) alertModal.style.display = 'none';
-
-  if (isConfirmed) {
-    showToast('✓ Session confirmed (account.changeAuthorizationSettings: confirmed=true).');
-  } else {
-    showToast('🛑 Session rejected and terminated (account.resetAuthorization).');
-  }
-}
-
 // =============================================================================
-
-// =============================================================================
-// UNIQUE REFERRAL CODE & FIREBASE SYNC (Per-Profile Different Code)
+// UNIQUE REFERRAL CODE & CLOUD SYNC (Per-Profile Different Code)
 // =============================================================================
 
 function getOrCreateReferralCode() {
@@ -1929,12 +1863,12 @@ async function handleVerifyFriendCode() {
     return;
   }
 
-  // Step 5: Firebase Cloud Verification in Progress
+  // Step 5: Cloud Verification in Progress
   statusBox.style.display = 'flex';
   statusBox.className = 'referral-verify-status verifying';
   statusBox.innerHTML = `
     <span>🔄</span>
-    <span>Connecting to Firebase... Verifying code <b>"${rawVal}"</b>...</span>
+    <span>Verifying invite code <b>"${rawVal}"</b>...</span>
   `;
   if (verifyBtn) verifyBtn.disabled = true;
   if (verifyBtnText) verifyBtnText.textContent = 'Verifying...';
@@ -1954,7 +1888,7 @@ async function handleVerifyFriendCode() {
       verifyResult = verifyReferralCodeFallback(rawVal, player.id);
     }
   } catch (err) {
-    console.warn('[Firebase Verification Error]:', err);
+    console.warn('[Code Verification Error]:', err);
     verifyResult = verifyReferralCodeFallback(rawVal, player.id);
   }
 
@@ -1962,7 +1896,7 @@ async function handleVerifyFriendCode() {
   if (!verifyResult || !verifyResult.valid) {
     statusBox.style.display = 'block';
     statusBox.className = 'referral-verify-status error';
-    statusBox.innerHTML = `❌ <b>Firebase Verification Failed:</b> ${escapeHtml(verifyResult?.error || 'Code not found in Firebase database.')}`;
+    statusBox.innerHTML = `❌ <b>Verification Failed:</b> ${escapeHtml(verifyResult?.error || 'Code not found in server database.')}`;
     if (verifyBtn) verifyBtn.disabled = false;
     if (verifyBtnText) verifyBtnText.textContent = 'Verify Code 🔍';
     claimRow.style.display = 'none';
@@ -1970,14 +1904,14 @@ async function handleVerifyFriendCode() {
     return;
   }
 
-  // SUCCESS: Firebase Verified!
+  // SUCCESS: Verified!
   pendingReferralReward = verifyResult;
 
   statusBox.style.display = 'block';
   statusBox.className = 'referral-verify-status verified';
   statusBox.innerHTML = `
-    <div>✅ <b>Firebase Verified!</b> Code is registered to <b>${escapeHtml(verifyResult.ownerName)}</b>.</div>
-    <div style="font-size: 0.68rem; margin-top: 0.15rem; color: #a7f3d0;">Verification passed via ${escapeHtml(verifyResult.source || 'Firebase Cloud')}. Claim button unlocked below!</div>
+    <div>✅ <b>Code Verified!</b> Registered to <b>${escapeHtml(verifyResult.ownerName)}</b>.</div>
+    <div style="font-size: 0.68rem; margin-top: 0.15rem; color: #a7f3d0;">Verification passed cleanly. Claim button unlocked below!</div>
   `;
 
   input.disabled = true;
@@ -2608,87 +2542,17 @@ function saveEditTgProfileForm(e) {
   showToast('Profile Updated Successfully! ✓');
 }
 
-// Emoji Status Picker
-function openEmojiStatusPicker() {
-  const grid = document.getElementById('tgEmojiPickerGrid');
-  if (grid) {
-    const p = getTgProfile();
-    grid.innerHTML = TG_STATUS_EMOJIS.map(em => `
-      <div class="tg-emoji-picker-item ${em === p.emojiStatus ? 'active' : ''}" onclick="setEmojiStatus('${em}')">
-        ${em}
-      </div>
-    `).join('');
-  }
-
-  const overlay = document.getElementById('emojiStatusModalOverlay');
-  if (overlay) overlay.style.display = 'flex';
-}
-
-function closeEmojiStatusPicker() {
-  const overlay = document.getElementById('emojiStatusModalOverlay');
-  if (overlay) overlay.style.display = 'none';
-}
-
-function handleEmojiStatusModalBackdrop(e) {
-  if (e.target && e.target.id === 'emojiStatusModalOverlay') {
-    closeEmojiStatusPicker();
-  }
-}
-
-function setEmojiStatus(emoji) {
-  const p = getTgProfile();
-  p.emojiStatus = emoji;
-  saveTgProfile(p);
-  closeEmojiStatusPicker();
-  showToast(`Emoji Status updated to ${emoji} ✨`);
-}
-
-// Audio Player for Music Tab
-function toggleTgProfileMusic() {
-  const btn = document.getElementById('btnTgPlayMusic');
-  if (!currentMusicPlaying) {
-    currentMusicPlaying = true;
-    if (btn) btn.textContent = '⏸';
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) {
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(440, ctx.currentTime);
-        gain.gain.setValueAtTime(0.04, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.5);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 1.5);
-      }
-    } catch (e) {}
-    showToast('Playing: Nova Cyber Wave 🎵');
-  } else {
-    currentMusicPlaying = false;
-    if (btn) btn.textContent = '▶';
-    showToast('Paused track ⏸');
-  }
-}
-
-// Expose Telegram Profile API to window
+// Expose Profile UI API to window
 window.openEditTgProfileModal = openEditTgProfileModal;
 window.closeEditTgProfileModal = closeEditTgProfileModal;
 window.handleEditTgProfileModalBackdrop = handleEditTgProfileModalBackdrop;
 window.selectEditAvatar = selectEditAvatar;
 window.saveEditTgProfileForm = saveEditTgProfileForm;
-window.openEmojiStatusPicker = openEmojiStatusPicker;
-window.closeEmojiStatusPicker = closeEmojiStatusPicker;
-window.handleEmojiStatusModalBackdrop = handleEmojiStatusModalBackdrop;
-window.setEmojiStatus = setEmojiStatus;
 window.setTgProfileAccentColor = setTgProfileAccentColor;
 window.switchTgProfileTab = switchTgProfileTab;
 window.toggleOnlineStatus = toggleOnlineStatus;
 window.copyProfileUsername = copyProfileUsername;
 window.openPersonalChannelLink = openPersonalChannelLink;
-window.toggleTgProfileMusic = toggleTgProfileMusic;
 
 function getLiveProfileStreakCount() {
   if (typeof window.getDailyStreakState === 'function') {
@@ -2877,505 +2741,6 @@ window.simulateQrLoginApprove = simulateQrLoginApprove;
 window.handlePasskeyAuth = handlePasskeyAuth;
 window.handleBotTokenAuth = handleBotTokenAuth;
 window.handleFutureTokenLogin = handleFutureTokenLogin;
-window.openTgActiveSessionsModal = openTgActiveSessionsModal;
-window.closeTgActiveSessionsModal = closeTgActiveSessionsModal;
-window.handleActiveSessionsModalBackdrop = handleActiveSessionsModalBackdrop;
-window.terminateSingleSession = terminateSingleSession;
-window.terminateAllOtherTgSessions = terminateAllOtherTgSessions;
-window.triggerSimulatedNewAuthAlert = triggerSimulatedNewAuthAlert;
-window.confirmNewSessionAlert = confirmNewSessionAlert;
-
-// =============================================================================
-// TELEGRAM PUSH NOTIFICATIONS ENGINE (MTProto Handling PUSH-notifications)
-// =============================================================================
-const TG_PUSH_SUB_KEY = 'task_game_tg_push_subscription';
-const TG_PUSH_PREFS_KEY = 'task_game_tg_push_prefs';
-const TG_PUSH_HISTORY_KEY = 'task_game_tg_push_history';
-
-let tgPushBannerTimer = null;
-
-// Official MTProto loc_key template dictionary
-const TG_PUSH_TEMPLATES = {
-  MESSAGE_STARGIFT: '{1} sent you a Gift worth {2} Stars',
-  MESSAGE_UNIQUE_STARGIFT: '{1} transferred you a Gift!',
-  CHANNEL_MESSAGE_GIVEAWAY_STARS: '{1} posted a giveaway of {3} stars {2}',
-  MESSAGE_GIFTCODE: '{1} sent you a Gift Code for {2} of Telegram Premium',
-  CHAT_MESSAGE_PAID_MEDIA: '{1} posted a paid post in {2} group for {3} star',
-  MESSAGE_TEXT: '{1}: {2}',
-  CHAT_MESSAGE_TEXT: '{1} @ {2}: {3}',
-  CHANNEL_MESSAGE_TEXT: '{1}: {2}',
-  PINNED_TEXT: '{1} pinned "{2}"',
-  CONTACT_JOINED: '{1} joined Telegram!',
-  REACT_TEXT: '{1}: {2} to your "{3}"',
-  CHAT_REACT_TEXT: '{1}: {3} in {2} to your "{4}"',
-  PHONE_CALL_REQUEST: '{1} is calling you!',
-  PHONE_CALL_MISSED: 'You missed a call from {1}',
-  AUTH_REGION: 'New login from unrecognized device {1}, location: {2}',
-  AUTH_UNKNOWN: 'New login from unrecognized device {1}',
-  MESSAGE_ANNOUNCEMENT: '{message}',
-  CHAT_ADD_YOU: '{1} invited you to the group {2}',
-  MESSAGE_GAME: '{1} invited you to play {2}'
-};
-
-function getPushSubscription() {
-  try {
-    const raw = localStorage.getItem(TG_PUSH_SUB_KEY);
-    return raw ? JSON.parse(raw) : {
-      registered: true,
-      tokenType: 10,
-      endpoint: 'https://fcm.googleapis.com/fcm/send/web_push_' + Math.random().toString(36).substr(2, 10),
-      p256dh: 'BNq48aKM' + Math.random().toString(36).substr(2, 14),
-      auth: 's81j49Xz' + Math.random().toString(36).substr(2, 8),
-      registeredAt: Date.now()
-    };
-  } catch (e) {
-    return { registered: true, tokenType: 10, registeredAt: Date.now() };
-  }
-}
-
-function savePushSubscription(sub) {
-  try {
-    localStorage.setItem(TG_PUSH_SUB_KEY, JSON.stringify(sub));
-    updatePushBadgeUI();
-  } catch (e) {}
-}
-
-function getPushPreferences() {
-  try {
-    const raw = localStorage.getItem(TG_PUSH_PREFS_KEY);
-    return raw ? JSON.parse(raw) : {
-      privateMsgs: true,
-      groupMsgs: true,
-      starsGifts: true,
-      audioChime: true,
-      msgPreviews: true
-    };
-  } catch (e) {
-    return { privateMsgs: true, groupMsgs: true, starsGifts: true, audioChime: true, msgPreviews: true };
-  }
-}
-
-function savePushPreferences() {
-  const prefs = {
-    privateMsgs: document.getElementById('prefTgPrivateMsgs')?.checked ?? true,
-    groupMsgs: document.getElementById('prefTgGroupMsgs')?.checked ?? true,
-    starsGifts: document.getElementById('prefTgStarsGifts')?.checked ?? true,
-    audioChime: document.getElementById('prefTgAudioChime')?.checked ?? true,
-    msgPreviews: document.getElementById('prefTgMsgPreviews')?.checked ?? true
-  };
-  localStorage.setItem(TG_PUSH_PREFS_KEY, JSON.stringify(prefs));
-  showToast('✓ Notification preferences saved.');
-}
-
-function loadPushPreferencesUI() {
-  const prefs = getPushPreferences();
-  const p1 = document.getElementById('prefTgPrivateMsgs');
-  const p2 = document.getElementById('prefTgGroupMsgs');
-  const p3 = document.getElementById('prefTgStarsGifts');
-  const p4 = document.getElementById('prefTgAudioChime');
-  const p5 = document.getElementById('prefTgMsgPreviews');
-
-  if (p1) p1.checked = prefs.privateMsgs;
-  if (p2) p2.checked = prefs.groupMsgs;
-  if (p3) p3.checked = prefs.starsGifts;
-  if (p4) p4.checked = prefs.audioChime;
-  if (p5) p5.checked = prefs.msgPreviews;
-}
-
-function getPushHistory() {
-  try {
-    const raw = localStorage.getItem(TG_PUSH_HISTORY_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch (e) {
-    return [];
-  }
-}
-
-function savePushHistory(history) {
-  try {
-    localStorage.setItem(TG_PUSH_HISTORY_KEY, JSON.stringify(history.slice(0, 30)));
-    renderPushHistory();
-  } catch (e) {}
-}
-
-function clearPushHistory() {
-  localStorage.removeItem(TG_PUSH_HISTORY_KEY);
-  renderPushHistory();
-  showToast('✓ Notification history cleared.');
-}
-
-function initTgPushSystem() {
-  updatePushBadgeUI();
-  loadPushPreferencesUI();
-  renderPushHistory();
-
-  // Check 24-hour re-registration per MTProto spec
-  const sub = getPushSubscription();
-  if (sub && sub.registered) {
-    const hoursSince = (Date.now() - (sub.registeredAt || 0)) / (1000 * 60 * 60);
-    if (hoursSince >= 24) {
-      handleRegisterDevice(false);
-    }
-  }
-}
-
-function updatePushBadgeUI() {
-  const sub = getPushSubscription();
-  const badge = document.getElementById('tgPushRegisteredBadge');
-  const stateBadge = document.getElementById('tgPushSubStateBadge');
-
-  if (badge) {
-    badge.textContent = sub.registered ? 'WebPush: Active' : 'Push: Muted';
-    badge.style.color = sub.registered ? '#34d399' : '#f87171';
-    badge.style.borderColor = sub.registered ? 'rgba(16, 185, 129, 0.35)' : 'rgba(239, 68, 68, 0.35)';
-  }
-  if (stateBadge) {
-    stateBadge.textContent = sub.registered ? '🟢 Registered (Valid 24h)' : '🔴 Unregistered (Muted)';
-    stateBadge.className = sub.registered ? 'tg-push-pill active' : 'tg-push-pill offline';
-  }
-}
-
-function openTgPushNotificationsModal() {
-  const modal = document.getElementById('tgPushNotificationsModalOverlay');
-  if (modal) {
-    modal.classList.add('active');
-    modal.style.display = 'flex';
-  }
-  switchPushModalTab('status');
-  updatePushBadgeUI();
-  loadPushPreferencesUI();
-  renderPushHistory();
-}
-
-function closeTgPushNotificationsModal() {
-  const modal = document.getElementById('tgPushNotificationsModalOverlay');
-  if (modal) {
-    modal.classList.remove('active');
-    modal.style.display = 'none';
-  }
-}
-
-function handlePushModalBackdrop(event) {
-  if (event && (event.target.id === 'tgPushNotificationsModalOverlay' || event.target.classList.contains('profile-modal-overlay'))) {
-    closeTgPushNotificationsModal();
-  }
-}
-
-function switchPushModalTab(tabName) {
-  const tabs = ['status', 'sim', 'prefs', 'logs'];
-  tabs.forEach(tab => {
-    const btn = document.getElementById('tabBtnPush' + capitalize(tab));
-    if (btn) btn.classList.toggle('active', tab === tabName);
-
-    const view = document.getElementById('pushTabView' + capitalize(tab));
-    if (view) view.style.display = (tab === tabName) ? 'block' : 'none';
-  });
-}
-
-function handleRegisterDevice(showNotice = true) {
-  const sub = {
-    registered: true,
-    tokenType: 10,
-    endpoint: 'https://fcm.googleapis.com/fcm/send/web_push_' + Math.random().toString(36).substr(2, 10),
-    p256dh: 'BNq48aKM' + Math.random().toString(36).substr(2, 14),
-    auth: 's81j49Xz' + Math.random().toString(36).substr(2, 8),
-    registeredAt: Date.now()
-  };
-  savePushSubscription(sub);
-
-  const displayEl = document.getElementById('tgPushTokenDisplay');
-  if (displayEl) {
-    displayEl.innerHTML = `endpoint: ${sub.endpoint.slice(0, 48)}...<br/>p256dh: ${sub.p256dh} | auth: ${sub.auth}`;
-  }
-
-  ProfileAudio.playClickSoft();
-  if (showNotice) {
-    showToast('✓ Device registered with MTProto push server (account.registerDevice)!');
-  }
-}
-
-function handleUnregisterDevice() {
-  const sub = getPushSubscription();
-  sub.registered = false;
-  savePushSubscription(sub);
-
-  ProfileAudio.playWarningBuzzer();
-  showToast('✕ Device unregistered (account.unregisterDevice). Notifications muted.');
-}
-
-function requestBrowserPushPermission() {
-  if ('Notification' in window) {
-    Notification.requestPermission().then(permission => {
-      if (permission === 'granted') {
-        showToast('🔔 Browser Push Notification permission GRANTED!');
-        handleRegisterDevice(false);
-      } else {
-        showToast('⚠️ Push permission: ' + permission);
-      }
-    });
-  } else {
-    showToast('ℹ️ Web Push supported via in-app banner chime.');
-  }
-}
-
-// Synthesize Telegram notification sound using Web Audio API
-function playTgNotificationChime() {
-  const prefs = getPushPreferences();
-  if (!prefs.audioChime) return;
-
-  try {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    const ctx = new AudioContext();
-
-    // Chime Note 1: 587.33 Hz (D5)
-    const osc1 = ctx.createOscillator();
-    const gain1 = ctx.createGain();
-    osc1.type = 'sine';
-    osc1.frequency.setValueAtTime(587.33, ctx.currentTime);
-    gain1.gain.setValueAtTime(0.18, ctx.currentTime);
-    gain1.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-    osc1.connect(gain1);
-    gain1.connect(ctx.destination);
-    osc1.start(ctx.currentTime);
-    osc1.stop(ctx.currentTime + 0.35);
-
-    // Chime Note 2: 880 Hz (A5)
-    const osc2 = ctx.createOscillator();
-    const gain2 = ctx.createGain();
-    osc2.type = 'sine';
-    osc2.frequency.setValueAtTime(880, ctx.currentTime + 0.1);
-    gain2.gain.setValueAtTime(0.22, ctx.currentTime + 0.1);
-    gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
-    osc2.connect(gain2);
-    gain2.connect(ctx.destination);
-    osc2.start(ctx.currentTime + 0.1);
-    osc2.stop(ctx.currentTime + 0.5);
-  } catch (e) {}
-}
-
-function formatTgPushTemplate(locKey, locArgs = [], custom = {}, message = '') {
-  let template = TG_PUSH_TEMPLATES[locKey] || '{1}';
-  if (locKey === 'MESSAGE_ANNOUNCEMENT') {
-    return message || custom.message || 'Official Announcement from Telegram';
-  }
-
-  locArgs.forEach((arg, index) => {
-    const placeholder = `{${index + 1}}`;
-    template = template.replace(new RegExp(placeholder, 'g'), arg);
-  });
-  return template;
-}
-
-function simulatePushEvent(locKey, locArgs = [], customMessage = '') {
-  const sub = getPushSubscription();
-  if (!sub.registered) {
-    showToast('⚠️ Notifications are currently muted (account.unregisterDevice). Re-register to receive alerts.');
-    return;
-  }
-
-  const prefs = getPushPreferences();
-
-  // Filter check
-  if (locKey.startsWith('MESSAGE_STARGIFT') || locKey.includes('STARS') || locKey.includes('GIFT')) {
-    if (!prefs.starsGifts) return;
-  } else if (locKey.startsWith('CHAT_') || locKey.startsWith('CHANNEL_')) {
-    if (!prefs.groupMsgs) return;
-  } else if (locKey.startsWith('MESSAGE_')) {
-    if (!prefs.privateMsgs) return;
-  }
-
-  const rawFormatted = formatTgPushTemplate(locKey, locArgs, {}, customMessage);
-
-  // Icon mapping
-  let icon = '💬';
-  let title = 'Telegram Notification';
-  let sender = 'Telegram';
-
-  if (locKey.includes('STARGIFT') || locKey.includes('STARS')) {
-    icon = '⭐';
-    title = 'Telegram Stars';
-    sender = locArgs[0] || 'Telegram Stars';
-  } else if (locKey.includes('CALL')) {
-    icon = '📞';
-    title = 'Incoming Call';
-    sender = locArgs[0] || 'Call';
-  } else if (locKey.includes('REACT')) {
-    icon = '🔥';
-    title = 'New Reaction';
-    sender = locArgs[0] || 'Reaction';
-  } else if (locKey.includes('AUTH')) {
-    icon = '🔒';
-    title = 'Security Alert';
-    sender = 'Security Service';
-  } else if (locKey.includes('ANNOUNCEMENT')) {
-    icon = '📢';
-    title = 'Announcement';
-    sender = 'Telegram Team';
-  } else if (locArgs.length > 0) {
-    sender = locArgs[0];
-  }
-
-  const pushPayload = {
-    id: 'push_' + Date.now(),
-    locKey: locKey,
-    sender: sender,
-    title: title,
-    body: prefs.msgPreviews ? rawFormatted : 'You have a new message',
-    icon: icon,
-    timestamp: Date.now()
-  };
-
-  showFloatingTgPushBanner(pushPayload);
-
-  // Store in history
-  const history = getPushHistory();
-  history.unshift(pushPayload);
-  savePushHistory(history);
-
-  // Native notification if permitted
-  if ('Notification' in window && Notification.permission === 'granted') {
-    try {
-      new Notification(title, {
-        body: pushPayload.body,
-        icon: '../../assets/icon.png'
-      });
-    } catch (e) {}
-  }
-}
-
-function showFloatingTgPushBanner(push) {
-  const container = document.getElementById('tgPushBannerContainer');
-  const iconEl = document.getElementById('tgPushBannerIcon');
-  const senderEl = document.getElementById('tgPushBannerSender');
-  const titleEl = document.getElementById('tgPushBannerTitle');
-  const bodyEl = document.getElementById('tgPushBannerBody');
-
-  if (!container) return;
-
-  if (iconEl) iconEl.textContent = push.icon;
-  if (senderEl) senderEl.textContent = push.sender;
-  if (titleEl) titleEl.textContent = push.title;
-  if (bodyEl) bodyEl.textContent = push.body;
-
-  container.style.display = 'flex';
-  playTgNotificationChime();
-
-  if (tgPushBannerTimer) clearTimeout(tgPushBannerTimer);
-  tgPushBannerTimer = setTimeout(() => {
-    dismissPushBanner();
-  }, 5000);
-}
-
-function dismissPushBanner(e) {
-  if (e) e.stopPropagation();
-  const container = document.getElementById('tgPushBannerContainer');
-  if (container) container.style.display = 'none';
-  if (tgPushBannerTimer) clearTimeout(tgPushBannerTimer);
-}
-
-function handlePushBannerClick() {
-  dismissPushBanner();
-  openTgPushNotificationsModal();
-  switchPushModalTab('logs');
-}
-
-function renderPushHistory() {
-  const list = document.getElementById('tgPushLogsList');
-  if (!list) return;
-
-  const history = getPushHistory();
-  if (history.length === 0) {
-    list.innerHTML = `<div style="text-align: center; color: #64748b; font-size: 0.74rem; padding: 1.5rem 0;">No notifications received yet.</div>`;
-    return;
-  }
-
-  list.innerHTML = history.map(item => `
-    <div class="tg-log-item">
-      <div class="tg-log-top">
-        <span class="tg-log-loc-key">${escapeHtml(item.locKey)}</span>
-        <span class="tg-log-time">${new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
-      </div>
-      <div class="tg-log-text">${escapeHtml(item.body)}</div>
-    </div>
-  `).join('');
-}
-
-// Window Exports for Push Notifications
-window.openTgPushNotificationsModal = openTgPushNotificationsModal;
-window.closeTgPushNotificationsModal = closeTgPushNotificationsModal;
-window.handlePushModalBackdrop = handlePushModalBackdrop;
-window.switchPushModalTab = switchPushModalTab;
-window.handleRegisterDevice = handleRegisterDevice;
-window.handleUnregisterDevice = handleUnregisterDevice;
-window.requestBrowserPushPermission = requestBrowserPushPermission;
-window.simulatePushEvent = simulatePushEvent;
-window.savePushPreferences = savePushPreferences;
-window.clearPushHistory = clearPushHistory;
-window.dismissPushBanner = dismissPushBanner;
-window.handlePushBannerClick = handlePushBannerClick;
-
-
-
-
-
-
-
-
-// ============================================================================
-// PROFILE TAB SLIDE SIGN OUT MODAL HANDLERS
-// ============================================================================
-function openProfileSignOutModal() {
-  const modal = document.getElementById('profileSignOutModalOverlay');
-  if (modal) {
-    modal.style.display = 'flex';
-    setTimeout(() => modal.classList.add('active'), 10);
-  }
-}
-
-function closeProfileSignOutModal() {
-  const modal = document.getElementById('profileSignOutModalOverlay');
-  if (modal) {
-    modal.classList.remove('active');
-    setTimeout(() => { modal.style.display = 'none'; }, 200);
-  }
-}
-
-function handleSignOutModalBackdropClick(e) {
-  if (e.target && e.target.id === 'profileSignOutModalOverlay') {
-    closeProfileSignOutModal();
-  }
-}
-
-function confirmProfileSignOut() {
-  closeProfileSignOutModal();
-
-  // 1. Sign out Admin if active
-  sessionStorage.removeItem('admin_authenticated');
-  localStorage.removeItem('admin_authenticated');
-  const adminStatusTag = document.getElementById('adminStatusTag');
-  if (adminStatusTag) adminStatusTag.textContent = '🔒';
-
-  // 2. Sign out Firebase Auth if active
-  if (window.Firebase && typeof window.Firebase.signOutUser === 'function') {
-    try { window.Firebase.signOutUser(); } catch(e) {}
-  }
-
-  // 3. Mark player session logged out
-  localStorage.setItem('player_logged_in', 'false');
-  localStorage.removeItem('player_email');
-  localStorage.removeItem('player_uid');
-
-  showToast('🚪 Signed out safely.');
-  if (typeof updateProfileDisplays === 'function') updateProfileDisplays();
-  if (typeof updatePlayerSessionUI === 'function') updatePlayerSessionUI();
-  switchProfileTab('profile');
-}
-
-window.openProfileSignOutModal = openProfileSignOutModal;
-window.closeProfileSignOutModal = closeProfileSignOutModal;
-window.handleSignOutModalBackdropClick = handleSignOutModalBackdropClick;
-window.confirmProfileSignOut = confirmProfileSignOut;
 
 window.addEventListener('profile:cloudSynced', () => {
   try {

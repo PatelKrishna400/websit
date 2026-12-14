@@ -89,20 +89,16 @@
   function resolveVideoFromImageSrc(imgSrc) {
     if (!imgSrc) return '';
     const clean = String(imgSrc).split('?')[0].split('#')[0];
-    if (/\/assets\/(hub|shop|profile|wallet|streak)\//i.test(clean)) {
+    if (/\/assets\/(hub|shop|profile|streak)\//i.test(clean)) {
       return clean.replace(/\.(png|jpe?g|webp)$/i, '.webm');
     }
-    if (/\/assets\/stickers\/sticker-(edit|gift|help|feedback|community|ticket|diamond|crown|coin|star|bolt|brain|google)\.png$/i.test(clean)) {
-      return clean.replace(/\.png$/i, '.webm');
-    }
-    if (/\/assets\/menu\/nav-(home|shop|pass|wallet|profile)\.png$/i.test(clean)) {
+    if (/\/assets\/stickers\/sticker-(edit|gift|help|feedback|community|ticket|diamond|crown|coin|star|bolt|brain)\.png$/i.test(clean)) {
       return clean.replace(/\.png$/i, '.webm');
     }
     if (/\/assets\/avatars\/avatar-[1-8]\.png$/i.test(clean)) {
       return clean.replace(/\.png$/i, '.webm');
     }
-    if (/\/assets\/(chest-|bag-|hero-berserker-sticker)[^/]*\.png$/i.test(clean) ||
-        /^assets\/(chest-|bag-|hero-berserker-sticker)[^/]*\.png$/i.test(clean)) {
+    if (/(?:^|\/)assets\/hero-berserker-sticker\.png$/i.test(clean)) {
       return clean.replace(/\.png$/i, '.webm');
     }
     if (/(?:^|\/)assets\/amazon_(1000|5000|10000)\.jpg$/i.test(clean)) {
@@ -341,7 +337,6 @@
       ['hub-card-diamond', 'diamond'],
       ['hub-card-story', 'story'],
       ['hub-card-video', 'video'],
-      ['hub-card-ultrapro', 'ultra_pro'],
       ['banner-common', 'common'],
       ['banner-coin', 'coin'],
       ['banner-star', 'star'],
@@ -351,7 +346,6 @@
       ['banner-diamond', 'diamond'],
       ['banner-story', 'story'],
       ['banner-video', 'video'],
-      ['banner-ultra_pro', 'ultra_pro'],
     ];
     for (let i = 0; i < map.length; i++) {
       if (el.classList.contains(map[i][0])) return map[i][1];
@@ -361,22 +355,13 @@
 
   const LIQUID_CONTROL_SELECTOR = [
     '.below-menu-item',
-    '.admin-menu-item',
     'button',
     '[role="tab"]',
     '.switcher-tab',
-    '.wallet-switcher-tab',
-    '.admin-event-tab-btn',
     '.task-category-tab',
     '.shop-cat-tab',
-    '.tg-ptab-btn',
     '.tg-tab-btn',
     '.tg-auth-tab-btn',
-    '.top-tab-btn',
-    '.event-page-tab',
-    '.admin-mode-tab-btn',
-    '.admin-cat-tab-btn',
-    '.games-feature-tab',
     '.filter-pill',
     '.hub-open-pill',
     '.sq-price-btn',
@@ -388,8 +373,6 @@
     '.diamond-pill',
     '.shop-balance-pill',
     '.cat-balance-pill',
-    '.admin-header-pill',
-    '.vip-balance-pill',
     '.invite-menu-pill',
     '.btn-game',
     '[class*="btn-"]'
@@ -397,7 +380,7 @@
 
   function triggerLiquidGlassAnimation(ctrl, e) {
     if (!ctrl || typeof ctrl.closest !== 'function') return;
-    const isMenuNav = ctrl.matches('.below-menu-item, .admin-menu-item');
+    const isMenuNav = ctrl.matches('.below-menu-item');
     const targetBox = isMenuNav
       ? (ctrl.querySelector('.center-home-icon-wrap, .menu-icon-wrap') || ctrl)
       : ctrl;
@@ -434,9 +417,9 @@
     if (!target || typeof target.closest !== 'function') return;
 
     // 0. Menu bar, Menu logos, Buttons, Header Pills & Tabs use pure Liquid-Glass CSS animations (NEVER video)
-    const menuNav = target.closest('.below-menu-bar, .admin-menu-bar, .below-menu-item, .admin-menu-item');
+    const menuNav = target.closest('.below-menu-bar, .below-menu-item');
     if (menuNav) {
-      const mItem = target.closest('.below-menu-item, .admin-menu-item');
+      const mItem = target.closest('.below-menu-item');
       if (mItem) triggerLiquidGlassAnimation(mItem, e);
       return;
     }
@@ -499,7 +482,7 @@
       }
     }
 
-    // 4. Wallet Voucher Cards & Wallet Vault Hero Banner / Tabs
+    // 4. Wallet Voucher Cards
     const giftCard = target.closest('.giftcard-card');
     if (giftCard) {
       const gImg = giftCard.querySelector('.giftcard-img');
@@ -509,21 +492,11 @@
       }
       return;
     }
-    const walletSwitch = target.closest('.wallet-vault-hero');
-    if (walletSwitch) {
-      const hero = document.querySelector('.wallet-vault-hero');
-      if (hero) {
-        playInBackgroundHost(hero, assetUrl('assets/wallet/wallet-hero-bg.webm'), {
-          objectPosition: 'right center'
-        });
-      }
-      return;
-    }
 
-    // 5. Pass Tier Chests / Bags & Hero Pass Emblem
+    // 5. Pass Gift Boxes & Hero Pass Emblem
     const rewardCard = target.closest('.reward-card');
     if (rewardCard) {
-      const rImg = rewardCard.querySelector('img[src*="chest-"], img[src*="bag-"]') || rewardCard.querySelector('img[src*="assets/"]');
+      const rImg = rewardCard.querySelector('img[src*="assets/"]');
       if (rImg) {
         const vid = resolveVideoFromImageSrc(rImg.src || rImg.getAttribute('src'));
         if (vid) playInImageSlot(rImg, vid, { objectFit: 'contain', borderRadius: '10px' });
@@ -586,7 +559,7 @@
       directImg.getAttribute('src') &&
       !directImg.classList.contains('ui-3d-sticker-xs') &&
       !directImg.classList.contains('ui-3d-sticker-sm') &&
-      !directImg.closest('.below-menu-bar, .admin-menu-bar, .header-pills, .pass-sticky-header, button, [role="tab"], [class*="btn-"]')
+      !directImg.closest('.below-menu-bar, .header-pills, .pass-sticky-header, button, [role="tab"], [class*="btn-"]')
     ) {
       const vid = resolveVideoFromImageSrc(directImg.src || directImg.getAttribute('src'));
       if (vid) {
