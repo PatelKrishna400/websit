@@ -244,7 +244,7 @@ function checkOneTimeOfferClaimed() {
   if (starsEl) starsEl.textContent = starCost.toLocaleString();
   if (reqStrip) {
     const pct = reqUltra > 0 ? Math.min(100, Math.round((credits / reqUltra) * 100)) : 100;
-    const reqHtml = `<span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;">${walletStickerHtml('sticker-ultrapro.png', 'Ultra Pro')} Ultra Pro Credits: <b style="color:${credits >= reqUltra ? '#34d399' : '#fbbf24'};">${Math.min(credits, reqUltra)}/${reqUltra}</b> (${pct}%) &bull; Uses ${deductUltra} Credit${deductUltra === 1 ? '' : 's'}</span>`;
+    const reqHtml = `<span style="display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;">${walletStickerHtml('sticker-bolt.png', 'Ultra')} Ultra Credits: <b style="color:${credits >= reqUltra ? '#34d399' : '#fbbf24'};">${Math.min(credits, reqUltra)}/${reqUltra}</b> (${pct}%) &bull; Uses ${deductUltra} Credit${deductUltra === 1 ? '' : 's'}</span>`;
     if (reqStrip.dataset.lastHtml !== reqHtml) {
       reqStrip.dataset.lastHtml = reqHtml;
       reqStrip.innerHTML = reqHtml;
@@ -301,8 +301,7 @@ function getVoucherImageForInr(inr) {
   const n = Number(inr || 0);
   if (n >= 10000) return 'assets/amazon_10000.jpg';
   if (n >= 5000) return 'assets/amazon_5000.jpg';
-  if (n >= 1000) return 'assets/amazon_1000.jpg';
-  return 'assets/amazon_50.jpg';
+  return 'assets/amazon_1000.jpg';
 }
 
 function renderWalletUltraMilestones() {
@@ -653,7 +652,45 @@ async function handleConfirmBuy(event) {
     return;
   }
 
+  const appSettingsRaw = (() => {
+    try {
+      if (window.TapEmpireUtils && typeof window.TapEmpireUtils.getAppSettings === 'function') {
+        return window.TapEmpireUtils.getAppSettings() || {};
+      }
+      return JSON.parse(localStorage.getItem('tap_empire_app_settings') || '{}') || {};
+    } catch (e) { return {}; }
+  })();
+  const wdRules = (appSettingsRaw.walletWithdrawalRules && typeof appSettingsRaw.walletWithdrawalRules === 'object')
+    ? appSettingsRaw.walletWithdrawalRules
+    : appSettingsRaw;
+  if (wdRules.withdrawalsEnabled === false) {
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.classList.remove('loading'); }
+    alert('🔒 Withdrawals are temporarily paused by Admin.');
+    return;
+  }
+  const minWdStars = Math.max(0, parseInt(wdRules.minWithdrawStars ?? appSettingsRaw.minWithdrawStars ?? '0', 10) || 0);
+  const dailyWdLimit = Math.max(1, parseInt(wdRules.dailyWithdrawLimit ?? appSettingsRaw.dailyWithdrawLimit ?? '3', 10) || 3);
+  const processingNote = String(wdRules.withdrawProcessingNote || appSettingsRaw.withdrawProcessingNote || 'Processing (Up to 10 Days)');
+
   userStars = parseInt(localStorage.getItem('task_game_stars') || '0', 10);
+  if (starCost > 0 && minWdStars > 0 && userStars < minWdStars) {
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.classList.remove('loading'); }
+    alert(`🔒 Minimum ${minWdStars.toLocaleString()} Stars required for withdrawal.`);
+    return;
+  }
+  try {
+    const allLocalWds = JSON.parse(localStorage.getItem('task_game_withdrawals') || '[]') || [];
+    const todayKey = new Date().toDateString();
+    const myUid = (window.Firebase && typeof window.Firebase.getEffectivePlayerUid === 'function')
+      ? window.Firebase.getEffectivePlayerUid()
+      : (localStorage.getItem('player_uid') || '');
+    const todayCount = allLocalWds.filter(w => w && (!myUid || String(w.userId) === String(myUid)) && new Date(Number(w.createdAt || w.timestamp || 0)).toDateString() === todayKey).length;
+    if (todayCount >= dailyWdLimit) {
+      if (submitBtn) { submitBtn.disabled = false; submitBtn.classList.remove('loading'); }
+      alert(`🔒 Daily withdrawal limit reached (${todayCount}/${dailyWdLimit}).`);
+      return;
+    }
+  } catch (e) {}
   if (userStars < starCost) {
     if (submitBtn) {
       submitBtn.disabled = false;
@@ -1019,8 +1056,13 @@ window.addEventListener('storage', (e) => {
   if (
     e.key === 'task_game_coins' ||
     e.key === 'task_game_stars' ||
+    e.key === 'task_user_tickets' ||
+    e.key === 'task_user_diamonds' ||
+    e.key === 'wallet_ultra_task_credits' ||
+    e.key === 'wallet_ultra_total_completed' ||
+    e.key === 'tap_empire_app_settings' ||
     e.key === 'task_game_total_tasks_completed' ||
-            e.key === 'task_game_withdrawals' ||
+    e.key === 'task_game_withdrawals' ||
     e.key === 'player_username' ||
     e.key === 'player_avatar'
   ) {

@@ -1,9 +1,10 @@
 /* Tap Empire Service Worker — Instant Cache & Fast Cross-Page App Shell */
-const CACHE_NAME = 'tap-empire-v3';
+const CACHE_NAME = 'tap-empire-v4';
 const MEDIA_EXT_RE = /\.(?:png|jpe?g|webp|webm|gif|ico|svg)$/i;
 const SHELL_EXT_RE = /\.(?:html|css|js)$/i;
 
 const CORE_PRECACHE_URLS = [
+  './frontend/firebase-config.js',
   './frontend/glass-theme.css',
   './frontend/tap-video-fx.js',
   './frontend/task-engine.js',

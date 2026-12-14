@@ -105,7 +105,7 @@
         /^assets\/(chest-|bag-|hero-berserker-sticker)[^/]*\.png$/i.test(clean)) {
       return clean.replace(/\.png$/i, '.webm');
     }
-    if (/(?:^|\/)assets\/amazon_(50|1000|5000|10000)\.jpg$/i.test(clean)) {
+    if (/(?:^|\/)assets\/amazon_(1000|5000|10000)\.jpg$/i.test(clean)) {
       return clean.replace(/\.jpg$/i, '.webm');
     }
     return '';

@@ -20,11 +20,11 @@
   <!-- Preload primary hero sticker only so CSS/JS paint first -->
   <link rel="preload" as="image" href="assets/hero-berserker-sticker.png" fetchpriority="high" />
 
-  <link rel="dns-prefetch" href="//libtl.com" />
+  <link rel="dns-prefetch" href="https://libtl.com" />
   <!-- Rewarded Ads SDK -->
   <script
     async
-    src="//libtl.com/sdk.js"
+    src="https://libtl.com/sdk.js"
     data-zone="11677609"
     data-sdk="show_11677609">
   </script>
@@ -2461,28 +2461,8 @@
         ? window.TapEmpireUtils.getAppSettings()
         : null;
       const cfg = (s && s.passMegaEvents) || {};
-      const defaultEvents = [
-        { id: 'snow', name: 'Snow Event', shortLabel: 'Snow', icon: 'sticker-snow.png', targetLevel: 10, creditReward: 25, creditCost: 5, durationMinutes: 60, taskLink: 'https://t.me/TaskEarnChannel', verifyCode: 'SNOW250', rewardCoins: 250, rewardStars: 2, rewardTickets: 2, rewardDiamonds: 1, enabled: true },
-        { id: 'balloon', name: 'Balloon Event', shortLabel: 'Balloon', icon: 'sticker-balloon.png', targetLevel: 50, creditReward: 75, creditCost: 5, durationMinutes: 60, taskLink: 'https://t.me/TaskEarnChannel', verifyCode: 'BALLOON400', rewardCoins: 400, rewardStars: 0, rewardTickets: 3, rewardDiamonds: 2, enabled: true },
-        { id: 'kite', name: 'Kite Event', shortLabel: 'Kite', icon: 'sticker-kite.png', targetLevel: 100, creditReward: 150, creditCost: 5, durationMinutes: 60, taskLink: 'https://t.me/TaskEarnChannel', verifyCode: 'KITE600', rewardCoins: 600, rewardStars: 5, rewardTickets: 5, rewardDiamonds: 3, enabled: true }
-      ];
-      const events = defaultEvents.map((def, i) => {
-        const inc = (Array.isArray(cfg.events) ? cfg.events.find(e => e && e.id === def.id) || cfg.events[i] : null) || {};
-        return {
-          ...def,
-          ...inc,
-          targetLevel: Math.max(1, Math.min(500, parseInt(inc.targetLevel ?? def.targetLevel, 10) || def.targetLevel)),
-          creditReward: Math.max(1, parseInt(inc.creditReward ?? def.creditReward, 10) || def.creditReward),
-          creditCost: Math.max(1, parseInt(inc.creditCost ?? def.creditCost, 10) || def.creditCost),
-          durationMinutes: Math.max(1, parseInt(inc.durationMinutes ?? def.durationMinutes, 10) || def.durationMinutes || 60),
-          taskLink: String(inc.taskLink !== undefined ? inc.taskLink : (def.taskLink || '')).trim(),
-          verifyCode: String(inc.verifyCode !== undefined ? inc.verifyCode : (def.verifyCode || '')).trim(),
-          rewardCoins: Math.max(0, parseInt(inc.rewardCoins ?? def.rewardCoins, 10) || 0),
-          rewardStars: Math.max(0, parseInt(inc.rewardStars ?? def.rewardStars, 10) || 0),
-          rewardTickets: Math.max(0, parseInt(inc.rewardTickets ?? def.rewardTickets, 10) || 0),
-          rewardDiamonds: Math.max(0, parseInt(inc.rewardDiamonds ?? def.rewardDiamonds, 10) || 0)
-        };
-      });
+      const defaultEvents = [];
+      const events = defaultEvents;
       const megaInr = Math.max(1, parseInt(cfg.megaAmountInr ?? 100, 10) || 100);
       return {
         megaTitle: String(cfg.megaTitle || `₹${megaInr.toLocaleString()} Gift Card`).trim(),

@@ -1031,7 +1031,7 @@ window.buyTicketsWithStars = buyTicketsWithStars;
 
 // Backward-compatible buyStars fallback
 function buyStars(starAmount, coinCost) {
-  return buyCoinsWithStars(coinCost, starAmount, 'star_' + starAmount);
+  return buyStarsWithCoins(starAmount, coinCost, 'star_pack_' + starAmount);
 }
 window.buyStars = buyStars;
 

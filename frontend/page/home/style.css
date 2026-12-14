@@ -3519,18 +3519,6 @@ h1, h2, h3, h4, h5, h6, p, button, input, select, textarea, label {
   color: #fecdd3 !important;
   border: 1.5px solid #fb7185 !important;
 }
-
-/* 10. Ultra Pro Tasks (Emerald Cash Flow) */
-.task-category-hub .task-hub-card.hub-card-ultrapro {
-  background-image: linear-gradient(90deg, rgba(4, 18, 27, 0.90) 0%, rgba(6, 78, 59, 0.52) 50%, rgba(52, 211, 153, 0.16) 100%), url('../../assets/hub/bg-ultrapro.png') !important;
-  border: 1.5px solid #34d399 !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5) !important;
-}
-.task-category-hub .task-hub-card.hub-card-ultrapro .ultrapro-arrow {
-  background: rgba(6, 78, 59, 0.88) !important;
-  color: #a7f3d0 !important;
-  border: 1.5px solid #34d399 !important;
-}
 .page-content {
   gap: 0.35rem;
 }

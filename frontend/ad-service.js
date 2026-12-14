@@ -72,13 +72,15 @@ if (typeof window.show_10691428 !== 'function' && typeof window.show_11677609 ==
 }
 
 function getAdminAdConfig() {
-  try {
-    const raw = localStorage.getItem('tap_empire_ad_config');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === 'object') return parsed;
-    }
-  } catch (e) {}
+  for (const k of ['tap_empire_ad_config', 'task_game_ad_config']) {
+    try {
+      const raw = localStorage.getItem(k);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return parsed;
+      }
+    } catch (e) {}
+  }
   try {
     const appRaw = localStorage.getItem('tap_empire_app_settings');
     if (appRaw) {
@@ -149,6 +151,7 @@ window.openTenSponsorAdLinks = openTenSponsorAdLinks;
 window.runRewardedAd = runRewardedAd;
 window.AdService = {
     sponsorLinks: PASS_SPONSOR_LINKS_20,
+    getAdminAdConfig: getAdminAdConfig,
     openSponsorAdLink: openSponsorAdLink,
     openTenSponsorAdLinks: openTenSponsorAdLinks,
     showWatchAd: runRewardedAd,

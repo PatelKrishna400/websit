@@ -1135,7 +1135,10 @@
 
   function getAdminTaskBotUrl(task) {
     const settings = getSettings();
-    const adCfg = safeJsonParse(localStorage.getItem('tap_empire_ad_config'), {});
+    const adCfg = {
+      ...safeJsonParse(localStorage.getItem('task_game_ad_config'), {}),
+      ...safeJsonParse(localStorage.getItem('tap_empire_ad_config'), {})
+    };
     const taskBot = String((task && (task.telegramBotLink || task.botLink || task.botUrl)) || '').trim();
     const cfgBot = String(settings.telegramBotLink || adCfg.telegramBotLink || (settings.adConfig && settings.adConfig.telegramBotLink) || '').trim();
     const fallbackUrl = String((task && (task.url || task.link)) || '').trim();
@@ -1485,7 +1488,7 @@
   }
 
   function getPrizeStickerUrl(rew, cat) {
-    if (rew.walletCredits > 0 || cat === 'ultra_pro') return `${ENGINE_BASE_URL}assets/stickers/sticker-ultrapro.png`;
+    if (rew.walletCredits > 0 || cat === 'ultra') return `${ENGINE_BASE_URL}assets/stickers/sticker-bolt.png`;
     if (rew.silverCoins > 0) return `${ENGINE_BASE_URL}assets/stickers/sticker-silver-coin.png`;
     if (rew.bronzeCoins > 0) return `${ENGINE_BASE_URL}assets/stickers/sticker-bronze-coin.png`;
     if (rew.stars > 0) return `${ENGINE_BASE_URL}assets/stickers/sticker-star.png`;

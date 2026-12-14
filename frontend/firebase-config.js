@@ -4703,7 +4703,12 @@ function listenToCloudAdConfig(callback) {
   let unsubRt = null;
   const applyAdConfig = (data) => {
     if (!data) return;
-    try { localStorage.setItem('task_game_ad_config', JSON.stringify(data)); } catch (e) {}
+    try {
+      const json = JSON.stringify(data);
+      localStorage.setItem('task_game_ad_config', json);
+      localStorage.setItem('tap_empire_ad_config', json);
+    } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('adconfig:changed', { detail: data })); } catch (e) {}
     if (typeof callback === 'function') callback(data);
   };
   if (db && !isFirestoreQuotaBlocked()) {
@@ -5044,32 +5049,7 @@ function mergePassMegaEvents(baseCfg, incomingCfg) {
   const def = DEFAULT_APP_SETTINGS.passMegaEvents;
   const base = baseCfg && typeof baseCfg === 'object' ? baseCfg : def;
   const inc = incomingCfg && typeof incomingCfg === 'object' ? incomingCfg : {};
-  const srcEvents = Array.isArray(inc.events) && inc.events.length > 0
-    ? inc.events
-    : (Array.isArray(base.events) && base.events.length > 0 ? base.events : def.events);
-  const events = def.events.map((defEv, idx) => {
-    const match = srcEvents.find((e) => e && e.id === defEv.id) || srcEvents[idx] || {};
-    const labelRaw = String(match.shortLabel || match.name || defEv.shortLabel || '').trim();
-    const isUmbrella = /umbrella/i.test(labelRaw);
-    const resolvedIcon = match.icon || (isUmbrella && defEv.icon === 'sticker-snow.png' ? 'sticker-snow.png' : defEv.icon);
-    return {
-      id: defEv.id,
-      name: String(match.name || defEv.name).trim() || defEv.name,
-      shortLabel: labelRaw || defEv.shortLabel,
-      icon: resolvedIcon,
-      targetLevel: Math.max(1, Math.min(500, parseInt(match.targetLevel !== undefined ? match.targetLevel : defEv.targetLevel, 10) || defEv.targetLevel)),
-      creditReward: Math.max(1, parseInt(match.creditReward !== undefined ? match.creditReward : defEv.creditReward, 10) || defEv.creditReward),
-      creditCost: Math.max(1, parseInt(match.creditCost !== undefined ? match.creditCost : defEv.creditCost, 10) || defEv.creditCost),
-      durationMinutes: Math.max(1, parseInt(match.durationMinutes !== undefined ? match.durationMinutes : defEv.durationMinutes, 10) || defEv.durationMinutes || 60),
-      taskLink: String(match.taskLink !== undefined ? match.taskLink : (defEv.taskLink || '')).trim(),
-      verifyCode: String(match.verifyCode !== undefined ? match.verifyCode : (defEv.verifyCode || '')).trim(),
-      rewardCoins: Math.max(0, parseInt(match.rewardCoins !== undefined ? match.rewardCoins : defEv.rewardCoins, 10) || 0),
-      rewardStars: Math.max(0, parseInt(match.rewardStars !== undefined ? match.rewardStars : defEv.rewardStars, 10) || 0),
-      rewardTickets: Math.max(0, parseInt(match.rewardTickets !== undefined ? match.rewardTickets : defEv.rewardTickets, 10) || 0),
-      rewardDiamonds: Math.max(0, parseInt(match.rewardDiamonds !== undefined ? match.rewardDiamonds : (defEv.rewardDiamonds || 1), 10) || 0),
-      enabled: match.enabled !== false
-    };
-  });
+  const events = [];
   return {
     megaTitle: String(inc.megaTitle !== undefined ? inc.megaTitle : (base.megaTitle || def.megaTitle)).trim() || def.megaTitle,
     megaAmountInr: Math.max(1, parseInt(inc.megaAmountInr !== undefined ? inc.megaAmountInr : (base.megaAmountInr ?? def.megaAmountInr), 10) || def.megaAmountInr),
@@ -6527,6 +6507,7 @@ try {
     }
   });
   listenToPassEvent();
+  listenToCloudAdConfig();
   checkAndRolloverPassEventByTimer().catch(() => {});
 
     // 5. Update DOM with initial balances
