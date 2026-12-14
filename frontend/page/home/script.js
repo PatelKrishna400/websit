@@ -171,7 +171,7 @@
 
   function handleVerifyCodeInput(inputEl) {
     if (!inputEl) return;
-    inputEl.value = String(inputEl.value || '').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    inputEl.value = String(inputEl.value || '').replace(/[^a-zA-Z0-9]/g, '');
   }
 
   function handleUnlockModalBackdropClick(e) {

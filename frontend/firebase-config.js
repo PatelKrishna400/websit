@@ -716,7 +716,7 @@ function updateAllDomBalances(coins, stars, tickets, diamonds, bronzeCoins, silv
   const s = typeof stars === 'number' ? stars : parseInt(localStorage.getItem('task_game_stars') || localStorage.getItem('user_stars') || '0', 10);
   const t = typeof tickets === 'number' ? tickets : parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || localStorage.getItem('task_game_tickets') || '0', 10);
   const d = typeof diamonds === 'number' ? diamonds : parseInt(localStorage.getItem('task_user_diamonds') || localStorage.getItem('user_diamonds') || '0', 10);
-  const bc = typeof bronzeCoins === 'number' ? bronzeCoins : parseInt(localStorage.getItem('task_user_bronze_coins') || localStorage.getItem('user_bronze_coins') || '0', 10);
+  const bc = typeof bronzeCoins === 'number' ? Math.round(bronzeCoins * 100) / 100 : Math.round((parseFloat(localStorage.getItem('task_user_bronze_coins') || localStorage.getItem('user_bronze_coins') || '0') || 0) * 100) / 100;
   const sc = typeof silverCoins === 'number' ? silverCoins : parseInt(localStorage.getItem('task_user_silver_coins') || localStorage.getItem('user_silver_coins') || '0', 10);
   const coinsFmt = Number(c || 0).toLocaleString();
   const starsFmt = Number(s || 0).toLocaleString();
@@ -1395,7 +1395,7 @@ async function saveCurrentProfileToFirestore(userInstance = null) {
     const stars = parseInt(starsRaw, 10);
     const tickets = parseInt(ticketsRaw, 10);
     const diamonds = parseInt(diamondsRaw, 10);
-    const bronzeCoins = parseInt(bronzeRaw, 10);
+    const bronzeCoins = bronzeRaw === null || bronzeRaw === undefined || bronzeRaw === '' ? NaN : Math.round((parseFloat(bronzeRaw) || 0) * 100) / 100;
     const silverCoins = parseInt(silverRaw, 10);
     const tasksCompleted = parseInt(tasksRaw, 10);
     const eventTasks = parseInt(eventTasksRaw, 10);
@@ -2113,10 +2113,10 @@ const firebaseSync = {
     return next;
   },
   getBronzeCoins() {
-    return parseInt(localStorage.getItem('task_user_bronze_coins') || localStorage.getItem('user_bronze_coins') || '0', 10) || 0;
+    return Math.round((parseFloat(localStorage.getItem('task_user_bronze_coins') || localStorage.getItem('user_bronze_coins') || '0') || 0) * 100) / 100;
   },
   setBronzeCoins(val) {
-    const num = Math.max(0, parseInt(val, 10) || 0);
+    const num = Math.max(0, Math.round((parseFloat(val) || 0) * 100) / 100);
     localStorage.setItem('task_user_bronze_coins', num.toString());
     localStorage.setItem('user_bronze_coins', num.toString());
     updateAllDomBalances();
@@ -2124,13 +2124,13 @@ const firebaseSync = {
     return num;
   },
   addBronzeCoins(amount, reason = 'win') {
-    const amt = Math.max(0, parseInt(amount, 10) || 0);
-    const next = this.getBronzeCoins() + amt;
+    const amt = Math.max(0, Math.round((parseFloat(amount) || 0) * 100) / 100);
+    const next = Math.round((this.getBronzeCoins() + amt) * 100) / 100;
     this.setBronzeCoins(next);
     return next;
   },
   subtractBronzeCoins(amount, reason = 'spend') {
-    const amt = Math.max(0, parseInt(amount, 10) || 0);
+    const amt = Math.max(0, Math.round((parseFloat(amount) || 0) * 100) / 100);
     const current = this.getBronzeCoins();
     if (current < amt) {
       if (typeof triggerInsufficientFundsNotice === 'function') {
@@ -2138,7 +2138,7 @@ const firebaseSync = {
       }
       return false;
     }
-    const next = Math.max(0, current - amt);
+    const next = Math.max(0, Math.round((current - amt) * 100) / 100);
     this.setBronzeCoins(next);
     return next;
   },
@@ -5109,6 +5109,11 @@ function mergeAppSettings(incoming) {
     },
     passMegaEvents: mergePassMegaEvents(DEFAULT_APP_SETTINGS.passMegaEvents, src.passMegaEvents),
     ...(Array.isArray(src.quizBank) ? { quizBank: src.quizBank } : (Array.isArray(DEFAULT_APP_SETTINGS.quizBank) ? { quizBank: DEFAULT_APP_SETTINGS.quizBank } : {})),
+    ...(Array.isArray(src.quizQuestions) ? { quizQuestions: src.quizQuestions } : {}),
+    ...(Array.isArray(src.quizzes) ? { quizzes: src.quizzes } : {}),
+    ...(src.quizConfig && typeof src.quizConfig === 'object' ? { quizConfig: { ...src.quizConfig } } : {}),
+    ...(src.quizSettings && typeof src.quizSettings === 'object' ? { quizSettings: { ...src.quizSettings } } : {}),
+    ...(src.adConfig && typeof src.adConfig === 'object' ? { adConfig: { ...src.adConfig } } : {}),
     ...(src.walletWithdrawalRules && typeof src.walletWithdrawalRules === 'object'
       ? { walletWithdrawalRules: { ...src.walletWithdrawalRules } }
       : (DEFAULT_APP_SETTINGS.walletWithdrawalRules && typeof DEFAULT_APP_SETTINGS.walletWithdrawalRules === 'object' ? { walletWithdrawalRules: { ...DEFAULT_APP_SETTINGS.walletWithdrawalRules } } : {})),
@@ -5118,6 +5123,7 @@ function mergeAppSettings(incoming) {
     ...(src.withdrawalsEnabled !== undefined ? { withdrawalsEnabled: src.withdrawalsEnabled !== false } : (src.walletWithdrawalRules && src.walletWithdrawalRules.withdrawalsEnabled !== undefined ? { withdrawalsEnabled: src.walletWithdrawalRules.withdrawalsEnabled !== false } : {})),
     ...(src.telegramBotLink !== undefined ? { telegramBotLink: String(src.telegramBotLink) } : (DEFAULT_APP_SETTINGS.telegramBotLink !== undefined ? { telegramBotLink: String(DEFAULT_APP_SETTINGS.telegramBotLink) } : {})),
     ...(src.defaultTaskCode !== undefined ? { defaultTaskCode: String(src.defaultTaskCode) } : (DEFAULT_APP_SETTINGS.defaultTaskCode !== undefined ? { defaultTaskCode: String(DEFAULT_APP_SETTINGS.defaultTaskCode) } : {})),
+    ...(src.passLevels && typeof src.passLevels === 'object' ? { passLevels: { ...src.passLevels } } : {}),
     updatedAt: Number(src.updatedAt || Date.now())
   };
 }
@@ -5267,7 +5273,7 @@ function listenToAppSettings(callback) {
     if (typeof rawObj.settingsJson === 'string' && rawObj.settingsJson.trim()) {
       try { parsedFromJson = JSON.parse(rawObj.settingsJson) || {}; } catch (e) {}
     }
-    const structuredKeys = ['categoryLimits', 'shopConfig', 'starUnlock', 'storyVideoSilverRule', 'quizDiamondExchange', 'vipPlan', 'vipPlans', 'proGroup', 'dailyProgression', 'walletOffers', 'walletWithdrawalRules', 'minWithdrawStars', 'dailyWithdrawLimit', 'withdrawProcessingNote', 'withdrawalsEnabled', 'eventLevels', 'seasonPass', 'passMegaEvents', 'telegramBotLink', 'defaultTaskCode', 'adConfig', 'quizBank'];
+    const structuredKeys = ['categoryLimits', 'shopConfig', 'starUnlock', 'storyVideoSilverRule', 'quizDiamondExchange', 'vipPlan', 'vipPlans', 'proGroup', 'dailyProgression', 'walletOffers', 'walletWithdrawalRules', 'minWithdrawStars', 'dailyWithdrawLimit', 'withdrawProcessingNote', 'withdrawalsEnabled', 'eventLevels', 'seasonPass', 'passMegaEvents', 'passLevels', 'telegramBotLink', 'defaultTaskCode', 'adConfig', 'quizBank', 'quizQuestions', 'quizzes', 'quizConfig', 'quizSettings'];
     const structuredOverrides = {};
     structuredKeys.forEach((k) => {
       if (rawObj[k] !== undefined) structuredOverrides[k] = rawObj[k];
@@ -5826,7 +5832,7 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
   const dS = parseInt(deltaStars, 10) || 0;
   const dT = parseInt(deltaTickets, 10) || 0;
   const dD = parseInt(deltaDiamonds, 10) || 0;
-  const dB = parseInt(deltaBronzeCoins, 10) || 0;
+  const dB = Math.round((Number(deltaBronzeCoins) || 0) * 100) / 100;
   const dSv = parseInt(deltaSilverCoins, 10) || 0;
   const dU = parseInt(deltaUltraCredits, 10) || 0;
   const dUT = parseInt(deltaUltraTotal, 10) || 0;
@@ -5835,7 +5841,7 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
   const nextS = curS + dS;
   const nextT = curT + dT;
   const nextD = curD + dD;
-  const nextB = curB + dB;
+  const nextB = Math.round((curB + dB) * 100) / 100;
   const nextSv = curSv + dSv;
   const nextU = curU + dU;
   const nextUT = Math.max(0, curUT + dUT);
@@ -5967,7 +5973,7 @@ async function atomicBalanceMutation({ deltaCoins = 0, deltaStars = 0, deltaTick
           const s1 = s0 + dS;
           const t1 = t0 + dT;
           const d1 = d0 + dD;
-          const b1 = b0 + dB;
+          const b1 = Math.round((b0 + dB) * 100) / 100;
           const sv1 = sv0 + dSv;
           const u1 = u0 + dU;
           const ut1 = Math.max(0, ut0 + dUT);

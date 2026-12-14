@@ -758,13 +758,13 @@
 
     const rawCoins = hasVal(task.rewardCoins) ? task.rewardCoins
       : (hasVal(task.bonusCoins) ? task.bonusCoins
-      : (hasVal(task.reward) ? task.reward
-      : (hasVal(task.coins) ? task.coins : 0)));
+        : (hasVal(task.reward) ? task.reward
+          : (hasVal(task.coins) ? task.coins : 0)));
     const coins = Math.max(0, parseInt(rawCoins, 10) || 0);
 
     const rawTickets = hasVal(task.rewardTickets) ? task.rewardTickets
       : (hasVal(task.ticketReward) ? task.ticketReward
-      : (hasVal(task.tickets) ? task.tickets : (cat === 'common' && coins === 0 ? 50 : 0)));
+        : (hasVal(task.tickets) ? task.tickets : (cat === 'common' && coins === 0 ? 50 : 0)));
     const tickets = Math.max(0, parseInt(rawTickets, 10) || 0);
 
     const diamonds = Math.max(0, parseInt(task.rewardDiamonds || '0', 10) || 0);
@@ -1053,7 +1053,9 @@
     return true;
   }
 
+  let _openTaskBusy = false;
   async function handleOpenTask(taskId) {
+    if (_openTaskBusy) return;
     const task = getStoredTasks().find(t => t.id === taskId);
     if (!task) return;
 
@@ -1105,9 +1107,17 @@
       return;
     }
 
-    // Run Admin Ads Manager ad first, then show Admin Code + Copy + Telegram Bot popup across all task tabs
-    if (typeof window.runRewardedAd === 'function') {
-      try { await window.runRewardedAd(); } catch (e) {}
+    // Run Monetag / Admin Ads Manager ad first, then show task popup after ad completes
+    _openTaskBusy = true;
+    try {
+      const adRunner = typeof window.runRewardedAd === 'function'
+        ? window.runRewardedAd
+        : (window.AdService && typeof window.AdService.runRewardedAd === 'function' ? window.AdService.runRewardedAd : null);
+      if (adRunner) {
+        try { await adRunner(); } catch (e) { }
+      }
+    } finally {
+      _openTaskBusy = false;
     }
 
     const now = Date.now();
@@ -1142,10 +1152,12 @@
     const taskBot = String((task && (task.telegramBotLink || task.botLink || task.botUrl)) || '').trim();
     const fallbackUrl = String((task && (task.url || task.link)) || '').trim();
     const validTaskUrl = /^https?:\/\//i.test(fallbackUrl) ? fallbackUrl : '';
+    const validTelegramTaskUrl = /^https?:\/\/(t\.me|telegram\.me|telegram\.dog)\//i.test(validTaskUrl) ? validTaskUrl : '';
     const popupUrlRaw = String((task && (task.popupCode || task.popupSecretCode)) || '').trim();
     const validPopupUrl = /^https?:\/\//i.test(popupUrlRaw) ? popupUrlRaw : '';
     const cfgBot = String(settings.telegramBotLink || adCfg.telegramBotLink || (settings.adConfig && settings.adConfig.telegramBotLink) || '').trim();
-    const resolved = taskBot || validTaskUrl || validPopupUrl || cfgBot || 'https://t.me/';
+    const validCfgBot = /^https?:\/\//i.test(cfgBot) ? cfgBot : '';
+    const resolved = taskBot || validTelegramTaskUrl || validCfgBot || validTaskUrl || validPopupUrl || 'https://t.me/';
     return /^https?:\/\//i.test(resolved) ? resolved : 'https://t.me/';
   }
 
@@ -1242,9 +1254,9 @@
     if (!code) return;
     try {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).catch(() => {});
+        navigator.clipboard.writeText(code).catch(() => { });
       }
-    } catch (e) {}
+    } catch (e) { }
     if (copyBtn) {
       copyBtn.textContent = '✅ Copied!';
       setTimeout(() => { if (copyBtn) copyBtn.textContent = '📋 Copy'; }, 1800);
@@ -1267,7 +1279,7 @@
         <h3 id="verifyModalTitle" style="margin:0 0 0.35rem 0;font-size:1.05rem;font-weight:900;color:#fff;">Verify Mission</h3>
         <div id="verifyModalBountyPill" style="display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.4);color:#38bdf8;font-size:0.76rem;font-weight:800;margin-bottom:0.6rem;">+0</div>
         <p id="verifyModalDesc" style="margin:0 0 0.75rem 0;font-size:0.78rem;color:#94a3b8;line-height:1.45;">Enter the verification code configured by Admin to claim your reward.</p>
-        <input type="text" id="verifyCodeInput" maxlength="6" inputmode="numeric" placeholder="Enter 4-6 digit code" style="width:100%;box-sizing:border-box;padding:0.65rem 0.85rem;border-radius:10px;border:1.5px solid rgba(56,189,248,0.45);background:#020617;color:#facc15;font-family:monospace;font-size:1.15rem;font-weight:900;letter-spacing:4px;text-align:center;margin-bottom:0.5rem;" />
+        <input type="text" id="verifyCodeInput" maxlength="32" inputmode="text" placeholder="Enter code (a-z, A-Z, 0-9)" style="width:100%;box-sizing:border-box;padding:0.65rem 0.85rem;border-radius:10px;border:1.5px solid rgba(56,189,248,0.45);background:#020617;color:#facc15;font-family:monospace;font-size:1.15rem;font-weight:900;letter-spacing:4px;text-align:center;margin-bottom:0.5rem;" />
         <div id="verifyErrorMsg" style="display:none;color:#f87171;font-size:0.74rem;font-weight:800;margin-bottom:0.5rem;"></div>
         <div style="display:flex;gap:8px;margin-top:0.35rem;">
           <button type="button" onclick="closeVerifyModal()" style="flex:1;padding:0.6rem;border-radius:10px;border:1px solid rgba(148,163,184,0.35);background:rgba(30,41,59,0.8);color:#cbd5e1;font-weight:800;cursor:pointer;">Cancel</button>
@@ -1455,7 +1467,7 @@
     try {
       const cs = document.currentScript && document.currentScript.src;
       if (cs) return new URL('.', cs).href;
-    } catch (e) {}
+    } catch (e) { }
     return '../../';
   })();
 
@@ -1487,11 +1499,11 @@
       try {
         const adTab = window.open(url, '_blank');
         if (adTab) {
-          try { adTab.blur(); } catch (e) {}
+          try { adTab.blur(); } catch (e) { }
         }
-      } catch (err) {}
+      } catch (err) { }
     }
-    try { window.focus(); } catch (e) {}
+    try { window.focus(); } catch (e) { }
     return openedUrls;
   }
 
@@ -1775,7 +1787,7 @@
           const arr = Array.isArray(hist) ? hist : [];
           arr.push(Date.now());
           localStorage.setItem('wallet_ultra_completion_timestamps', JSON.stringify(arr.slice(-500)));
-        } catch (e) {}
+        } catch (e) { }
       }
 
       if (requiresWatchAds10 || isWatchAds10) {
@@ -1846,14 +1858,14 @@
         ch.postMessage({ type: 'BALANCES_UPDATED', coins: info.coins, stars: info.stars || 0, tickets: info.tickets || 0, diamonds: info.diamonds || 0, timestamp: Date.now() });
       }
       ch.close();
-    } catch (e) {}
+    } catch (e) { }
     try {
       if (info && info.coins !== undefined) {
         const balCh = new BroadcastChannel('balance_sync_channel');
         balCh.postMessage({ type: 'BALANCE_UPDATED', coins: info.coins, stars: info.stars || 0, tickets: info.tickets || 0, diamonds: info.diamonds || 0 });
         balCh.close();
       }
-    } catch (e) {}
+    } catch (e) { }
     const jobs = [];
     if (typeof window.saveCurrentProfileToFirestore === 'function') {
       jobs.push(Promise.resolve(window.saveCurrentProfileToFirestore()));
@@ -1867,7 +1879,7 @@
           Promise.allSettled(jobs).then(() => true),
           new Promise(r => setTimeout(r, 2000))
         ]).catch(() => false);
-      } catch (e) {}
+      } catch (e) { }
     }
     return Promise.resolve(false);
   }
@@ -2012,10 +2024,14 @@
       const safeId = escapeHtml(task.id);
       const waitLeft = (opened && cat !== 'star' && opened.readyAt) ? Math.max(0, Math.ceil((opened.readyAt - Date.now()) / 1000)) : 0;
       const openBtnHtml = `<button type="button" class="btn-tg-open" onclick="TapEngine.handleOpenTask('${safeId}')" style="padding:0.42rem 0.72rem;border-radius:9px;border:1px solid ${theme.border};background:${theme.btnBg};color:#fff;font-size:0.74rem;font-weight:900;cursor:pointer;white-space:nowrap;">▶ Open</button>`;
-      const verifyBtnHtml = waitLeft > 0
-        ? `<button type="button" class="btn-tg-verify" disabled data-wait-ready="${opened.readyAt}" style="padding:0.42rem 0.72rem;border-radius:9px;border:1px solid ${theme.border};background:#1e293b;color:#cbd5e1;font-size:0.74rem;font-weight:800;white-space:nowrap;">⏳ ${waitLeft}s</button>`
-        : `<button type="button" class="btn-tg-verify" onclick="TapEngine.openVerifyModal('${safeId}')" style="padding:0.42rem 0.72rem;border-radius:9px;border:none;background:linear-gradient(135deg,#10b981 0%,#059669 100%);color:#fff;font-size:0.74rem;font-weight:900;cursor:pointer;white-space:nowrap;">✓ Verify</button>`;
-      actionHtml = `<div class="tap-task-actions-pair" style="display:flex;align-items:center;gap:6px;">${openBtnHtml}${verifyBtnHtml}</div>`;
+      if (!opened) {
+        actionHtml = `<div class="tap-task-actions-pair" style="display:flex;align-items:center;gap:6px;">${openBtnHtml}</div>`;
+      } else {
+        const verifyBtnHtml = waitLeft > 0
+          ? `<button type="button" class="btn-tg-verify" disabled data-wait-ready="${opened.readyAt}" style="padding:0.42rem 0.72rem;border-radius:9px;border:1px solid ${theme.border};background:#1e293b;color:#cbd5e1;font-size:0.74rem;font-weight:800;white-space:nowrap;">⏳ ${waitLeft}s</button>`
+          : `<button type="button" class="btn-tg-verify" onclick="TapEngine.openVerifyModal('${safeId}')" style="padding:0.42rem 0.72rem;border-radius:9px;border:none;background:linear-gradient(135deg,#10b981 0%,#059669 100%);color:#fff;font-size:0.74rem;font-weight:900;cursor:pointer;white-space:nowrap;">✓ Verify</button>`;
+        actionHtml = `<div class="tap-task-actions-pair" style="display:flex;align-items:center;gap:6px;">${openBtnHtml}${verifyBtnHtml}</div>`;
+      }
     }
 
     // No external links displayed inside ANY task card across all task tabs
@@ -2128,7 +2144,7 @@
       const proDone = getProCompletedCount();
       const usedSlots = getUltraUnlockedSlotCount();
       const neededPro = (usedSlots + 1) * 5;
-      const bronzeBal = parseInt(localStorage.getItem('task_user_bronze_coins') || localStorage.getItem('user_bronze_coins') || '0', 10) || 0;
+      const bronzeBal = Math.round((parseFloat(localStorage.getItem('task_user_bronze_coins') || localStorage.getItem('user_bronze_coins') || '0') || 0) * 100) / 100;
       bannerHtml += `
         <div id="ultraProGateBanner" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.65rem 0.85rem;margin-bottom:0.38rem;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -2144,27 +2160,22 @@
         </div>`;
     }
 
-    // Quiz Task Page Only: Start Game + Bronze Coin Loading Bar (5 Quizzes = 1 Bronze Coin)
+    // Quiz Task Page Only: Start Game (Cost: 1 Ad) + 10 Random Questions + 8/10 Win = +0.2 Bronze Coin
     if (cat === 'quiz') {
-      const bronzeBal = parseInt(localStorage.getItem('task_user_bronze_coins') || localStorage.getItem('user_bronze_coins') || '0', 10) || 0;
+      const bronzeBal = Math.round((parseFloat(localStorage.getItem('task_user_bronze_coins') || localStorage.getItem('user_bronze_coins') || '0') || 0) * 100) / 100;
       const quizRounds = Math.max(0, parseInt(localStorage.getItem('tap_empire_quiz_rounds_completed') || '0', 10) || 0);
-      const quizSetDone = quizRounds % 5;
-      const bronzePct = Math.min(100, Math.round((quizSetDone / 5) * 100));
       bannerHtml += `
         <div id="quizUnlimitedBanner" style="background:linear-gradient(135deg,rgba(6,78,59,0.95) 0%,rgba(4,47,46,0.98) 100%);border:1.5px solid rgba(52,211,153,0.65);border-radius:16px;padding:0.85rem;margin-bottom:0.42rem;box-shadow:0 8px 24px rgba(16,185,129,0.22);">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:0.55rem;">
             <div>
-              <div style="font-size:0.98rem;font-weight:900;color:#fde047;">🧠 Unlimited Quiz Mode</div>
-              <div style="font-size:0.72rem;color:#d1fae5;margin-top:2px;">10 Questions • Score 8/10 to Win • <b>5 Wins = +1 Bronze Coin 🥉</b></div>
+              <div style="font-size:0.98rem;font-weight:900;color:#fde047;">🧠 Random Quiz Mode</div>
+              <div style="font-size:0.72rem;color:#d1fae5;margin-top:2px;">Cost: <b>1 Ad 📺</b> • 10 Random Questions • Win 8/10 = <b>+0.2 Bronze Coin 🥉</b></div>
             </div>
-            <button type="button" id="btnStartUnlimitedQuiz" onclick="TapEngine.startUnlimitedQuizWithAd()" style="padding:0.52rem 1rem;border-radius:11px;border:none;background:linear-gradient(135deg,#10b981 0%,#059669 100%);color:#fff;font-weight:900;font-size:0.82rem;cursor:pointer;box-shadow:0 4px 12px rgba(16,185,129,0.4);">▶ Start Game</button>
+            <button type="button" id="btnStartUnlimitedQuiz" onclick="TapEngine.startUnlimitedQuizWithAd()" style="padding:0.52rem 1rem;border-radius:11px;border:none;background:linear-gradient(135deg,#10b981 0%,#059669 100%);color:#fff;font-weight:900;font-size:0.82rem;cursor:pointer;box-shadow:0 4px 12px rgba(16,185,129,0.4);">📺 Watch 1 Ad &amp; Play</button>
           </div>
-          <div style="font-size:0.74rem;font-weight:900;color:#a7f3d0;display:flex;justify-content:space-between;margin-bottom:0.3rem;">
-            <span>Bronze Coin Progress</span>
-            <span>Completed: <b>${quizSetDone}</b> / 5 Quizzes (Total: ${quizRounds})</span>
-          </div>
-          <div style="width:100%;height:11px;background:rgba(3,8,22,0.85);border-radius:999px;overflow:hidden;border:1px solid rgba(52,211,153,0.45);">
-            <div style="height:100%;width:${bronzePct}%;background:linear-gradient(90deg,#f59e0b 0%,#10b981 100%);transition:width 0.35s ease;border-radius:999px;"></div>
+          <div style="font-size:0.74rem;font-weight:900;color:#a7f3d0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+            <span>🥉 Bronze Balance: <b>${bronzeBal}</b></span>
+            <span>🏆 Quiz Wins: <b>${quizRounds}</b></span>
           </div>
         </div>
         <div id="quizBronzeBalanceBanner" style="background:${theme.cardBg};border:1.5px solid ${theme.border};border-radius:14px;padding:0.65rem 0.85rem;margin-bottom:0.38rem;">
@@ -2303,18 +2314,106 @@
   let _quizSession = null;
   let _quizTimerId = null;
 
+  function getAdminQuizSettings() {
+    const cfg = getSettings();
+    const qCfg = (cfg.quizConfig && typeof cfg.quizConfig === 'object' ? cfg.quizConfig : null)
+      || (cfg.quizSettings && typeof cfg.quizSettings === 'object' ? cfg.quizSettings : null)
+      || {};
+    const questionsPerRound = Math.max(1, parseInt(qCfg.questionsPerRound ?? 10, 10) || 10);
+    const passMinCorrect = Math.max(1, Math.min(questionsPerRound, parseInt(qCfg.passMinCorrect ?? Math.ceil(questionsPerRound * 0.8), 10) || 8));
+    const questionSeconds = Math.max(3, parseInt(qCfg.questionSeconds ?? qCfg.timerSeconds ?? 10, 10) || 10);
+    const quizzesPerBronze = Math.max(1, parseInt(qCfg.quizzesPerBronze ?? 5, 10) || 5);
+    const bronzeCoinsReward = Math.max(1, parseInt(qCfg.bronzeCoinsReward ?? 1, 10) || 1);
+    return { questionsPerRound, passMinCorrect, questionSeconds, quizzesPerBronze, bronzeCoinsReward };
+  }
+
+  function resolveQuizAnswerIndex(item, opts) {
+    const raw = item.ans ?? item.correctIndex ?? item.answerIndex ?? item.correctOption ?? item.correct ?? item.answer;
+    if (typeof raw === 'number' && !isNaN(raw)) {
+      if (raw >= 0 && raw < opts.length) return raw;
+      if (raw >= 1 && raw <= opts.length) return raw - 1;
+    }
+    const s = String(raw !== undefined && raw !== null ? raw : '').trim();
+    if (/^[A-Da-d]$/.test(s)) {
+      const idx = s.toUpperCase().charCodeAt(0) - 65;
+      if (idx >= 0 && idx < opts.length) return idx;
+    }
+    if (/^\d+$/.test(s)) {
+      const n = parseInt(s, 10);
+      if (n >= 0 && n < opts.length) return n;
+      if (n >= 1 && n <= opts.length) return n - 1;
+    }
+    if (s) {
+      const matchIdx = opts.findIndex(o => o.toLowerCase() === s.toLowerCase());
+      if (matchIdx >= 0) return matchIdx;
+    }
+    return 0;
+  }
+
   function getAdminQuizQuestions() {
     const cfg = getSettings();
-    const fromCfg = Array.isArray(cfg.quizBank) ? cfg.quizBank : [];
+    const qSettings = getAdminQuizSettings();
+    const adCfg = {
+      ...safeJsonParse(localStorage.getItem('task_game_ad_config'), {}),
+      ...safeJsonParse(localStorage.getItem('tap_empire_ad_config'), {})
+    };
+    const fromCfg = [
+      ...(Array.isArray(cfg.quizBank) ? cfg.quizBank : []),
+      ...(Array.isArray(cfg.quizQuestions) ? cfg.quizQuestions : []),
+      ...(Array.isArray(cfg.quizzes) ? cfg.quizzes : []),
+      ...(Array.isArray(adCfg.quizBank) ? adCfg.quizBank : []),
+      ...(Array.isArray(adCfg.quizQuestions) ? adCfg.quizQuestions : [])
+    ];
     const fromTasks = getStoredTasks()
-      .filter(t => normalizeCategory(t.category, t) === 'quiz' && Array.isArray(t.questions))
-      .flatMap(t => t.questions);
-    const combined = [...fromCfg, ...fromTasks].filter(q => q && q.q && Array.isArray(q.opts) && q.opts.length >= 2);
-    const pool = [];
-    for (let i = 0; i < 10; i++) {
-      pool.push(combined[i] || DEFAULT_QUIZ_POOL[i % DEFAULT_QUIZ_POOL.length]);
+      .filter(t => normalizeCategory(t.category, t) === 'quiz')
+      .flatMap(t => {
+        if (Array.isArray(t.mcqQuestions) && t.mcqQuestions.length) return t.mcqQuestions;
+        if (Array.isArray(t.questions) && t.questions.length) return t.questions;
+        const singleOpts = Array.isArray(t.options) ? t.options
+          : (Array.isArray(t.opts) ? t.opts : [t.optA, t.optB, t.optC, t.optD].filter(Boolean));
+        if ((t.question || t.q || t.title) && singleOpts.length >= 2) {
+          return [{ q: t.question || t.q || t.title, opts: singleOpts, ans: t.ans ?? t.correctIndex ?? t.answer ?? t.correctOption }];
+        }
+        return [];
+      });
+    const rawCombined = [...fromCfg, ...fromTasks];
+    const normalized = rawCombined.map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const qText = String(item.q || item.question || item.title || '').trim();
+      const optsRaw = Array.isArray(item.opts) ? item.opts
+        : (Array.isArray(item.options) ? item.options
+        : (Array.isArray(item.choices) ? item.choices : [item.optA, item.optB, item.optC, item.optD].filter(Boolean)));
+      const opts = optsRaw.map(o => String(o || '').trim()).filter(Boolean);
+      if (!qText || opts.length < 2) return null;
+      const rawAns = resolveQuizAnswerIndex(item, opts);
+      const tagged = opts.map((text, idx) => ({ text, isCorrect: idx === rawAns }));
+      for (let i = tagged.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = tagged[i];
+        tagged[i] = tagged[j];
+        tagged[j] = tmp;
+      }
+      return {
+        q: qText,
+        opts: tagged.map(x => x.text),
+        ans: Math.max(0, tagged.findIndex(x => x.isCorrect))
+      };
+    }).filter(Boolean);
+
+    const source = normalized.length > 0 ? normalized.slice() : DEFAULT_QUIZ_POOL.slice();
+    // Fisher-Yates shuffle so Admin quiz questions are asked in random order
+    for (let i = source.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = source[i];
+      source[i] = source[j];
+      source[j] = tmp;
     }
-    return pool;
+    const totalNeeded = qSettings.questionsPerRound;
+    const picked = [];
+    for (let i = 0; i < totalNeeded; i++) {
+      picked.push(source[i % source.length]);
+    }
+    return picked;
   }
 
   function ensureQuizPlayModalInDom() {
@@ -2356,20 +2455,25 @@
     if (!body) return;
 
     const s = _quizSession;
-    if (numEl) numEl.textContent = `Question ${Math.min(s.idx + 1, 10)} / 10`;
-    if (scoreEl) scoreEl.textContent = `Score: ${s.correct}/10`;
+    const totalQ = (s.settings && s.settings.questionsPerRound) || 10;
+    const minPass = (s.settings && s.settings.passMinCorrect) || 8;
+    const secPerQ = (s.settings && s.settings.questionSeconds) || 10;
+    const bronzePerWin = (s.settings && s.settings.bronzePerWin) || 0.2;
+    if (numEl) numEl.textContent = `Question ${Math.min(s.idx + 1, totalQ)} / ${totalQ}`;
+    if (scoreEl) scoreEl.textContent = `Score: ${s.correct}/${totalQ}`;
 
     if (s.finished) {
       if (_quizTimerId) { clearInterval(_quizTimerId); _quizTimerId = null; }
-      const won = s.correct >= 8;
+      const won = s.correct >= minPass;
       body.innerHTML = `
         <div style="text-align:center;padding:0.6rem 0;">
           <div style="font-size:2.3rem;margin-bottom:0.35rem;">${won ? '🎉' : '❌'}</div>
           <h3 style="margin:0 0 0.35rem 0;font-size:1.05rem;font-weight:900;color:${won ? '#34d399' : '#f87171'};">${won ? 'Quiz Won!' : 'Quiz Lost!'}</h3>
-          <p style="margin:0 0 0.8rem 0;font-size:0.8rem;color:#cbd5e1;">You scored <b>${s.correct} / 10</b> (Need 8/10 to win).</p>
+          <p style="margin:0 0 0.8rem 0;font-size:0.8rem;color:#cbd5e1;">You scored <b>${s.correct} / ${totalQ}</b> (Need ${minPass}/${totalQ} to win).</p>
           ${won
-            ? `<div style="font-size:0.78rem;font-weight:800;color:#fde047;margin-bottom:0.85rem;">${s.awardedBronze ? '🥉 +1 Bronze Coin Awarded (5 Quiz Wins)!' : `Progress: ${s.rounds % 5}/5 Wins toward +1 🥉 Bronze Coin`}</div>`
-            : `<button type="button" onclick="TapEngine.startUnlimitedQuizWithAd()" style="width:100%;padding:0.6rem;border-radius:11px;border:none;background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%);color:#0f172a;font-weight:900;cursor:pointer;margin-bottom:0.45rem;">📺 Watch Ad &amp; Try Again</button>`}
+          ? `<div style="font-size:0.78rem;font-weight:800;color:#fde047;margin-bottom:0.85rem;">🥉 +${bronzePerWin} Bronze Coin Awarded!</div>
+               <button type="button" onclick="TapEngine.startUnlimitedQuizWithAd()" style="width:100%;padding:0.6rem;border-radius:11px;border:none;background:linear-gradient(135deg,#10b981 0%,#059669 100%);color:#fff;font-weight:900;cursor:pointer;margin-bottom:0.45rem;">📺 Watch 1 Ad &amp; Play Again</button>`
+          : `<button type="button" onclick="TapEngine.startUnlimitedQuizWithAd()" style="width:100%;padding:0.6rem;border-radius:11px;border:none;background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%);color:#0f172a;font-weight:900;cursor:pointer;margin-bottom:0.45rem;">📺 Watch Ad &amp; Try Again</button>`}
           <button type="button" onclick="TapEngine.closeQuizPlayModal()" style="width:100%;padding:0.55rem;border-radius:11px;border:1px solid rgba(148,163,184,0.35);background:rgba(30,41,59,0.8);color:#fff;font-weight:800;cursor:pointer;">Close</button>
         </div>
       `;
@@ -2397,7 +2501,7 @@
         `;
       } else {
         footerHtml = `
-          <div style="font-size:0.78rem;font-weight:900;color:#f87171;margin:0.35rem 0;">${s.timedOut ? '⌛ Time Up! (10s)' : '❌ Wrong Answer!'}</div>
+          <div style="font-size:0.78rem;font-weight:900;color:#f87171;margin:0.35rem 0;">${s.timedOut ? `⌛ Time Up! (${secPerQ}s)` : '❌ Wrong Answer!'}</div>
           <div style="display:flex;gap:8px;">
             <button type="button" id="btnQuizTryAgainAd" onclick="TapEngine.retryCurrentQuizQuestionWithAd()" style="flex:1.2;padding:0.55rem;border-radius:10px;border:none;background:linear-gradient(135deg,#f59e0b 0%,#d97706 100%);color:#0f172a;font-weight:900;font-size:0.76rem;cursor:pointer;">📺 Try Again (Ad)</button>
             <button type="button" id="btnQuizNextSkip" onclick="TapEngine.nextQuizQuestion()" style="flex:1;padding:0.55rem;border-radius:10px;border:1px solid rgba(148,163,184,0.4);background:rgba(30,41,59,0.85);color:#fff;font-weight:800;font-size:0.76rem;cursor:pointer;">Next ➜</button>
@@ -2447,51 +2551,55 @@
   async function retryCurrentQuizQuestionWithAd() {
     if (!_quizSession || _quizSession.finished) return;
     if (typeof window.runRewardedAd === 'function') {
-      try { await window.runRewardedAd(); } catch (e) {}
+      try { await window.runRewardedAd(); } catch (e) { }
     }
     _quizSession.answered = false;
     _quizSession.selectedOpt = -1;
     _quizSession.lastCorrect = false;
     _quizSession.timedOut = false;
-    _quizSession.timeLeft = 10;
+    const secPerQ = (_quizSession.settings && _quizSession.settings.questionSeconds) || 10;
+    _quizSession.timeLeft = secPerQ;
     renderQuizQuestionState();
     startQuizQuestionTimer();
   }
 
   async function nextQuizQuestion() {
     if (!_quizSession || _quizSession.finished) return;
-    if (_quizSession.idx < 9) {
+    const totalQ = (_quizSession.settings && _quizSession.settings.questionsPerRound) || 10;
+    const minPass = (_quizSession.settings && _quizSession.settings.passMinCorrect) || 8;
+    const secPerQ = (_quizSession.settings && _quizSession.settings.questionSeconds) || 10;
+    const bronzePerWin = (_quizSession.settings && _quizSession.settings.bronzePerWin) || 0.2;
+    if (_quizSession.idx < totalQ - 1) {
       _quizSession.idx += 1;
       _quizSession.answered = false;
       _quizSession.selectedOpt = -1;
       _quizSession.lastCorrect = false;
       _quizSession.timedOut = false;
-      _quizSession.timeLeft = 10;
+      _quizSession.timeLeft = secPerQ;
       renderQuizQuestionState();
       startQuizQuestionTimer();
       return;
     }
     _quizSession.finished = true;
-    if (_quizSession.correct >= 8) {
+    if (_quizSession.correct >= minPass) {
       const prevRounds = Math.max(0, parseInt(localStorage.getItem('tap_empire_quiz_rounds_completed') || '0', 10) || 0);
       const nextRounds = prevRounds + 1;
       localStorage.setItem('tap_empire_quiz_rounds_completed', String(nextRounds));
       _quizSession.rounds = nextRounds;
-      if (nextRounds % 5 === 0) {
-        _quizSession.awardedBronze = true;
-        if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
-          await window.Firebase.atomicBalanceMutation({
-            deltaBronzeCoins: 1,
-            reason: `Completed 5 Quiz Wins (Round #${nextRounds})`,
-            txId: `quiz_5win_bronze_${nextRounds}_${Date.now()}`
-          });
-        } else if (window.firebaseSync && typeof window.firebaseSync.addBronzeCoins === 'function') {
-          window.firebaseSync.addBronzeCoins(1, '5 Quiz Wins');
-        } else {
-          const curB = parseInt(localStorage.getItem('task_user_bronze_coins') || '0', 10) || 0;
-          localStorage.setItem('task_user_bronze_coins', String(curB + 1));
-          localStorage.setItem('user_bronze_coins', String(curB + 1));
-        }
+      _quizSession.awardedBronze = true;
+      if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
+        await window.Firebase.atomicBalanceMutation({
+          deltaBronzeCoins: bronzePerWin,
+          reason: `Completed Quiz Win ${minPass}+/${totalQ} (Round #${nextRounds})`,
+          txId: `quiz_win_bronze_${nextRounds}_${Date.now()}`
+        });
+      } else if (window.firebaseSync && typeof window.firebaseSync.addBronzeCoins === 'function') {
+        window.firebaseSync.addBronzeCoins(bronzePerWin, `Quiz Win ${minPass}+/${totalQ}`);
+      } else {
+        const curB = Math.round((parseFloat(localStorage.getItem('task_user_bronze_coins') || '0') || 0) * 100) / 100;
+        const nextB = Math.round((curB + bronzePerWin) * 100) / 100;
+        localStorage.setItem('task_user_bronze_coins', String(nextB));
+        localStorage.setItem('user_bronze_coins', String(nextB));
       }
       refreshAllTaskViews();
     }
@@ -2500,14 +2608,18 @@
 
   async function startUnlimitedQuizWithAd() {
     if (typeof window.runRewardedAd === 'function') {
-      try { await window.runRewardedAd(); } catch (e) {}
+      try { await window.runRewardedAd(); } catch (e) { }
     }
+    const qSettings = getAdminQuizSettings();
+    const bronzePerWin = Math.round((qSettings.bronzeCoinsReward / Math.max(1, qSettings.quizzesPerBronze)) * 100) / 100;
+    qSettings.bronzePerWin = bronzePerWin;
     const ov = ensureQuizPlayModalInDom();
     _quizSession = {
       questions: getAdminQuizQuestions(),
+      settings: qSettings,
       idx: 0,
       correct: 0,
-      timeLeft: 10,
+      timeLeft: qSettings.questionSeconds,
       answered: false,
       selectedOpt: -1,
       lastCorrect: false,
@@ -2555,6 +2667,8 @@
     closeTaskActionFlowModal,
     copyTaskActionCode,
     startUnlimitedQuizWithAd,
+    getAdminQuizQuestions,
+    getQuizSession: () => _quizSession,
     closeQuizPlayModal,
     submitQuizOption,
     retryCurrentQuizQuestionWithAd,

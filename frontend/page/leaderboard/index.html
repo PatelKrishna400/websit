@@ -1642,6 +1642,39 @@
     // Excel Rewards -> Premium Pass (requires Pass activation, not free)
     // Smaller Base Rewards -> Free Pass (each level claimed by watching an ad with "Watch Ad 📺" button)
     function getTierReward(tier) {
+      try {
+        const cfg = (window.TapEmpireUtils && typeof window.TapEmpireUtils.getAppSettings === 'function')
+          ? window.TapEmpireUtils.getAppSettings()
+          : null;
+        const customTier = cfg && cfg.passLevels && cfg.passLevels[String(tier)];
+        if (customTier && typeof customTier === 'object') {
+          const rType = customTier.rewardType || 'coins';
+          const emojiMap = { coins: '🪙', tickets: '🎟️', diamonds: '💎', stars: '⭐' };
+          const labelMap = { coins: 'Coins', tickets: 'Tickets', diamonds: 'Diamonds', stars: 'Stars' };
+          const em = emojiMap[rType] || '🪙';
+          const lbl = labelMap[rType] || 'Coins';
+          const freeAmt = Math.max(0, Number(customTier.freeReward || 0) || 0);
+          const passAmt = Math.max(0, Number(customTier.passReward || 0) || 0);
+          const tasksReq = Math.max(1, parseInt(customTier.tasksRequired, 10) || 1);
+          const buildSide = (amt, isVip) => ({
+            tier: tier,
+            type: rType,
+            emoji: em,
+            title: amt.toLocaleString() + ' ' + lbl,
+            coins: rType === 'coins' ? amt : 0,
+            stars: rType === 'stars' ? amt : 0,
+            tickets: rType === 'tickets' ? amt : 0,
+            diamonds: rType === 'diamonds' ? amt : 0,
+            tasksRequired: tasksReq,
+            taskTitle: customTier.taskTitle || '',
+            taskLink: customTier.taskLink || '',
+            verifyCode: customTier.verifyCode || '',
+            desc: (customTier.taskTitle ? (customTier.taskTitle + ' • ') : '') +
+              (isVip ? ('VIP Pass Tier ' + tier + ': +' + amt.toLocaleString() + ' ' + lbl) : ('Level ' + tier + ' Free Reward: +' + amt.toLocaleString() + ' ' + lbl))
+          });
+          return { tier: tier, free: buildSide(freeAmt, false), pass: buildSide(passAmt, true) };
+        }
+      } catch (e) {}
       const bandIndex = Math.floor((tier - 1) / 10);
       let free = null;
       let pass = null;

@@ -367,20 +367,19 @@
 
       <form class="verify-form" onsubmit="submitTaskVerification(event)">
         <div class="verify-code-input-container">
-          <label class="verify-code-label" for="verifyCodeInput">Verification Code (6 Digits)</label>
+          <label class="verify-code-label" for="verifyCodeInput">Verification Code (a-z, A-Z, 0-9)</label>
           <input 
             type="text" 
             id="verifyCodeInput" 
             class="verify-code-input font-mono" 
-            maxlength="6" 
-            pattern="[0-9]{6}" 
-            inputmode="numeric" 
-            placeholder="000000" 
+            maxlength="32" 
+            inputmode="text" 
+            placeholder="Code (a-z, A-Z, 0-9)" 
             autocomplete="off"
             required
             oninput="handleVerifyCodeInput(this)"
           >
-          <div class="verify-code-hint">Enter the 6-digit verification code for this task</div>
+          <div class="verify-code-hint">Enter the verification code (a-z, A-Z, 0-9) for this task</div>
           <div class="verify-error-msg" id="verifyErrorMsg" style="display: none;"></div>
         </div>
 

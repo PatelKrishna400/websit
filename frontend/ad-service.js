@@ -91,10 +91,48 @@ function getAdminAdConfig() {
   return {};
 }
 
-function runRewardedAd() {
+function ensureMonetagZoneSdk(zoneId, scriptUrl) {
+  const cleanZone = String(zoneId || '').replace(/[^0-9a-zA-Z_]/g, '');
+  const fnName = cleanZone ? `show_${cleanZone}` : '';
+  if (!fnName) return Promise.resolve(null);
+  if (typeof window[fnName] === 'function') return Promise.resolve(window[fnName]);
+
   return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      resolve(typeof window[fnName] === 'function' ? window[fnName] : null);
+    };
+    const timer = setTimeout(finish, 1800);
+    try {
+      const existing = document.querySelector(`script[data-sdk="${fnName}"]`);
+      if (!existing) {
+        const s = document.createElement('script');
+        s.async = true;
+        s.src = (scriptUrl && /^https?:\/\//i.test(scriptUrl)) ? scriptUrl : 'https://libtl.com/sdk.js';
+        s.setAttribute('data-zone', cleanZone);
+        s.setAttribute('data-sdk', fnName);
+        s.onload = () => { clearTimeout(timer); setTimeout(finish, 50); };
+        s.onerror = () => { clearTimeout(timer); finish(); };
+        (document.head || document.documentElement).appendChild(s);
+      } else {
+        setTimeout(() => { clearTimeout(timer); finish(); }, 350);
+      }
+    } catch (e) {
+      clearTimeout(timer);
+      finish();
+    }
+  });
+}
+
+function runRewardedAd() {
+  return new Promise(async (resolve) => {
     const adCfg = getAdminAdConfig();
+    let resolved = false;
     const onCompleted = () => {
+      if (resolved) return;
+      resolved = true;
       resolve({ success: true, adConfig: adCfg });
     };
 
@@ -103,9 +141,15 @@ function runRewardedAd() {
       return;
     }
 
-    const adminDirectUrl = String(adCfg.rewardedUrl || adCfg.adLink || adCfg.directLink || '').trim();
-    const customZoneFnName = adCfg.zoneId ? `show_${String(adCfg.zoneId).replace(/[^0-9a-zA-Z_]/g, '')}` : '';
-    const customZoneFn = customZoneFnName && typeof window[customZoneFnName] === 'function' ? window[customZoneFnName] : null;
+    const adminDirectUrl = String(adCfg.rewardedUrl || adCfg.adLink || adCfg.directLink || adCfg.taskAdUrl || adCfg.quizAdUrl || '').trim();
+    const rawZone = String(adCfg.zoneId || adCfg.monetagZoneId || adCfg.rewardedZoneId || adCfg.interstitialZoneId || adCfg.adZoneId || adCfg.rewardedBlockId || (/^\d+$/.test(String(adCfg.adCode || '').trim()) ? adCfg.adCode : '') || '').trim();
+    const customZoneClean = rawZone.replace(/[^0-9a-zA-Z_]/g, '');
+    const customZoneFnName = customZoneClean ? `show_${customZoneClean}` : '';
+    let customZoneFn = customZoneFnName && typeof window[customZoneFnName] === 'function' ? window[customZoneFnName] : null;
+
+    if (!customZoneFn && customZoneClean) {
+      customZoneFn = await ensureMonetagZoneSdk(customZoneClean, adCfg.sdkUrl || adCfg.scriptUrl);
+    }
 
     if (customZoneFn) {
       Promise.resolve(customZoneFn()).then(onCompleted).catch(onCompleted);
