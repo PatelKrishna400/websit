@@ -212,6 +212,7 @@
   window.finishRewardedAd = finishRewardedAd;
 
   window.addEventListener('firebase:ready', setupCloudListeners);
+  if (window.Firebase) setupCloudListeners();
   window.addEventListener('balance:changed', updateCoinDisplay);
   window.addEventListener('settings:changed', renderTasks);
   window.addEventListener('tasks:changed', renderTasks);

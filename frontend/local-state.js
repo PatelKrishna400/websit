@@ -365,19 +365,40 @@ const localSyncApi = {
   }
 };
 
+function toObjectArray(v) {
+  if (Array.isArray(v)) return v;
+  if (v && typeof v === 'object') return Object.values(v);
+  return [];
+}
+
 function extractTasksFromPayload(data) {
+  if (Array.isArray(data)) return data;
   if (!data || typeof data !== 'object') return null;
   if (Array.isArray(data.tasks)) return data.tasks;
+  if (data.tasks && typeof data.tasks === 'object') return Object.values(data.tasks);
   if (typeof data.tasksJson === 'string') {
     const parsed = safeJsonParse(data.tasksJson, null);
     if (Array.isArray(parsed)) return parsed;
   }
-  return null;
+  const vals = Object.values(data).filter((x) => x && typeof x === 'object' && (x.title || x.category || x.id));
+  return vals.length ? vals : null;
+}
+
+function syncTasksToLocalAndBroadcast(arr) {
+  if (!Array.isArray(arr)) return;
+  const json = JSON.stringify(arr);
+  localStorage.setItem(TASKS_KEY, json);
+  localStorage.setItem('task_game_tasks', json);
+  localStorage.setItem('admin_tasks', json);
+  window.dispatchEvent(new CustomEvent('tasks:changed', { detail: arr }));
+  if (window.TapEngine && typeof window.TapEngine.refreshAllTaskViews === 'function') {
+    try { window.TapEngine.refreshAllTaskViews(); } catch (e) {}
+  }
 }
 
 function listenToCloudTasks(cb) {
   const emitLocal = () => {
-    const list = safeJsonParse(localStorage.getItem(TASKS_KEY) || localStorage.getItem('admin_tasks'), []);
+    const list = safeJsonParse(localStorage.getItem('task_game_tasks') || localStorage.getItem(TASKS_KEY) || localStorage.getItem('admin_tasks'), []);
     if (typeof cb === 'function') cb(Array.isArray(list) ? list : []);
   };
   emitLocal();
@@ -386,9 +407,7 @@ function listenToCloudTasks(cb) {
   const applyPayload = (data) => {
     const arr = extractTasksFromPayload(data);
     if (!Array.isArray(arr)) return;
-    localStorage.setItem(TASKS_KEY, JSON.stringify(arr));
-    localStorage.setItem('admin_tasks', JSON.stringify(arr));
-    window.dispatchEvent(new CustomEvent('tasks:changed', { detail: arr }));
+    syncTasksToLocalAndBroadcast(arr);
     if (typeof cb === 'function') cb(arr);
   };
 
@@ -396,14 +415,14 @@ function listenToCloudTasks(cb) {
     try {
       unsubs.push(onValue(ref(rtdb, 'system/tasks_config'), (snap) => {
         if (snap.exists()) applyPayload(snap.val());
-      }, () => {}));
+      }, (err) => console.warn('[RTDB] tasks_config listener error:', err && err.message)));
       unsubs.push(onValue(ref(rtdb, 'referral_codes/GLOBAL_TASKS'), (snap) => {
         if (snap.exists()) applyPayload(snap.val());
-      }, () => {}));
+      }, (err) => console.warn('[RTDB] GLOBAL_TASKS listener error:', err && err.message)));
     } catch (e) {}
   }
 
-  const handler = (e) => { if (typeof cb === 'function') cb((e && e.detail) || safeJsonParse(localStorage.getItem(TASKS_KEY), [])); };
+  const handler = (e) => { if (typeof cb === 'function') cb((e && e.detail) || safeJsonParse(localStorage.getItem('task_game_tasks') || localStorage.getItem(TASKS_KEY), [])); };
   window.addEventListener('tasks:changed', handler);
   return () => {
     window.removeEventListener('tasks:changed', handler);
@@ -427,13 +446,18 @@ function listenToAppSettings(cb) {
     const localTs = Number(localCur.updatedAt || 0);
     if (localTs > 0 && remoteTs > 0 && remoteTs < localTs) return;
 
+    const remoteQuizQ = toObjectArray(data.quizQuestions);
+    const remoteQuizB = toObjectArray(data.quizBank);
+    const remoteQuizzes = toObjectArray(data.quizzes);
+    const remoteQuiz = toObjectArray(data.quiz);
+
     const merged = {
       ...localCur,
       ...data,
-      ...(Array.isArray(data.quizQuestions) && data.quizQuestions.length ? { quizQuestions: data.quizQuestions } : (Array.isArray(localCur.quizQuestions) ? { quizQuestions: localCur.quizQuestions } : {})),
-      ...(Array.isArray(data.quizBank) && data.quizBank.length ? { quizBank: data.quizBank } : (Array.isArray(localCur.quizBank) ? { quizBank: localCur.quizBank } : {})),
-      ...(Array.isArray(data.quizzes) && data.quizzes.length ? { quizzes: data.quizzes } : (Array.isArray(localCur.quizzes) ? { quizzes: localCur.quizzes } : {})),
-      ...(Array.isArray(data.quiz) && data.quiz.length ? { quiz: data.quiz } : (Array.isArray(localCur.quiz) ? { quiz: localCur.quiz } : {})),
+      ...(remoteQuizQ.length ? { quizQuestions: remoteQuizQ } : (Array.isArray(localCur.quizQuestions) ? { quizQuestions: localCur.quizQuestions } : {})),
+      ...(remoteQuizB.length ? { quizBank: remoteQuizB } : (Array.isArray(localCur.quizBank) ? { quizBank: localCur.quizBank } : {})),
+      ...(remoteQuizzes.length ? { quizzes: remoteQuizzes } : (Array.isArray(localCur.quizzes) ? { quizzes: localCur.quizzes } : {})),
+      ...(remoteQuiz.length ? { quiz: remoteQuiz } : (Array.isArray(localCur.quiz) ? { quiz: localCur.quiz } : {})),
       ...((localCur.quizConfig || data.quizConfig) ? { quizConfig: { ...(data.quizConfig || {}), ...(localCur.quizConfig || {}) } } : {})
     };
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(merged));
@@ -754,5 +778,9 @@ if (document.readyState === 'loading') {
 }
 
 try {
+  if (rtdb) {
+    listenToCloudTasks();
+    listenToAppSettings();
+  }
   window.dispatchEvent(new CustomEvent('firebase:ready', { detail: { projectId: firebaseConfig.projectId, databaseURL: firebaseConfig.databaseURL } }));
 } catch (e) {}

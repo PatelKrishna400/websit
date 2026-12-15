@@ -376,6 +376,58 @@ body, button, input, select, textarea {
   transform: translateY(-1px);
 }
 
+.ui-3d-sticker-sm,
+.header-pills img.ui-3d-sticker-sm,
+.coin-pill img,
+.star-pill img,
+.streak-pill img,
+.ticket-pill img,
+.diamond-pill img {
+  width: 16px !important;
+  height: 16px !important;
+  min-width: 16px !important;
+  max-width: 16px !important;
+  object-fit: contain !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+  pointer-events: none;
+}
+
+.home-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 10px 12px !important;
+}
+
+.home-header .header-user {
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+}
+
+.home-header .header-pills {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  flex-shrink: 0 !important;
+}
+
+.home-header .coin-pill,
+.home-header .star-pill,
+.home-header .streak-pill,
+.home-header .ticket-pill,
+.home-header .diamond-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 4px 8px !important;
+  font-size: 0.72rem !important;
+  font-weight: 800 !important;
+  line-height: 1.1 !important;
+  white-space: nowrap !important;
+}
+
 .coin-pill *,
 .star-pill *,
 .streak-pill *,
