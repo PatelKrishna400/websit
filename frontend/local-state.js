@@ -239,7 +239,7 @@ async function writeUserRtdbPatch(extra = {}) {
 }
 
 async function atomicBalanceMutation(opts = {}) {
-  const txKey = opts.txKey ? String(opts.txKey).trim() : '';
+  const txKey = String(opts.txId || opts.txKey || '').trim();
   if (txKey) {
     const seen = safeJsonParse(localStorage.getItem(TX_KEYS_STORAGE), {});
     if (seen[txKey]) {
@@ -255,7 +255,7 @@ async function atomicBalanceMutation(opts = {}) {
     bronzeCoins: Math.round((Number(opts.deltaBronzeCoins || 0)) * 100) / 100,
     silverCoins: Math.round((Number(opts.deltaSilverCoins || 0)) * 100) / 100,
     ultraCredits: Math.trunc(Number(opts.deltaUltraCredits || 0)),
-    ultraTotalCompleted: Math.trunc(Number(opts.deltaUltraTotalCompleted || 0))
+    ultraTotalCompleted: Math.trunc(Number(opts.deltaUltraTotal !== undefined ? opts.deltaUltraTotal : (opts.deltaUltraTotalCompleted || 0)))
   };
 
   const next = {};
@@ -273,22 +273,23 @@ async function atomicBalanceMutation(opts = {}) {
     writeCurrency(k, next[k]);
   }
 
-  if (opts.patch && typeof opts.patch === 'object') {
-    if (opts.patch.completedTasks && typeof opts.patch.completedTasks === 'object') {
-      localStorage.setItem('task_game_completed_tasks', JSON.stringify(opts.patch.completedTasks));
+  const patchObj = opts.extraFields || opts.patch;
+  if (patchObj && typeof patchObj === 'object') {
+    if (patchObj.completedTasks && typeof patchObj.completedTasks === 'object') {
+      localStorage.setItem('task_game_completed_tasks', JSON.stringify(patchObj.completedTasks));
     }
-    if (opts.patch.unlockedTasks && typeof opts.patch.unlockedTasks === 'object') {
-      localStorage.setItem('task_unlocked_tasks', JSON.stringify(opts.patch.unlockedTasks));
+    if (patchObj.unlockedTasks && typeof patchObj.unlockedTasks === 'object') {
+      localStorage.setItem('task_unlocked_tasks', JSON.stringify(patchObj.unlockedTasks));
     }
-    if (opts.patch.claims && typeof opts.patch.claims === 'object') {
-      localStorage.setItem('task_game_claims', JSON.stringify(opts.patch.claims));
+    if (patchObj.claims && typeof patchObj.claims === 'object') {
+      localStorage.setItem('task_game_claims', JSON.stringify(patchObj.claims));
     }
-    if (opts.patch.ultraTotalCompleted !== undefined && !deltas.deltaUltraTotalCompleted) {
-      writeCurrency('ultraTotalCompleted', opts.patch.ultraTotalCompleted);
+    if (patchObj.ultraTotalCompleted !== undefined && !deltas.ultraTotalCompleted) {
+      writeCurrency('ultraTotalCompleted', patchObj.ultraTotalCompleted);
       next.ultraTotalCompleted = readCurrency('ultraTotalCompleted');
     }
-    if (opts.patch.ultraCredits !== undefined && !deltas.ultraCredits) {
-      writeCurrency('ultraCredits', opts.patch.ultraCredits);
+    if (patchObj.ultraCredits !== undefined && !deltas.ultraCredits) {
+      writeCurrency('ultraCredits', patchObj.ultraCredits);
       next.ultraCredits = readCurrency('ultraCredits');
     }
   }
