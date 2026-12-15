@@ -163,6 +163,7 @@
     }
     const raw = safeJsonParse(localStorage.getItem('tap_empire_app_settings'), {});
     return {
+      ...raw,
       categoryLimits: { common: 10, simple: 10, star: 10, pro: 3, ultra: 1, quiz: 30, diamond: 10, story: 10, video: 10, ...(raw.categoryLimits || {}) },
       starUnlock: { diamondCostPerTask: 1, ...(raw.starUnlock || {}) },
       storyVideoSilverRule: { storyCountRequired: 5, videoCountRequired: 5, silverCoinsReward: 1, ...(raw.storyVideoSilverRule || {}) },

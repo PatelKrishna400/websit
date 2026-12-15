@@ -35,6 +35,8 @@ button {
 
 html, body {
   scroll-behavior: smooth;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
 body {
@@ -60,6 +62,7 @@ body {
   display: flex;
   flex-direction: column;
   padding-bottom: 76px;
+  overflow-x: clip;
 }
 
 /* Header */

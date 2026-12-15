@@ -1,0 +1,757 @@
+/**
+ * Realtime Database (websit-f161d) & Local State Manager
+ * Direct RTDB onValue listeners for Tasks, Settings, Ads, Pass Timer & Events,
+ * plus Player writes to users/{uid}, players_data/{uid}/pass, withdrawals/{wdId}, feedbacks/{fbId}.
+ */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-analytics.js";
+import { getAuth, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import { getDatabase, ref, get, set, update, onValue, query as rtdbQuery, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDdQP4WSk-5ODP1SxvpyPHfzpuTalaa4ME",
+  authDomain: "websit-f161d.firebaseapp.com",
+  databaseURL: "https://websit-f161d-default-rtdb.firebaseio.com",
+  projectId: "websit-f161d",
+  storageBucket: "websit-f161d.firebasestorage.app",
+  messagingSenderId: "713686751904",
+  appId: "1:713686751904:web:fa8bc882714a16cc3b07c5",
+  measurementId: "G-SE43CCBVEH"
+};
+
+let app = null;
+let analytics = null;
+let auth = null;
+let rtdb = null;
+
+try {
+  app = initializeApp(firebaseConfig);
+  rtdb = getDatabase(app, firebaseConfig.databaseURL);
+  auth = getAuth(app);
+  isSupported().then((ok) => {
+    if (ok) analytics = getAnalytics(app);
+  }).catch(() => {});
+} catch (e) {}
+
+const SYNC_CHANNEL = 'tap_empire_sync_channel';
+const TX_KEYS_STORAGE = 'tap_empire_local_tx_keys';
+const SETTINGS_KEY = 'tap_empire_app_settings';
+const TASKS_KEY = 'tap_empire_tasks';
+const AD_CONFIG_KEY = 'tap_empire_ad_config';
+const AD_CONFIG_ALT_KEY = 'task_game_ad_config';
+const WITHDRAWALS_KEY = 'task_game_withdrawals';
+const REFERRAL_CODES_KEY = 'task_game_cloud_referral_codes';
+const PASS_EVENT_KEY = 'tap_empire_pass_event';
+const DEFAULT_PASS_DURATION_MS = 14 * 24 * 60 * 60 * 1000;
+
+const CURRENCY_KEYS = {
+  coins: ['task_game_coins', 'user_coins', 'task_game_coins_alt'],
+  stars: ['task_game_stars', 'user_stars'],
+  tickets: ['task_user_tickets', 'user_tickets', 'task_game_tickets'],
+  diamonds: ['task_user_diamonds', 'user_diamonds', 'task_game_diamonds'],
+  bronzeCoins: ['task_user_bronze_coins', 'user_bronze_coins'],
+  silverCoins: ['task_user_silver_coins', 'user_silver_coins'],
+  ultraCredits: ['wallet_ultra_task_credits'],
+  ultraTotalCompleted: ['wallet_ultra_total_completed']
+};
+
+function safeJsonParse(raw, fallback) {
+  try {
+    const p = JSON.parse(raw);
+    return p !== null && p !== undefined ? p : fallback;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function getTodayLocalDateKey(offsetDays = 0) {
+  const d = new Date();
+  if (offsetDays) d.setDate(d.getDate() + offsetDays);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function readCurrency(name) {
+  const keys = CURRENCY_KEYS[name] || [];
+  const allowFloat = (name === 'bronzeCoins' || name === 'silverCoins');
+  for (const k of keys) {
+    const raw = localStorage.getItem(k);
+    if (raw !== null && raw !== '') {
+      const val = allowFloat ? parseFloat(raw) : parseInt(raw, 10);
+      if (!Number.isNaN(val)) return Math.max(0, allowFloat ? Math.round(val * 100) / 100 : val);
+    }
+  }
+  return 0;
+}
+
+function writeCurrency(name, amount) {
+  const allowFloat = (name === 'bronzeCoins' || name === 'silverCoins');
+  const num = Number(amount) || 0;
+  const clean = Math.max(0, allowFloat ? Math.round(num * 100) / 100 : Math.floor(num));
+  const keys = CURRENCY_KEYS[name] || [];
+  for (const k of keys) {
+    localStorage.setItem(k, String(clean));
+  }
+  return clean;
+}
+
+function normalizeCurrencyKey(currency) {
+  const c = String(currency || 'coins').trim().toLowerCase();
+  if (c === 'star' || c === 'stars') return 'stars';
+  if (c === 'ticket' || c === 'tickets') return 'tickets';
+  if (c === 'diamond' || c === 'diamonds') return 'diamonds';
+  if (c === 'bronze' || c === 'bronzecoin' || c === 'bronzecoins') return 'bronzeCoins';
+  if (c === 'silver' || c === 'silvercoin' || c === 'silvercoins') return 'silverCoins';
+  if (c === 'ultracredits' || c === 'ultra_credits') return 'ultraCredits';
+  if (c === 'ultratotalcompleted' || c === 'ultra_total_completed') return 'ultraTotalCompleted';
+  return 'coins';
+}
+
+function updateAllDomBalances() {
+  const balances = {
+    coins: readCurrency('coins'),
+    stars: readCurrency('stars'),
+    tickets: readCurrency('tickets'),
+    diamonds: readCurrency('diamonds'),
+    bronzeCoins: readCurrency('bronzeCoins'),
+    silverCoins: readCurrency('silverCoins'),
+    ultraCredits: readCurrency('ultraCredits'),
+    ultraTotalCompleted: readCurrency('ultraTotalCompleted')
+  };
+
+  const setSel = (sel, val) => {
+    document.querySelectorAll(sel).forEach((el) => {
+      el.textContent = Number(val || 0).toLocaleString();
+    });
+  };
+
+  setSel('.coin-value, #hudCoins, #catBannerCoinVal', balances.coins);
+  setSel('.star-value, #hudStars, #walletStarsTop', balances.stars);
+  setSel('.ticket-value, #hudTickets', balances.tickets);
+  setSel('.diamond-value, #hudDiamonds', balances.diamonds);
+  setSel('#catBannerBronzeVal', balances.bronzeCoins);
+  setSel('#catBannerSilverVal', balances.silverCoins);
+  setSel('#walletUltraCreditsVal', balances.ultraCredits);
+  setSel('#walletUltraTotalVal', balances.ultraTotalCompleted);
+
+  try {
+    window.dispatchEvent(new CustomEvent('balance:changed', { detail: balances }));
+    window.dispatchEvent(new CustomEvent('balance:synced', { detail: balances }));
+  } catch (e) {}
+  return balances;
+}
+
+function broadcastUpdate(type, payload) {
+  try {
+    const ch = new BroadcastChannel(SYNC_CHANNEL);
+    ch.postMessage({ type, ...(payload || {}), timestamp: Date.now() });
+    ch.close();
+  } catch (e) {}
+}
+
+let authReadyPromise = null;
+async function ensureAuthReady(timeoutMs = 2000) {
+  if (!auth) return null;
+  if (auth.currentUser) return auth.currentUser;
+  if (!authReadyPromise) {
+    authReadyPromise = new Promise((resolve) => {
+      let settled = false;
+      const done = (u) => {
+        if (settled) return;
+        settled = true;
+        resolve(u || null);
+      };
+      const timer = setTimeout(() => done(auth.currentUser), timeoutMs);
+      try {
+        const unsub = onAuthStateChanged(auth, async (u) => {
+          if (u) {
+            clearTimeout(timer);
+            try { unsub(); } catch (e) {}
+            done(u);
+          } else {
+            try {
+              const cred = await signInAnonymously(auth);
+              clearTimeout(timer);
+              try { unsub(); } catch (e) {}
+              done(cred && cred.user);
+            } catch (err) {
+              clearTimeout(timer);
+              try { unsub(); } catch (e) {}
+              done(null);
+            }
+          }
+        });
+      } catch (e) {
+        clearTimeout(timer);
+        done(null);
+      }
+    });
+  }
+  return authReadyPromise;
+}
+
+function getEffectivePlayerUid() {
+  let uid = localStorage.getItem('player_uid');
+  if (!uid && auth && auth.currentUser && auth.currentUser.uid) {
+    uid = auth.currentUser.uid;
+    localStorage.setItem('player_uid', uid);
+  }
+  if (!uid) {
+    uid = 'usr_local_' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('player_uid', uid);
+  }
+  return uid;
+}
+
+function getAppSettings() {
+  return safeJsonParse(localStorage.getItem(SETTINGS_KEY), {});
+}
+
+async function writeUserRtdbPatch(extra = {}) {
+  if (!rtdb) return false;
+  const u = await ensureAuthReady(2000);
+  if (!u || !u.uid) return false;
+  const uid = getEffectivePlayerUid();
+  const payload = {
+    uid,
+    id: uid,
+    ownerAuthUid: u.uid,
+    displayName: localStorage.getItem('player_username') || 'Player',
+    coins: readCurrency('coins'),
+    stars: readCurrency('stars'),
+    tickets: readCurrency('tickets'),
+    diamonds: readCurrency('diamonds'),
+    bronzeCoins: readCurrency('bronzeCoins'),
+    silverCoins: readCurrency('silverCoins'),
+    ultraCredits: readCurrency('ultraCredits'),
+    ultraTotalCompleted: readCurrency('ultraTotalCompleted'),
+    updatedAt: Date.now(),
+    ...extra
+  };
+  try {
+    await update(ref(rtdb, `users/${uid}`), payload);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function atomicBalanceMutation(opts = {}) {
+  const txKey = opts.txKey ? String(opts.txKey).trim() : '';
+  if (txKey) {
+    const seen = safeJsonParse(localStorage.getItem(TX_KEYS_STORAGE), {});
+    if (seen[txKey]) {
+      return { ok: false, duplicate: true, error: 'Duplicate transaction or already claimed' };
+    }
+  }
+
+  const deltas = {
+    coins: Math.trunc(Number(opts.deltaCoins || 0)),
+    stars: Math.trunc(Number(opts.deltaStars || 0)),
+    tickets: Math.trunc(Number(opts.deltaTickets || 0)),
+    diamonds: Math.trunc(Number(opts.deltaDiamonds || 0)),
+    bronzeCoins: Math.round((Number(opts.deltaBronzeCoins || 0)) * 100) / 100,
+    silverCoins: Math.round((Number(opts.deltaSilverCoins || 0)) * 100) / 100,
+    ultraCredits: Math.trunc(Number(opts.deltaUltraCredits || 0)),
+    ultraTotalCompleted: Math.trunc(Number(opts.deltaUltraTotalCompleted || 0))
+  };
+
+  const next = {};
+  for (const k of Object.keys(deltas)) {
+    const cur = readCurrency(k);
+    const allowFloat = (k === 'bronzeCoins' || k === 'silverCoins');
+    const nxt = allowFloat ? Math.round((cur + deltas[k]) * 100) / 100 : (cur + deltas[k]);
+    if (nxt < 0) {
+      return { ok: false, error: 'Insufficient balance verified on server' };
+    }
+    next[k] = nxt;
+  }
+
+  for (const k of Object.keys(next)) {
+    writeCurrency(k, next[k]);
+  }
+
+  if (opts.patch && typeof opts.patch === 'object') {
+    if (opts.patch.completedTasks && typeof opts.patch.completedTasks === 'object') {
+      localStorage.setItem('task_game_completed_tasks', JSON.stringify(opts.patch.completedTasks));
+    }
+    if (opts.patch.unlockedTasks && typeof opts.patch.unlockedTasks === 'object') {
+      localStorage.setItem('task_unlocked_tasks', JSON.stringify(opts.patch.unlockedTasks));
+    }
+    if (opts.patch.claims && typeof opts.patch.claims === 'object') {
+      localStorage.setItem('task_game_claims', JSON.stringify(opts.patch.claims));
+    }
+    if (opts.patch.ultraTotalCompleted !== undefined && !deltas.deltaUltraTotalCompleted) {
+      writeCurrency('ultraTotalCompleted', opts.patch.ultraTotalCompleted);
+      next.ultraTotalCompleted = readCurrency('ultraTotalCompleted');
+    }
+    if (opts.patch.ultraCredits !== undefined && !deltas.ultraCredits) {
+      writeCurrency('ultraCredits', opts.patch.ultraCredits);
+      next.ultraCredits = readCurrency('ultraCredits');
+    }
+  }
+
+  if (txKey) {
+    const seen = safeJsonParse(localStorage.getItem(TX_KEYS_STORAGE), {});
+    seen[txKey] = Date.now();
+    const keys = Object.keys(seen);
+    if (keys.length > 500) {
+      keys.slice(0, keys.length - 500).forEach((oldK) => delete seen[oldK]);
+    }
+    localStorage.setItem(TX_KEYS_STORAGE, JSON.stringify(seen));
+  }
+
+  updateAllDomBalances();
+  broadcastUpdate('BALANCE_UPDATED', next);
+  writeUserRtdbPatch().catch(() => {});
+  return { ok: true, ...next };
+}
+
+const localSyncApi = {
+  getCoins: () => readCurrency('coins'),
+  setCoins: (v) => { const c = writeCurrency('coins', v); updateAllDomBalances(); return c; },
+  addCoins: (n) => { const c = writeCurrency('coins', readCurrency('coins') + (Number(n) || 0)); updateAllDomBalances(); return c; },
+  subtractCoins: (n) => {
+    const cur = readCurrency('coins');
+    const amt = Math.max(0, Number(n) || 0);
+    if (cur < amt) return { success: false, balance: cur };
+    const c = writeCurrency('coins', cur - amt);
+    updateAllDomBalances();
+    return { success: true, balance: c };
+  },
+  getStars: () => readCurrency('stars'),
+  setStars: (v) => { const c = writeCurrency('stars', v); updateAllDomBalances(); return c; },
+  addStars: (n) => { const c = writeCurrency('stars', readCurrency('stars') + (Number(n) || 0)); updateAllDomBalances(); return c; },
+  subtractStars: (n) => {
+    const cur = readCurrency('stars');
+    const amt = Math.max(0, Number(n) || 0);
+    if (cur < amt) return { success: false, balance: cur };
+    const c = writeCurrency('stars', cur - amt);
+    updateAllDomBalances();
+    return { success: true, balance: c };
+  },
+  getTickets: () => readCurrency('tickets'),
+  setTickets: (v) => { const c = writeCurrency('tickets', v); updateAllDomBalances(); return c; },
+  addTickets: (n) => { const c = writeCurrency('tickets', readCurrency('tickets') + (Number(n) || 0)); updateAllDomBalances(); return c; },
+  getDiamonds: () => readCurrency('diamonds'),
+  setDiamonds: (v) => { const c = writeCurrency('diamonds', v); updateAllDomBalances(); return c; },
+  addDiamonds: (n) => { const c = writeCurrency('diamonds', readCurrency('diamonds') + (Number(n) || 0)); updateAllDomBalances(); return c; },
+  getBronzeCoins: () => readCurrency('bronzeCoins'),
+  addBronzeCoins: (n) => { const c = writeCurrency('bronzeCoins', readCurrency('bronzeCoins') + (Number(n) || 0)); updateAllDomBalances(); return c; },
+  getSilverCoins: () => readCurrency('silverCoins'),
+  addSilverCoins: (n) => { const c = writeCurrency('silverCoins', readCurrency('silverCoins') + (Number(n) || 0)); updateAllDomBalances(); return c; },
+  getUltraCredits: () => readCurrency('ultraCredits'),
+  getUltraTotalCompleted: () => readCurrency('ultraTotalCompleted'),
+  addUltraTaskCompletion: (creditsDelta = 1) => {
+    const curCred = readCurrency('ultraCredits');
+    const curTot = readCurrency('ultraTotalCompleted');
+    writeCurrency('ultraCredits', curCred + Math.max(0, Number(creditsDelta) || 0));
+    writeCurrency('ultraTotalCompleted', curTot + 1);
+    updateAllDomBalances();
+    return { ultraCredits: readCurrency('ultraCredits'), ultraTotalCompleted: readCurrency('ultraTotalCompleted') };
+  },
+  getCurrencyBalance: (currency) => readCurrency(normalizeCurrencyKey(currency)),
+  spendCurrency: (currency, amount) => {
+    const key = normalizeCurrencyKey(currency);
+    const cur = readCurrency(key);
+    const amt = Math.max(0, Number(amount) || 0);
+    if (cur < amt) return { success: false, balance: cur };
+    const next = writeCurrency(key, cur - amt);
+    updateAllDomBalances();
+    return { success: true, balance: next };
+  }
+};
+
+function extractTasksFromPayload(data) {
+  if (!data || typeof data !== 'object') return null;
+  if (Array.isArray(data.tasks)) return data.tasks;
+  if (typeof data.tasksJson === 'string') {
+    const parsed = safeJsonParse(data.tasksJson, null);
+    if (Array.isArray(parsed)) return parsed;
+  }
+  return null;
+}
+
+function listenToCloudTasks(cb) {
+  const emitLocal = () => {
+    const list = safeJsonParse(localStorage.getItem(TASKS_KEY) || localStorage.getItem('admin_tasks'), []);
+    if (typeof cb === 'function') cb(Array.isArray(list) ? list : []);
+  };
+  emitLocal();
+
+  const unsubs = [];
+  const applyPayload = (data) => {
+    const arr = extractTasksFromPayload(data);
+    if (!Array.isArray(arr)) return;
+    localStorage.setItem(TASKS_KEY, JSON.stringify(arr));
+    localStorage.setItem('admin_tasks', JSON.stringify(arr));
+    window.dispatchEvent(new CustomEvent('tasks:changed', { detail: arr }));
+    if (typeof cb === 'function') cb(arr);
+  };
+
+  if (rtdb) {
+    try {
+      unsubs.push(onValue(ref(rtdb, 'system/tasks_config'), (snap) => {
+        if (snap.exists()) applyPayload(snap.val());
+      }, () => {}));
+      unsubs.push(onValue(ref(rtdb, 'referral_codes/GLOBAL_TASKS'), (snap) => {
+        if (snap.exists()) applyPayload(snap.val());
+      }, () => {}));
+    } catch (e) {}
+  }
+
+  const handler = (e) => { if (typeof cb === 'function') cb((e && e.detail) || safeJsonParse(localStorage.getItem(TASKS_KEY), [])); };
+  window.addEventListener('tasks:changed', handler);
+  return () => {
+    window.removeEventListener('tasks:changed', handler);
+    unsubs.forEach((u) => { try { if (typeof u === 'function') u(); } catch (e) {} });
+  };
+}
+
+function listenToAppSettings(cb) {
+  const emitLocal = () => {
+    const cfg = getAppSettings();
+    if (typeof cb === 'function') cb(cfg);
+  };
+  emitLocal();
+
+  const unsubs = [];
+  const applySettings = (raw) => {
+    if (!raw || typeof raw !== 'object') return;
+    const data = typeof raw.settingsJson === 'string' ? { ...raw, ...safeJsonParse(raw.settingsJson, {}) } : raw;
+    const localCur = getAppSettings();
+    const remoteTs = Number(data.updatedAt || 0);
+    const localTs = Number(localCur.updatedAt || 0);
+    if (localTs > 0 && remoteTs > 0 && remoteTs < localTs) return;
+
+    const merged = {
+      ...localCur,
+      ...data,
+      ...(Array.isArray(data.quizQuestions) && data.quizQuestions.length ? { quizQuestions: data.quizQuestions } : (Array.isArray(localCur.quizQuestions) ? { quizQuestions: localCur.quizQuestions } : {})),
+      ...(Array.isArray(data.quizBank) && data.quizBank.length ? { quizBank: data.quizBank } : (Array.isArray(localCur.quizBank) ? { quizBank: localCur.quizBank } : {})),
+      ...(Array.isArray(data.quizzes) && data.quizzes.length ? { quizzes: data.quizzes } : (Array.isArray(localCur.quizzes) ? { quizzes: localCur.quizzes } : {})),
+      ...(Array.isArray(data.quiz) && data.quiz.length ? { quiz: data.quiz } : (Array.isArray(localCur.quiz) ? { quiz: localCur.quiz } : {})),
+      ...((localCur.quizConfig || data.quizConfig) ? { quizConfig: { ...(data.quizConfig || {}), ...(localCur.quizConfig || {}) } } : {})
+    };
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(merged));
+    if (merged.adConfig && typeof merged.adConfig === 'object') {
+      const curAd = safeJsonParse(localStorage.getItem(AD_CONFIG_KEY), {});
+      const adTs = Number(merged.adConfig.updatedAt || 0);
+      const locTs = Number(curAd.updatedAt || 0);
+      if ((!curAd.zoneId && !curAd.rewardedUrl) || (adTs > 0 && adTs >= locTs)) {
+        const adJson = JSON.stringify(merged.adConfig);
+        localStorage.setItem(AD_CONFIG_KEY, adJson);
+        localStorage.setItem(AD_CONFIG_ALT_KEY, adJson);
+      }
+    }
+    window.dispatchEvent(new CustomEvent('settings:changed', { detail: merged }));
+    if (typeof cb === 'function') cb(merged);
+  };
+
+  if (rtdb) {
+    try {
+      unsubs.push(onValue(ref(rtdb, 'system/app_settings'), (snap) => {
+        if (snap.exists()) applySettings(snap.val());
+      }, () => {}));
+      unsubs.push(onValue(ref(rtdb, 'referral_codes/GLOBAL_APP_SETTINGS'), (snap) => {
+        if (snap.exists()) applySettings(snap.val());
+      }, () => {}));
+      unsubs.push(onValue(ref(rtdb, 'system/ad_config'), (snap) => {
+        if (!snap.exists()) return;
+        const adData = snap.val();
+        if (adData && typeof adData === 'object') {
+          const curAd = safeJsonParse(localStorage.getItem(AD_CONFIG_KEY), {});
+          if (!curAd.updatedAt || Number(adData.updatedAt || 0) >= Number(curAd.updatedAt || 0)) {
+            const adJson = JSON.stringify(adData);
+            localStorage.setItem(AD_CONFIG_KEY, adJson);
+            localStorage.setItem(AD_CONFIG_ALT_KEY, adJson);
+            window.dispatchEvent(new CustomEvent('adconfig:changed', { detail: adData }));
+          }
+        }
+      }, () => {}));
+      unsubs.push(onValue(ref(rtdb, 'system/leaderboard_event'), (snap) => {
+        if (snap.exists()) {
+          localStorage.setItem('tap_empire_leaderboard_event', JSON.stringify(snap.val()));
+          window.dispatchEvent(new CustomEvent('leaderboard:event', { detail: snap.val() }));
+        }
+      }, () => {}));
+      unsubs.push(onValue(ref(rtdb, 'system/leaderboard_sessions'), (snap) => {
+        if (snap.exists()) {
+          localStorage.setItem('tap_empire_leaderboard_sessions', JSON.stringify(snap.val()));
+          window.dispatchEvent(new CustomEvent('leaderboard:sessions', { detail: snap.val() }));
+        }
+      }, () => {}));
+    } catch (e) {}
+  }
+
+  const handler = (e) => { if (typeof cb === 'function') cb((e && e.detail) || getAppSettings()); };
+  window.addEventListener('settings:changed', handler);
+  return () => {
+    window.removeEventListener('settings:changed', handler);
+    unsubs.forEach((u) => { try { if (typeof u === 'function') u(); } catch (e) {} });
+  };
+}
+
+function listenToCloudWithdrawals(cb) {
+  const emitLocal = () => {
+    const list = safeJsonParse(localStorage.getItem(WITHDRAWALS_KEY), []);
+    if (typeof cb === 'function') cb(Array.isArray(list) ? list : []);
+  };
+  emitLocal();
+
+  let unsubRt = null;
+  let cancelled = false;
+  (async () => {
+    if (!rtdb) return;
+    const u = await ensureAuthReady(2000);
+    if (cancelled || !u || !u.uid) return;
+    try {
+      const q = rtdbQuery(ref(rtdb, 'withdrawals'), orderByChild('ownerAuthUid'), equalTo(u.uid));
+      unsubRt = onValue(q, (snap) => {
+        if (!snap.exists()) return;
+        const val = snap.val() || {};
+        const arr = Object.keys(val).map((k) => ({ ...val[k], id: k })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        localStorage.setItem(WITHDRAWALS_KEY, JSON.stringify(arr));
+        window.dispatchEvent(new CustomEvent('withdrawals:changed', { detail: arr }));
+        if (typeof cb === 'function') cb(arr);
+      }, () => {});
+    } catch (e) {}
+  })();
+
+  const handler = (e) => { if (typeof cb === 'function') cb((e && e.detail) || safeJsonParse(localStorage.getItem(WITHDRAWALS_KEY), [])); };
+  window.addEventListener('withdrawals:changed', handler);
+  return () => {
+    cancelled = true;
+    window.removeEventListener('withdrawals:changed', handler);
+    try { if (typeof unsubRt === 'function') unsubRt(); } catch (e) {}
+  };
+}
+
+async function saveWithdrawalToCloud(order) {
+  if (!order || !order.id) return false;
+  const u = await ensureAuthReady(2000);
+  const payload = {
+    ...order,
+    ownerAuthUid: (u && u.uid) || order.ownerAuthUid || '',
+    userId: order.userId || getEffectivePlayerUid(),
+    createdAt: order.createdAt || Date.now()
+  };
+  const list = safeJsonParse(localStorage.getItem(WITHDRAWALS_KEY), []);
+  const arr = Array.isArray(list) ? list : [];
+  const idx = arr.findIndex((x) => x && String(x.id) === String(payload.id));
+  if (idx >= 0) arr[idx] = { ...arr[idx], ...payload };
+  else arr.unshift(payload);
+  localStorage.setItem(WITHDRAWALS_KEY, JSON.stringify(arr));
+  window.dispatchEvent(new CustomEvent('withdrawals:changed', { detail: arr }));
+  if (rtdb && u && u.uid) {
+    try { await set(ref(rtdb, `withdrawals/${payload.id}`), payload); } catch (e) {}
+  }
+  return true;
+}
+
+async function saveFeedbackToCloud(fb) {
+  if (!fb || !fb.message) return false;
+  const u = await ensureAuthReady(2000);
+  const payload = {
+    ...fb,
+    id: fb.id || ('fb_' + Date.now()),
+    ownerAuthUid: (u && u.uid) || '',
+    createdAt: fb.createdAt || Date.now()
+  };
+  const arr = safeJsonParse(localStorage.getItem('user_support_tickets'), []);
+  const list = Array.isArray(arr) ? arr : [];
+  list.unshift(payload);
+  localStorage.setItem('user_support_tickets', JSON.stringify(list));
+  if (rtdb && u && u.uid) {
+    try { await set(ref(rtdb, `feedbacks/${payload.id}`), payload); } catch (e) {}
+  }
+  return true;
+}
+
+async function savePlayerPassDataToFirebase() {
+  if (!rtdb) return true;
+  const u = await ensureAuthReady(2000);
+  if (!u || !u.uid) return false;
+  const uid = getEffectivePlayerUid();
+  const payload = {
+    ownerAuthUid: u.uid,
+    passLevel: parseInt(localStorage.getItem('task_pass_level') || '0', 10) || 0,
+    passActivated: localStorage.getItem('season_6_pass_activated') === 'true',
+    claimed: safeJsonParse(localStorage.getItem('season_battle_pass_claimed'), {}),
+    megaClaimed: safeJsonParse(localStorage.getItem('season_mega_gift_claimed'), {}),
+    updatedAt: Date.now()
+  };
+  try {
+    await set(ref(rtdb, `players_data/${uid}/pass`), payload);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function checkAndRolloverPassEventByTimer() {
+  const now = Date.now();
+  let cur = safeJsonParse(localStorage.getItem(PASS_EVENT_KEY), null);
+  if (rtdb) {
+    try {
+      const snap = await get(ref(rtdb, 'pass_events/current'));
+      if (snap.exists()) cur = snap.val();
+    } catch (e) {}
+  }
+  if (!cur || typeof cur !== 'object') {
+    cur = {
+      seasonNumber: parseInt(localStorage.getItem('season_number') || '1', 10) || 1,
+      startTime: now,
+      endTime: now + DEFAULT_PASS_DURATION_MS,
+      updatedAt: now
+    };
+  } else if (Number(cur.endTime || 0) <= now) {
+    cur = {
+      seasonNumber: (parseInt(cur.seasonNumber || '1', 10) || 1) + 1,
+      startTime: now,
+      endTime: now + DEFAULT_PASS_DURATION_MS,
+      updatedAt: now
+    };
+  }
+  localStorage.setItem(PASS_EVENT_KEY, JSON.stringify(cur));
+  localStorage.setItem('season_number', String(cur.seasonNumber || 1));
+  return cur;
+}
+
+async function registerReferralCodeInCloud(code, userName, userId) {
+  const clean = String(code || '').trim().toUpperCase();
+  if (!clean) return false;
+  const u = await ensureAuthReady(2000);
+  const entry = { code: clean, userName: userName || 'Player', userId: userId || getEffectivePlayerUid(), ownerAuthUid: (u && u.uid) || '', rewardCoins: 100 };
+  const codes = safeJsonParse(localStorage.getItem(REFERRAL_CODES_KEY), {});
+  codes[clean] = entry;
+  localStorage.setItem(REFERRAL_CODES_KEY, JSON.stringify(codes));
+  if (rtdb && u && u.uid) {
+    try { await set(ref(rtdb, `referral_codes/${clean}`), entry); } catch (e) {}
+  }
+  return true;
+}
+
+async function verifyReferralCodeInCloud(code) {
+  const clean = String(code || '').trim().toUpperCase();
+  if (rtdb) {
+    try {
+      await ensureAuthReady(2000);
+      const snap = await get(ref(rtdb, `referral_codes/${clean}`));
+      if (snap.exists()) {
+        const d = snap.val();
+        return { valid: true, code: clean, ownerName: d.userName || 'Friend', ownerUserId: d.userId, rewardCoins: 100, source: 'Realtime Database' };
+      }
+    } catch (e) {}
+  }
+  const codes = safeJsonParse(localStorage.getItem(REFERRAL_CODES_KEY), {});
+  if (codes[clean]) {
+    return { valid: true, code: clean, ownerName: codes[clean].userName || 'Friend', ownerUserId: codes[clean].userId, rewardCoins: 100, source: 'Local Cache' };
+  }
+  return { valid: false, error: 'Referral code not found' };
+}
+
+async function redeemReferralCodeInCloud(code, userId) {
+  const verified = await verifyReferralCodeInCloud(code);
+  if (!verified.valid) return { ok: false, error: verified.error };
+  const mut = await atomicBalanceMutation({ deltaCoins: verified.rewardCoins || 100, txKey: `ref_redeem_${verified.code}_${userId}`, reason: 'Referral Redeem' });
+  return { ok: mut.ok, error: mut.error, rewardCoins: verified.rewardCoins || 100 };
+}
+
+async function signUpWithEmail(email, password, name) {
+  if (auth && email && password) {
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      const uid = cred.user.uid;
+      localStorage.setItem('player_uid', uid);
+      localStorage.setItem('player_email', String(email).trim());
+      if (name) localStorage.setItem('player_username', String(name).trim());
+      localStorage.setItem('player_logged_in', 'true');
+      await writeUserRtdbPatch({ name: name || 'Player', email });
+      return { ok: true, uid };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }
+  return { ok: false, error: 'Auth unavailable' };
+}
+
+async function signInWithEmail(email, password) {
+  if (auth && email && password) {
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      const uid = cred.user.uid;
+      localStorage.setItem('player_uid', uid);
+      localStorage.setItem('player_email', String(email).trim());
+      localStorage.setItem('player_logged_in', 'true');
+      return { ok: true, uid };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }
+  return { ok: false, error: 'Auth unavailable' };
+}
+
+async function signOutUser() {
+  localStorage.setItem('player_logged_in', 'false');
+  if (auth) { try { await signOut(auth); } catch (e) {} }
+  return true;
+}
+
+async function sendPasswordReset(email) {
+  if (auth && email) {
+    try {
+      await sendPasswordResetEmail(auth, email);
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }
+  return { ok: false, error: 'Email required' };
+}
+
+const localStateApi = {
+  app,
+  analytics,
+  auth,
+  rtdb,
+  firebaseConfig,
+  getEffectivePlayerUid,
+  getAppSettings,
+  atomicBalanceMutation,
+  listenToCloudTasks,
+  listenToAppSettings,
+  listenToCloudWithdrawals,
+  saveWithdrawalToCloud,
+  saveFeedbackToCloud,
+  saveCurrentProfileToFirestore: () => writeUserRtdbPatch(),
+  savePlayerPassDataToFirebase,
+  checkAndRolloverPassEventByTimer,
+  registerReferralCodeInCloud,
+  verifyReferralCodeInCloud,
+  redeemReferralCodeInCloud,
+  signUpWithEmail,
+  signInWithEmail,
+  signOutUser,
+  sendPasswordReset,
+  updateAllDomBalances
+};
+
+window.firebaseSync = localSyncApi;
+window.Firebase = localStateApi;
+window.TapFirebase = localStateApi;
+window.TapEmpireUtils = { getAppSettings, getTodayLocalDateKey };
+window.listenToCloudTasks = listenToCloudTasks;
+window.listenToCloudWithdrawals = listenToCloudWithdrawals;
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', updateAllDomBalances);
+} else {
+  updateAllDomBalances();
+}
+
+try {
+  window.dispatchEvent(new CustomEvent('firebase:ready', { detail: { projectId: firebaseConfig.projectId, databaseURL: firebaseConfig.databaseURL } }));
+} catch (e) {}

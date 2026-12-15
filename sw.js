@@ -1,10 +1,10 @@
 /* Tap Empire Service Worker — Instant Media Cache & Network-First App Shell */
-const CACHE_NAME = 'tap-empire-v5';
+const CACHE_NAME = 'tap-empire-v6';
 const MEDIA_EXT_RE = /\.(?:png|jpe?g|webp|webm|gif|ico|svg)$/i;
 const SHELL_ASSET_RE = /\.(?:css|js)$/i;
 
 const CORE_PRECACHE_URLS = [
-  './frontend/firebase-config.js',
+  './frontend/local-state.js',
   './frontend/glass-theme.css',
   './frontend/tap-video-fx.js',
   './frontend/task-engine.js',
