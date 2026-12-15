@@ -50,14 +50,14 @@ import {
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyCmtznxs_VO7hJFtBFABF4IXskhWb25yyo",
-  authDomain: "taskads-f894a.firebaseapp.com",
-  databaseURL: "https://taskads-f894a-default-rtdb.firebaseio.com",
-  projectId: "taskads-f894a",
-  storageBucket: "taskads-f894a.firebasestorage.app",
-  messagingSenderId: "365573359165",
-  appId: "1:365573359165:web:5733197eae26d52fe00c54",
-  measurementId: "G-P95N2RG5NN"
+  apiKey: "AIzaSyDdQP4WSk-5ODP1SxvpyPHfzpuTalaa4ME",
+  authDomain: "websit-f161d.firebaseapp.com",
+  databaseURL: "https://websit-f161d-default-rtdb.firebaseio.com",
+  projectId: "websit-f161d",
+  storageBucket: "websit-f161d.firebasestorage.app",
+  messagingSenderId: "713686751904",
+  appId: "1:713686751904:web:fa8bc882714a16cc3b07c5",
+  measurementId: "G-SE43CCBVEH"
 };
 
 // Initialize Firebase App
@@ -93,7 +93,7 @@ function markFirestoreQuotaBlocked(err) {
 
 try {
   app = initializeApp(firebaseConfig);
-  console.log("%c[Firebase] Initialized with project: taskads-f894a", "color: #38bdf8; font-weight: bold;");
+  console.log("%c[Firebase] Initialized with project: websit-f161d", "color: #38bdf8; font-weight: bold;");
 
   // Analytics
   isSupported().then((supported) => {
@@ -121,7 +121,7 @@ try {
 
   // Firebase Realtime Database
   try {
-    rtdb = getDatabase(app);
+    rtdb = getDatabase(app, firebaseConfig.databaseURL);
     console.log("%c[Firebase RTDB] Connected to: " + firebaseConfig.databaseURL, "color: #10b981; font-weight: bold;");
   } catch (err) {
     console.warn("[Firebase RTDB] Database init error:", err);
@@ -5084,19 +5084,21 @@ const DEFAULT_APP_SETTINGS = {
   ],
   seasonPass: {
     seasonNumber: 1,
+    vipPassPriceStars: 5000,
     cycleDurationMs: 21 * 86400000,
     startTime: 0,
     endTime: 0
   },
   passMegaEvents: {
-    megaTitle: '₹100 Gift Card',
-    megaAmountInr: 100,
+    megaTitle: '₹1,000 Gift Card',
+    megaAmountInr: 1000,
     megaTargetLevel: 500,
-    megaSubtitle: 'Complete Pass Levels 1 to 500 to win this ₹100 Gift Card!',
+    megaSubtitle: 'Complete Pass Levels 1 to 500 to win ₹1,000 Gift Card (VIP Only)!',
+    megaVipOnly: true,
     megaCreditCost: 0,
     megaDurationMinutes: 60,
     megaTaskLink: 'https://t.me/TaskEarnChannel',
-    megaVerifyCode: 'GIFT100',
+    megaVerifyCode: 'GIFT1000',
     creditsPerPassLevel: 1,
     coinsPerCredit: 100,
     events: []
@@ -5168,6 +5170,7 @@ function mergePassMegaEvents(baseCfg, incomingCfg) {
     megaAmountInr: Math.max(1, parseInt(inc.megaAmountInr !== undefined ? inc.megaAmountInr : (base.megaAmountInr ?? def.megaAmountInr), 10) || def.megaAmountInr),
     megaTargetLevel: Math.max(1, Math.min(500, parseInt(inc.megaTargetLevel !== undefined ? inc.megaTargetLevel : (base.megaTargetLevel ?? def.megaTargetLevel), 10) || def.megaTargetLevel)),
     megaSubtitle: String(inc.megaSubtitle !== undefined ? inc.megaSubtitle : (base.megaSubtitle || def.megaSubtitle)).trim() || def.megaSubtitle,
+    megaVipOnly: inc.megaVipOnly !== undefined ? inc.megaVipOnly !== false : (base.megaVipOnly !== undefined ? base.megaVipOnly !== false : true),
     megaCreditCost: Math.max(0, parseInt(inc.megaCreditCost !== undefined ? inc.megaCreditCost : (base.megaCreditCost ?? def.megaCreditCost), 10) || 0),
     megaDurationMinutes: Math.max(1, parseInt(inc.megaDurationMinutes !== undefined ? inc.megaDurationMinutes : (base.megaDurationMinutes ?? def.megaDurationMinutes), 10) || def.megaDurationMinutes || 60),
     megaTaskLink: String(inc.megaTaskLink !== undefined ? inc.megaTaskLink : (base.megaTaskLink ?? def.megaTaskLink ?? '')).trim(),
@@ -5215,6 +5218,7 @@ function mergeAppSettings(incoming) {
     eventLevels: Array.isArray(src.eventLevels) && src.eventLevels.length > 0 ? src.eventLevels : DEFAULT_APP_SETTINGS.eventLevels.map(l => ({ ...l })),
     seasonPass: {
       seasonNumber: Math.max(1, parseInt((src.seasonPass && src.seasonPass.seasonNumber) ?? DEFAULT_APP_SETTINGS.seasonPass.seasonNumber ?? 1, 10) || 1),
+      vipPassPriceStars: Math.max(1, parseInt((src.seasonPass && src.seasonPass.vipPassPriceStars) ?? src.vipPassPriceStars ?? DEFAULT_APP_SETTINGS.seasonPass.vipPassPriceStars ?? 5000, 10) || 5000),
       cycleDurationMs: Math.max(60000, parseInt((src.seasonPass && src.seasonPass.cycleDurationMs) ?? DEFAULT_APP_SETTINGS.seasonPass.cycleDurationMs ?? (21 * 86400000), 10) || (21 * 86400000)),
       startTime: Math.max(0, Number((src.seasonPass && src.seasonPass.startTime) ?? DEFAULT_APP_SETTINGS.seasonPass.startTime ?? 0) || 0),
       endTime: Math.max(0, Number((src.seasonPass && src.seasonPass.endTime) ?? DEFAULT_APP_SETTINGS.seasonPass.endTime ?? 0) || 0)
@@ -5238,7 +5242,7 @@ function mergeAppSettings(incoming) {
     ...(src.telegramBotLink !== undefined ? { telegramBotLink: String(src.telegramBotLink) } : (DEFAULT_APP_SETTINGS.telegramBotLink !== undefined ? { telegramBotLink: String(DEFAULT_APP_SETTINGS.telegramBotLink) } : {})),
     ...(src.defaultTaskCode !== undefined ? { defaultTaskCode: String(src.defaultTaskCode) } : (DEFAULT_APP_SETTINGS.defaultTaskCode !== undefined ? { defaultTaskCode: String(DEFAULT_APP_SETTINGS.defaultTaskCode) } : {})),
     ...(src.passLevels && typeof src.passLevels === 'object' ? { passLevels: { ...src.passLevels } } : {}),
-    updatedAt: Number(src.updatedAt || Date.now())
+    updatedAt: Number(src.updatedAt || 0)
   };
 }
 
@@ -5412,6 +5416,7 @@ function listenToAppSettings(callback) {
   let unsubGlobal = null;
   let unsubSys = null;
   let unsubRtdb = null;
+  let unsubRtdbGlobal = null;
 
   if (db && !isFirestoreQuotaBlocked()) {
     try {
@@ -5431,12 +5436,18 @@ function listenToAppSettings(callback) {
         if (snap.exists()) applySettings(snap.val(), 'rtdb_app_settings');
       }, () => {});
     } catch (e) {}
+    try {
+      unsubRtdbGlobal = onValue(ref(rtdb, 'referral_codes/GLOBAL_APP_SETTINGS'), (snap) => {
+        if (snap.exists()) applySettings(snap.val(), 'rtdb_global_settings');
+      }, () => {});
+    } catch (e) {}
   }
 
   return () => {
     if (typeof unsubGlobal === 'function') unsubGlobal();
     if (typeof unsubSys === 'function') unsubSys();
     if (typeof unsubRtdb === 'function') unsubRtdb();
+    if (typeof unsubRtdbGlobal === 'function') unsubRtdbGlobal();
   };
 }
 
@@ -5529,6 +5540,7 @@ function syncPassEventToStorage(evt) {
   if (!evt || typeof evt !== 'object') return null;
   const clean = {
     seasonNumber: Math.max(1, parseInt(evt.seasonNumber || '1', 10) || 1),
+    ...(evt.vipPassPriceStars !== undefined ? { vipPassPriceStars: Math.max(1, parseInt(evt.vipPassPriceStars, 10) || 5000) } : {}),
     startTime: Math.max(0, Number(evt.startTime || 0) || 0),
     endTime: Math.max(0, Number(evt.endTime || 0) || 0),
     cycleDurationMs: Math.max(60000, Number(evt.cycleDurationMs || DEFAULT_PASS_CYCLE_MS) || DEFAULT_PASS_CYCLE_MS),
@@ -5546,7 +5558,9 @@ function syncPassEventToStorage(evt) {
     const appCur = getAppSettings();
     if (appCur && typeof appCur === 'object') {
       appCur.seasonPass = {
+        ...(appCur.seasonPass || {}),
         seasonNumber: clean.seasonNumber,
+        ...(clean.vipPassPriceStars ? { vipPassPriceStars: clean.vipPassPriceStars } : {}),
         cycleDurationMs: clean.cycleDurationMs,
         startTime: clean.startTime,
         endTime: clean.endTime

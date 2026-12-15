@@ -872,7 +872,7 @@
           <img src="../../assets/stickers/sticker-gift.png" alt="Mega Prize" class="w-6 h-6 object-contain pointer-events-none select-none flex-shrink-0" style="background:transparent;border:none;" decoding="async" />
           <span class="flex flex-col items-start leading-tight text-left min-w-0">
             <span class="text-[13.5px] sm:text-sm text-white text-outline-xs tracking-wide font-display truncate">Mega Gift</span>
-            <span id="heroMegaLevelCountText" class="text-[10px] font-extrabold text-cyan-200 tracking-tight truncate">₹100 Prize</span>
+            <span id="heroMegaLevelCountText" class="text-[10px] font-extrabold text-cyan-200 tracking-tight truncate">₹1,000 VIP</span>
           </span>
         </button>
       </div>
@@ -918,7 +918,7 @@
             <span id="previewModalSeasonTag" class="font-display text-[11px] uppercase text-amber-300 text-outline-xs tracking-wider">SEASON 1 ONLY &bull; LEVELS 1–500</span>
             <h2 class="font-display text-lg text-[#fde047] text-outline-sm leading-tight m-0 flex items-center gap-1.5">
               <img src="../../assets/stickers/sticker-gift.png" alt="Gift" class="w-5 h-5 object-contain" style="background:transparent;border:none;" decoding="async" />
-              <span id="megaPrizeTitle">₹100 Gift Card</span>
+              <span id="megaPrizeTitle">₹1,000 Gift Card</span>
             </h2>
           </div>
           <button type="button" onclick="closePreviewModal()" aria-label="Close" class="w-8 h-8 bg-white/10 border border-white/20 rounded-xl font-display text-base text-white cursor-pointer flex items-center justify-center">✕</button>
@@ -1068,7 +1068,7 @@
       <div style="background: rgba(250, 204, 21, 0.1); border: 1.5px solid rgba(250, 204, 21, 0.45); border-radius: 16px; padding: 0.85rem 1rem; margin-bottom: 0.75rem; display: flex; align-items: center; justify-content: space-between;">
         <div style="text-align: left;">
           <div style="font-size: 0.72rem; color: #94a3b8; font-weight: 700; text-transform: uppercase;">VIP Pass Price</div>
-          <div style="font-size: 1.25rem; font-weight: 900; color: #fde047;">5,000 ⭐ Stars</div>
+          <div id="activatePassPriceValueText" style="font-size: 1.25rem; font-weight: 900; color: #fde047;">5,000 ⭐ Stars</div>
         </div>
         <div style="text-align: right;">
           <div style="font-size: 0.72rem; color: #94a3b8; font-weight: 700; text-transform: uppercase;">Your Stars</div>
@@ -2138,23 +2138,37 @@
       }
     }
 
-    const PASS_STAR_PRICE = 5000;
+    function getVipPassStarPrice() {
+      try {
+        const s = (window.TapEmpireUtils && typeof window.TapEmpireUtils.getAppSettings === 'function')
+          ? window.TapEmpireUtils.getAppSettings()
+          : JSON.parse(localStorage.getItem('tap_empire_app_settings') || '{}');
+        const raw = (s && s.seasonPass && s.seasonPass.vipPassPriceStars) ?? (s && s.vipPassPriceStars);
+        const val = parseInt(raw || '5000', 10);
+        return (!isNaN(val) && val >= 1) ? val : 5000;
+      } catch (e) {
+        return 5000;
+      }
+    }
 
     function openActivatePassModal() {
       if (state.passActivated) {
         showToast("⚡ Season Pass is already active! ✓");
         return;
       }
+      const passPrice = getVipPassStarPrice();
       const modal = document.getElementById("activatePassModalOverlay");
+      const priceTextEl = document.getElementById("activatePassPriceValueText");
       const userStarsEl = document.getElementById("activatePassUserStarsText");
       const buyHintEl = document.getElementById("activatePassBuyHint");
       const confirmBtn = document.getElementById("btnConfirmActivatePass");
 
+      if (priceTextEl) priceTextEl.textContent = passPrice.toLocaleString() + " ⭐ Stars";
       const currentStars = parseInt(localStorage.getItem("task_game_stars") || localStorage.getItem("user_stars") || "0", 10) || 0;
       if (userStarsEl) userStarsEl.textContent = currentStars.toLocaleString() + " ⭐";
       if (buyHintEl) {
-        if (currentStars < PASS_STAR_PRICE) {
-          const needed = PASS_STAR_PRICE - currentStars;
+        if (currentStars < passPrice) {
+          const needed = passPrice - currentStars;
           buyHintEl.style.color = "#fbbf24";
           buyHintEl.textContent = "Need " + needed.toLocaleString() + " more ⭐ Stars to complete purchase.";
         } else {
@@ -2166,8 +2180,8 @@
       if (confirmBtn) {
         confirmBtn.disabled = false;
         confirmBtn.style.cursor = "pointer";
-        confirmBtn.style.opacity = currentStars < PASS_STAR_PRICE ? "0.88" : "1";
-        confirmBtn.textContent = "⚡ Buy VIP Pass (5,000 ⭐)";
+        confirmBtn.style.opacity = currentStars < passPrice ? "0.88" : "1";
+        confirmBtn.textContent = `⚡ Buy VIP Pass (${passPrice.toLocaleString()} ⭐)`;
       }
 
       if (modal) {
@@ -2201,19 +2215,20 @@
           return;
         }
 
+        const passPrice = getVipPassStarPrice();
         const currentStars = parseInt(localStorage.getItem("task_game_stars") || localStorage.getItem("user_stars") || "0", 10) || 0;
-        if (currentStars < PASS_STAR_PRICE) {
+        if (currentStars < passPrice) {
           closeActivatePassModal();
-          showToast("❌ Need 5,000 ⭐ Stars to activate Pass! (You have: " + currentStars.toLocaleString() + " ⭐)");
-          alert("❌ Insufficient Stars!\n\nSeason Battle Pass costs 5,000 ⭐ Stars.\nYou currently have " + currentStars.toLocaleString() + " ⭐ Stars.\n\nEarn more Stars from Star Tasks or the Shop to activate the Pass!");
+          showToast(`❌ Need ${passPrice.toLocaleString()} ⭐ Stars to activate Pass! (You have: ${currentStars.toLocaleString()} ⭐)`);
+          alert(`❌ Insufficient Stars!\n\nSeason Battle Pass costs ${passPrice.toLocaleString()} ⭐ Stars.\nYou currently have ${currentStars.toLocaleString()} ⭐ Stars.\n\nEarn more Stars from Star Tasks or the Shop to activate the Pass!`);
           return;
         }
 
-        let newStars = currentStars - PASS_STAR_PRICE;
+        let newStars = currentStars - passPrice;
         const activeSeasonId = Math.max(1, parseInt(state.seasonId || localStorage.getItem("task_pass_active_season_id") || "1", 10) || 1);
         if (window.Firebase && typeof window.Firebase.atomicBalanceMutation === 'function') {
           const mut = await window.Firebase.atomicBalanceMutation({
-            deltaStars: -PASS_STAR_PRICE,
+            deltaStars: -passPrice,
             extraFields: {
               passSeasonId: activeSeasonId,
               passActivated: true
@@ -2250,9 +2265,10 @@
         if (typeof spawnConfetti === 'function') spawnConfetti();
         updateHUD();
         updateTaskPassWidget();
-        renderTiers();
+        renderMegaPrizeAndEventGifts();
+        renderTiers(true);
 
-        showToast("🎉 Season Pass Activated for 5,000 ⭐! All Golden Locks Opened!");
+        showToast(`🎉 Season Pass Activated for ${passPrice.toLocaleString()} ⭐! All Golden Locks Opened!`);
 
         try {
           const bc = new BroadcastChannel('nova_task_sync');
@@ -2412,16 +2428,17 @@
         ? window.TapEmpireUtils.getAppSettings()
         : null;
       const cfg = (s && s.passMegaEvents) || {};
-      const megaInr = Math.max(1, parseInt(cfg.megaAmountInr ?? 100, 10) || 100);
+      const megaInr = Math.max(1, parseInt(cfg.megaAmountInr ?? 1000, 10) || 1000);
       return {
         megaTitle: String(cfg.megaTitle || `₹${megaInr.toLocaleString()} Gift Card`).trim(),
         megaAmountInr: megaInr,
         megaTargetLevel: Math.max(1, Math.min(500, parseInt(cfg.megaTargetLevel ?? 500, 10) || 500)),
-        megaSubtitle: String(cfg.megaSubtitle || `Complete Pass Levels 1 to 500 to Win ₹${megaInr.toLocaleString()} Gift Card!`).trim(),
+        megaSubtitle: String(cfg.megaSubtitle || `Complete Pass Levels 1 to 500 to Win ₹${megaInr.toLocaleString()} Gift Card${cfg.megaVipOnly !== false ? ' (VIP Only)' : ''}!`).trim(),
+        megaVipOnly: cfg.megaVipOnly !== false,
         megaCreditCost: Math.max(0, parseInt(cfg.megaCreditCost ?? 0, 10) || 0),
         megaDurationMinutes: Math.max(1, parseInt(cfg.megaDurationMinutes ?? 60, 10) || 60),
         megaTaskLink: String(cfg.megaTaskLink !== undefined ? cfg.megaTaskLink : 'https://t.me/TaskEarnChannel').trim(),
-        megaVerifyCode: String(cfg.megaVerifyCode !== undefined ? cfg.megaVerifyCode : 'GIFT100').trim(),
+        megaVerifyCode: String(cfg.megaVerifyCode !== undefined ? cfg.megaVerifyCode : 'GIFT1000').trim(),
         creditsPerPassLevel: Math.max(1, parseInt(cfg.creditsPerPassLevel ?? 1, 10) || 1),
         coinsPerCredit: Math.max(1, parseInt(cfg.coinsPerCredit ?? 100, 10) || 100)
       };
@@ -2541,8 +2558,11 @@
       const isMegaClaimed = !!megaClaims[sId];
       const remTxt = endTs > now && typeof formatSeasonDuration === 'function' ? formatSeasonDuration(endTs - now) : '';
 
+      const heroMegaText = document.getElementById('heroMegaLevelCountText');
+      if (heroMegaText) heroMegaText.textContent = cfg.megaVipOnly ? `₹${cfg.megaAmountInr.toLocaleString()} VIP` : `₹${cfg.megaAmountInr.toLocaleString()} Prize`;
+
       const tagEl = document.getElementById('previewModalSeasonTag');
-      if (tagEl) tagEl.textContent = `SEASON ${sId} ONLY • LEVELS 1–${targetLvl}`;
+      if (tagEl) tagEl.textContent = `SEASON ${sId} ONLY • LEVELS 1–${targetLvl}${cfg.megaVipOnly ? ' • VIP ONLY' : ''}`;
       const megaTitleEl = document.getElementById('megaPrizeTitle');
       if (megaTitleEl) megaTitleEl.textContent = cfg.megaTitle;
       const amtPill = document.getElementById('megaPrizeAmountPill');
@@ -2604,6 +2624,7 @@
 
       const megaBtn = document.getElementById('btnClaimMegaGiftCard');
       const megaBtnTxt = document.getElementById('btnClaimMegaGiftText');
+      const vipLockedForMega = !!(cfg.megaVipOnly && !state.passActivated);
       if (megaBtn && megaBtnTxt) {
         if (isMegaClaimed) {
           megaBtn.disabled = true;
@@ -2613,6 +2634,10 @@
           megaBtn.disabled = true;
           megaBtn.className = 'w-full btn-game btn-dark py-2.5 px-3 text-sm text-rose-300 text-outline-xs flex items-center justify-center gap-1.5 opacity-80';
           megaBtnTxt.textContent = `⏰ Season ${sId} Expired — Resetting`;
+        } else if (vipLockedForMega) {
+          megaBtn.disabled = false;
+          megaBtn.className = 'w-full btn-game btn-dark py-2.5 px-3 text-xs text-amber-300 text-outline-xs flex items-center justify-center gap-1.5';
+          megaBtnTxt.textContent = `👑 VIP Pass Only — Activate VIP Pass (${getVipPassStarPrice().toLocaleString()} ⭐) to Claim`;
         } else if (lvl >= targetLvl) {
           megaBtn.disabled = false;
           megaBtn.className = 'w-full btn-game btn-yellow py-2.5 px-3 text-sm text-white text-outline-xs flex items-center justify-center gap-1.5';
@@ -2658,6 +2683,12 @@
       const claims = getSeasonMegaGiftClaimsMap();
       if (claims[sId]) {
         showToast(`✅ ${cfg.megaTitle} already claimed! Valid only once in Season ${sId}.`);
+        return;
+      }
+      if (cfg.megaVipOnly && !state.passActivated) {
+        showToast(`👑 ${cfg.megaTitle} is for VIP Pass holders only! Activate VIP Pass first.`);
+        closePreviewModal();
+        openActivatePassModal();
         return;
       }
       if (lvl < cfg.megaTargetLevel) {
@@ -3048,11 +3079,20 @@
       const currentLvl = Math.max(0, Math.min(MAX_TIERS, parseInt(state.currentLevel || 0, 10) || 0));
       const passActivated = !!state.passActivated;
       const claimedMap = { ...(state.claimed || {}) };
+      const passLevelsSig = (() => {
+        try {
+          const cfg = (window.TapEmpireUtils && typeof window.TapEmpireUtils.getAppSettings === 'function')
+            ? window.TapEmpireUtils.getAppSettings()
+            : null;
+          return cfg && cfg.passLevels ? JSON.stringify(cfg.passLevels) : '';
+        } catch (e) { return ''; }
+      })();
       const renderKey = JSON.stringify({
         lvl: currentLvl,
         act: passActivated,
         sid: state.seasonId,
-        c: claimedMap
+        c: claimedMap,
+        pl: passLevelsSig
       });
       if (!forceRender && renderKey === _lastTiersRenderKey && container.children && container.children.length > 0 && (_tiersPendingState !== null || container.children.length === MAX_TIERS)) {
         scheduleAlignRail();
@@ -3190,7 +3230,7 @@
       }
 
       if (track === "pass" && !state.passActivated) {
-        showToast("⚡ Season Pass required (Price: 5,000 ⭐)!");
+        showToast(`⚡ VIP Pass required (Price: ${getVipPassStarPrice().toLocaleString()} ⭐)!`);
         openActivatePassModal();
         return;
       }
@@ -3590,7 +3630,12 @@
       el.style.color = "#38bdf8";
       el.textContent = formatSeasonDuration(diff);
     }
-    window.addEventListener("settings:changed", updatePassHeroSeasonTimer);
+    window.addEventListener("settings:changed", () => {
+      syncPassStateFromStorage();
+      updatePassHeroSeasonTimer();
+      renderMegaPrizeAndEventGifts();
+      renderTiers(true);
+    });
     setInterval(() => {
       if (document.hidden) return;
       updatePassHeroSeasonTimer();
