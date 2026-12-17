@@ -1,13 +1,9 @@
 /**
  * Realtime Database (websit-f161d) & Local State Manager
- * Direct RTDB onValue listeners for Tasks, Settings, Ads, Pass Timer & Events,
- * plus Player writes to users/{uid}, players_data/{uid}/pass, withdrawals/{wdId}, feedbacks/{fbId}.
+ * Synchronous local state + non-blocking async Firebase RTDB SDK initialization
+ * so pages render and run defer scripts in <5ms without waiting on CDN imports.
  */
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-analytics.js";
-import { getAuth, signInAnonymously, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, sendPasswordResetEmail, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { getDatabase, ref, get, set, update, onValue, query as rtdbQuery, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js";
-
+(function () {
 const firebaseConfig = {
   apiKey: "AIzaSyDdQP4WSk-5ODP1SxvpyPHfzpuTalaa4ME",
   authDomain: "websit-f161d.firebaseapp.com",
@@ -23,15 +19,20 @@ let app = null;
 let analytics = null;
 let auth = null;
 let rtdb = null;
-
-try {
-  app = initializeApp(firebaseConfig);
-  rtdb = getDatabase(app, firebaseConfig.databaseURL);
-  auth = getAuth(app);
-  isSupported().then((ok) => {
-    if (ok) analytics = getAnalytics(app);
-  }).catch(() => {});
-} catch (e) {}
+let sdkRef = null;
+let sdkGet = null;
+let sdkSet = null;
+let sdkUpdate = null;
+let sdkOnValue = null;
+let sdkQuery = null;
+let sdkOrderByChild = null;
+let sdkEqualTo = null;
+let sdkSignInAnonymously = null;
+let sdkSignInWithEmailAndPassword = null;
+let sdkCreateUserWithEmailAndPassword = null;
+let sdkSignOut = null;
+let sdkSendPasswordResetEmail = null;
+let sdkOnAuthStateChanged = null;
 
 const SYNC_CHANNEL = 'tap_empire_sync_channel';
 const TX_KEYS_STORAGE = 'tap_empire_local_tx_keys';
@@ -165,14 +166,14 @@ async function ensureAuthReady(timeoutMs = 2000) {
       };
       const timer = setTimeout(() => done(auth.currentUser), timeoutMs);
       try {
-        const unsub = onAuthStateChanged(auth, async (u) => {
+        const unsub = sdkOnAuthStateChanged(auth, async (u) => {
           if (u) {
             clearTimeout(timer);
             try { unsub(); } catch (e) {}
             done(u);
           } else {
             try {
-              const cred = await signInAnonymously(auth);
+              const cred = await sdkSignInAnonymously(auth);
               clearTimeout(timer);
               try { unsub(); } catch (e) {}
               done(cred && cred.user);
@@ -231,7 +232,7 @@ async function writeUserRtdbPatch(extra = {}) {
     ...extra
   };
   try {
-    await update(ref(rtdb, `users/${uid}`), payload);
+    await sdkUpdate(sdkRef(rtdb, `users/${uid}`), payload);
     return true;
   } catch (e) {
     return false;
@@ -407,16 +408,21 @@ function listenToCloudTasks(cb) {
   const applyPayload = (data) => {
     const arr = extractTasksFromPayload(data);
     if (!Array.isArray(arr)) return;
+    const remoteTs = Number((data && data.updatedAt) || 0);
+    const localTs = Number(localStorage.getItem('task_game_tasks_updated_at') || 0);
+    if (localTs > 0 && remoteTs > 0 && remoteTs < localTs) return;
+    if (localTs > 0 && remoteTs === 0) return;
+    if (remoteTs > 0) localStorage.setItem('task_game_tasks_updated_at', String(remoteTs));
     syncTasksToLocalAndBroadcast(arr);
     if (typeof cb === 'function') cb(arr);
   };
 
-  if (rtdb) {
+  if (rtdb && sdkOnValue && sdkRef) {
     try {
-      unsubs.push(onValue(ref(rtdb, 'system/tasks_config'), (snap) => {
+      unsubs.push(sdkOnValue(sdkRef(rtdb, 'system/tasks_config'), (snap) => {
         if (snap.exists()) applyPayload(snap.val());
       }, (err) => console.warn('[RTDB] tasks_config listener error:', err && err.message)));
-      unsubs.push(onValue(ref(rtdb, 'referral_codes/GLOBAL_TASKS'), (snap) => {
+      unsubs.push(sdkOnValue(sdkRef(rtdb, 'referral_codes/GLOBAL_TASKS'), (snap) => {
         if (snap.exists()) applyPayload(snap.val());
       }, (err) => console.warn('[RTDB] GLOBAL_TASKS listener error:', err && err.message)));
     } catch (e) {}
@@ -475,15 +481,15 @@ function listenToAppSettings(cb) {
     if (typeof cb === 'function') cb(merged);
   };
 
-  if (rtdb) {
+  if (rtdb && sdkOnValue && sdkRef) {
     try {
-      unsubs.push(onValue(ref(rtdb, 'system/app_settings'), (snap) => {
+      unsubs.push(sdkOnValue(sdkRef(rtdb, 'system/app_settings'), (snap) => {
         if (snap.exists()) applySettings(snap.val());
       }, () => {}));
-      unsubs.push(onValue(ref(rtdb, 'referral_codes/GLOBAL_APP_SETTINGS'), (snap) => {
+      unsubs.push(sdkOnValue(sdkRef(rtdb, 'referral_codes/GLOBAL_APP_SETTINGS'), (snap) => {
         if (snap.exists()) applySettings(snap.val());
       }, () => {}));
-      unsubs.push(onValue(ref(rtdb, 'system/ad_config'), (snap) => {
+      unsubs.push(sdkOnValue(sdkRef(rtdb, 'system/ad_config'), (snap) => {
         if (!snap.exists()) return;
         const adData = snap.val();
         if (adData && typeof adData === 'object') {
@@ -496,13 +502,13 @@ function listenToAppSettings(cb) {
           }
         }
       }, () => {}));
-      unsubs.push(onValue(ref(rtdb, 'system/leaderboard_event'), (snap) => {
+      unsubs.push(sdkOnValue(sdkRef(rtdb, 'system/leaderboard_event'), (snap) => {
         if (snap.exists()) {
           localStorage.setItem('tap_empire_leaderboard_event', JSON.stringify(snap.val()));
           window.dispatchEvent(new CustomEvent('leaderboard:event', { detail: snap.val() }));
         }
       }, () => {}));
-      unsubs.push(onValue(ref(rtdb, 'system/leaderboard_sessions'), (snap) => {
+      unsubs.push(sdkOnValue(sdkRef(rtdb, 'system/leaderboard_sessions'), (snap) => {
         if (snap.exists()) {
           localStorage.setItem('tap_empire_leaderboard_sessions', JSON.stringify(snap.val()));
           window.dispatchEvent(new CustomEvent('leaderboard:sessions', { detail: snap.val() }));
@@ -529,12 +535,12 @@ function listenToCloudWithdrawals(cb) {
   let unsubRt = null;
   let cancelled = false;
   (async () => {
-    if (!rtdb) return;
+    if (!rtdb || !sdkQuery || !sdkRef || !sdkOnValue) return;
     const u = await ensureAuthReady(2000);
     if (cancelled || !u || !u.uid) return;
     try {
-      const q = rtdbQuery(ref(rtdb, 'withdrawals'), orderByChild('ownerAuthUid'), equalTo(u.uid));
-      unsubRt = onValue(q, (snap) => {
+      const q = sdkQuery(sdkRef(rtdb, 'withdrawals'), sdkOrderByChild('ownerAuthUid'), sdkEqualTo(u.uid));
+      unsubRt = sdkOnValue(q, (snap) => {
         if (!snap.exists()) return;
         const val = snap.val() || {};
         const arr = Object.keys(val).map((k) => ({ ...val[k], id: k })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -570,8 +576,8 @@ async function saveWithdrawalToCloud(order) {
   else arr.unshift(payload);
   localStorage.setItem(WITHDRAWALS_KEY, JSON.stringify(arr));
   window.dispatchEvent(new CustomEvent('withdrawals:changed', { detail: arr }));
-  if (rtdb && u && u.uid) {
-    try { await set(ref(rtdb, `withdrawals/${payload.id}`), payload); } catch (e) {}
+  if (rtdb && sdkSet && sdkRef && u && u.uid) {
+    try { await sdkSet(sdkRef(rtdb, `withdrawals/${payload.id}`), payload); } catch (e) {}
   }
   return true;
 }
@@ -589,8 +595,8 @@ async function saveFeedbackToCloud(fb) {
   const list = Array.isArray(arr) ? arr : [];
   list.unshift(payload);
   localStorage.setItem('user_support_tickets', JSON.stringify(list));
-  if (rtdb && u && u.uid) {
-    try { await set(ref(rtdb, `feedbacks/${payload.id}`), payload); } catch (e) {}
+  if (rtdb && sdkSet && sdkRef && u && u.uid) {
+    try { await sdkSet(sdkRef(rtdb, `feedbacks/${payload.id}`), payload); } catch (e) {}
   }
   return true;
 }
@@ -609,7 +615,7 @@ async function savePlayerPassDataToFirebase() {
     updatedAt: Date.now()
   };
   try {
-    await set(ref(rtdb, `players_data/${uid}/pass`), payload);
+    await sdkSet(sdkRef(rtdb, `players_data/${uid}/pass`), payload);
     return true;
   } catch (e) {
     return false;
@@ -619,9 +625,9 @@ async function savePlayerPassDataToFirebase() {
 async function checkAndRolloverPassEventByTimer() {
   const now = Date.now();
   let cur = safeJsonParse(localStorage.getItem(PASS_EVENT_KEY), null);
-  if (rtdb) {
+  if (rtdb && sdkGet && sdkRef) {
     try {
-      const snap = await get(ref(rtdb, 'pass_events/current'));
+      const snap = await sdkGet(sdkRef(rtdb, 'pass_events/current'));
       if (snap.exists()) cur = snap.val();
     } catch (e) {}
   }
@@ -653,18 +659,18 @@ async function registerReferralCodeInCloud(code, userName, userId) {
   const codes = safeJsonParse(localStorage.getItem(REFERRAL_CODES_KEY), {});
   codes[clean] = entry;
   localStorage.setItem(REFERRAL_CODES_KEY, JSON.stringify(codes));
-  if (rtdb && u && u.uid) {
-    try { await set(ref(rtdb, `referral_codes/${clean}`), entry); } catch (e) {}
+  if (rtdb && sdkSet && sdkRef && u && u.uid) {
+    try { await sdkSet(sdkRef(rtdb, `referral_codes/${clean}`), entry); } catch (e) {}
   }
   return true;
 }
 
 async function verifyReferralCodeInCloud(code) {
   const clean = String(code || '').trim().toUpperCase();
-  if (rtdb) {
+  if (rtdb && sdkGet && sdkRef) {
     try {
       await ensureAuthReady(2000);
-      const snap = await get(ref(rtdb, `referral_codes/${clean}`));
+      const snap = await sdkGet(sdkRef(rtdb, `referral_codes/${clean}`));
       if (snap.exists()) {
         const d = snap.val();
         return { valid: true, code: clean, ownerName: d.userName || 'Friend', ownerUserId: d.userId, rewardCoins: 100, source: 'Realtime Database' };
@@ -686,9 +692,9 @@ async function redeemReferralCodeInCloud(code, userId) {
 }
 
 async function signUpWithEmail(email, password, name) {
-  if (auth && email && password) {
+  if (auth && sdkCreateUserWithEmailAndPassword && email && password) {
     try {
-      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      const cred = await sdkCreateUserWithEmailAndPassword(auth, email, password);
       const uid = cred.user.uid;
       localStorage.setItem('player_uid', uid);
       localStorage.setItem('player_email', String(email).trim());
@@ -704,9 +710,9 @@ async function signUpWithEmail(email, password, name) {
 }
 
 async function signInWithEmail(email, password) {
-  if (auth && email && password) {
+  if (auth && sdkSignInWithEmailAndPassword && email && password) {
     try {
-      const cred = await signInWithEmailAndPassword(auth, email, password);
+      const cred = await sdkSignInWithEmailAndPassword(auth, email, password);
       const uid = cred.user.uid;
       localStorage.setItem('player_uid', uid);
       localStorage.setItem('player_email', String(email).trim());
@@ -721,14 +727,14 @@ async function signInWithEmail(email, password) {
 
 async function signOutUser() {
   localStorage.setItem('player_logged_in', 'false');
-  if (auth) { try { await signOut(auth); } catch (e) {} }
+  if (auth && sdkSignOut) { try { await sdkSignOut(auth); } catch (e) {} }
   return true;
 }
 
 async function sendPasswordReset(email) {
-  if (auth && email) {
+  if (auth && sdkSendPasswordResetEmail && email) {
     try {
-      await sendPasswordResetEmail(auth, email);
+      await sdkSendPasswordResetEmail(auth, email);
       return { ok: true };
     } catch (e) {
       return { ok: false, error: e.message };
@@ -778,9 +784,48 @@ if (document.readyState === 'loading') {
 }
 
 try {
-  if (rtdb) {
-    listenToCloudTasks();
-    listenToAppSettings();
-  }
   window.dispatchEvent(new CustomEvent('firebase:ready', { detail: { projectId: firebaseConfig.projectId, databaseURL: firebaseConfig.databaseURL } }));
 } catch (e) {}
+
+(async function connectFirebaseRtdbAsync() {
+  try {
+    const [appMod, authMod, dbMod, anaMod] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js"),
+      import("https://www.gstatic.com/firebasejs/11.0.2/firebase-database.js"),
+      import("https://www.gstatic.com/firebasejs/11.0.2/firebase-analytics.js").catch(() => null)
+    ]);
+    app = appMod.initializeApp(firebaseConfig);
+    rtdb = dbMod.getDatabase(app, firebaseConfig.databaseURL);
+    auth = authMod.getAuth(app);
+    sdkRef = dbMod.ref;
+    sdkGet = dbMod.get;
+    sdkSet = dbMod.set;
+    sdkUpdate = dbMod.update;
+    sdkOnValue = dbMod.onValue;
+    sdkQuery = dbMod.query;
+    sdkOrderByChild = dbMod.orderByChild;
+    sdkEqualTo = dbMod.equalTo;
+    sdkSignInAnonymously = authMod.signInAnonymously;
+    sdkSignInWithEmailAndPassword = authMod.signInWithEmailAndPassword;
+    sdkCreateUserWithEmailAndPassword = authMod.createUserWithEmailAndPassword;
+    sdkSignOut = authMod.signOut;
+    sdkSendPasswordResetEmail = authMod.sendPasswordResetEmail;
+    sdkOnAuthStateChanged = authMod.onAuthStateChanged;
+    localStateApi.app = app;
+    localStateApi.rtdb = rtdb;
+    localStateApi.auth = auth;
+    if (anaMod && typeof anaMod.isSupported === 'function') {
+      anaMod.isSupported().then((ok) => {
+        if (ok) {
+          analytics = anaMod.getAnalytics(app);
+          localStateApi.analytics = analytics;
+        }
+      }).catch(() => {});
+    }
+    listenToCloudTasks();
+    listenToAppSettings();
+    window.dispatchEvent(new CustomEvent('firebase:ready', { detail: { projectId: firebaseConfig.projectId, databaseURL: firebaseConfig.databaseURL, sdkReady: true } }));
+  } catch (e) {}
+})();
+})();

@@ -34,20 +34,26 @@ function getWalletStats() {
   return { tasksCount };
 }
 
+const DEFAULT_ULTRA_MILESTONES = [
+  { id: 'ultra_ms_50', title: '₹1,000 Amazon Shopping Voucher', requiredUltraTasks: 50, deductUltraTasks: 50, giftAmountInr: 1000, starCost: 10000, enabled: true },
+  { id: 'ultra_ms_100', title: '₹5,000 Amazon Shopping Voucher', requiredUltraTasks: 100, deductUltraTasks: 100, giftAmountInr: 5000, starCost: 50000, enabled: true },
+  { id: 'ultra_ms_250', title: '₹10,000 Amazon Shopping Voucher', requiredUltraTasks: 250, deductUltraTasks: 250, giftAmountInr: 10000, starCost: 100000, enabled: true }
+];
+
 function getWalletSettings() {
+  let wo = {};
   try {
     if (window.TapEmpireUtils && typeof window.TapEmpireUtils.getAppSettings === 'function') {
-      return window.TapEmpireUtils.getAppSettings().walletOffers || {};
+      wo = window.TapEmpireUtils.getAppSettings().walletOffers || {};
+    } else {
+      const raw = JSON.parse(localStorage.getItem('tap_empire_app_settings') || '{}');
+      if (raw && raw.walletOffers) wo = raw.walletOffers;
     }
-    const raw = JSON.parse(localStorage.getItem('tap_empire_app_settings') || '{}');
-    if (raw && raw.walletOffers) return raw.walletOffers;
   } catch (e) {}
+  const list = Array.isArray(wo.ultraMilestones) ? wo.ultraMilestones.filter(m => m && m.enabled !== false && Number(m.giftAmountInr || 0) !== 50) : [];
   return {
-    ultraMilestones: [
-      { id: 'ultra_ms_50', title: '₹1,000 Amazon Shopping Voucher', requiredUltraTasks: 50, deductUltraTasks: 50, giftAmountInr: 1000, starCost: 10000, enabled: true },
-      { id: 'ultra_ms_100', title: '₹5,000 Amazon Shopping Voucher', requiredUltraTasks: 100, deductUltraTasks: 100, giftAmountInr: 5000, starCost: 50000, enabled: true },
-      { id: 'ultra_ms_250', title: '₹10,000 Amazon Shopping Voucher', requiredUltraTasks: 250, deductUltraTasks: 250, giftAmountInr: 10000, starCost: 100000, enabled: true }
-    ]
+    ...wo,
+    ultraMilestones: list.length ? list : DEFAULT_ULTRA_MILESTONES
   };
 }
 

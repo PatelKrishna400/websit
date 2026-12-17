@@ -433,14 +433,36 @@ body, button, input, select, textarea {
 .streak-pill *,
 .ticket-pill *,
 .diamond-pill *,
+.coin-value,
+.star-value,
+.ticket-value,
+.diamond-value,
+.streak-value,
+.price-val,
+.shop-balance-pill span,
+.cat-banner-stat-pill span,
 .popular-pill,
 .best-pill,
 .shop-free-pill,
 .profile-link-item .invite-menu-pill,
 .invite-menu-pill,
 .pass-cycle-pill-inline,
-.pass-jump-current-btn {
-  color: #f8fafc !important;
+.pass-jump-current-btn,
+#walletBalanceTop,
+#walletStarsTop,
+#walletUltraCreditsVal,
+#walletUltraTotalVal,
+#hudCoins,
+#hudStars,
+#hudTickets,
+#hudDiamonds,
+#userCoinsDisplay,
+#userStarsDisplay,
+#userStreakDisplay,
+#catBannerCoinVal,
+#catBannerBronzeVal,
+#catBannerSilverVal {
+  color: #ffffff !important;
 }
 
 /* Preserve fixed positioning on toasts with flat single-color frosted glass */
