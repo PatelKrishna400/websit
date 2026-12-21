@@ -65,6 +65,28 @@ function safeJsonParse(raw, fallback) {
   }
 }
 
+function performCleanRestartIfNeeded() {
+  try {
+    if (localStorage.getItem('task_game_reset_v_20261221_2') === 'true') return;
+    const preserveKeys = new Set([
+      SETTINGS_KEY, TASKS_KEY, 'task_game_tasks', 'admin_tasks',
+      'task_game_tasks_updated_at', AD_CONFIG_KEY, AD_CONFIG_ALT_KEY,
+      'tap_empire_leaderboard_event', 'tap_empire_leaderboard_sessions', PASS_EVENT_KEY
+    ]);
+    const keysToRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && !preserveKeys.has(k)) keysToRemove.push(k);
+    }
+    keysToRemove.forEach((k) => localStorage.removeItem(k));
+    Object.values(CURRENCY_KEYS).flat().forEach((k) => localStorage.setItem(k, '0'));
+    localStorage.setItem('player_username', 'Player');
+    localStorage.setItem('player_avatar', 'avatar-1.png');
+    localStorage.setItem('task_game_reset_v_20261221_2', 'true');
+  } catch (e) {}
+}
+performCleanRestartIfNeeded();
+
 function getTodayLocalDateKey(offsetDays = 0) {
   const d = new Date();
   if (offsetDays) d.setDate(d.getDate() + offsetDays);
@@ -261,10 +283,13 @@ async function atomicBalanceMutation(opts = {}) {
 
   const next = {};
   for (const k of Object.keys(deltas)) {
+    if (!Number.isFinite(deltas[k])) {
+      return { ok: false, error: 'Invalid transaction amount' };
+    }
     const cur = readCurrency(k);
     const allowFloat = (k === 'bronzeCoins' || k === 'silverCoins');
     const nxt = allowFloat ? Math.round((cur + deltas[k]) * 100) / 100 : (cur + deltas[k]);
-    if (nxt < 0) {
+    if (!Number.isFinite(nxt) || nxt < 0) {
       return { ok: false, error: 'Insufficient balance verified on server' };
     }
     next[k] = nxt;

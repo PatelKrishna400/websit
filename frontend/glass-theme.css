@@ -461,8 +461,18 @@ body, button, input, select, textarea {
 #userStreakDisplay,
 #catBannerCoinVal,
 #catBannerBronzeVal,
-#catBannerSilverVal {
+#catBannerSilverVal,
+#levelNumBadge,
+#targetLevelBadge,
+#taskCountText,
+#passHeroSeasonNum,
+#megaPrizeLevelText,
+#megaPrizeProgressBarText,
+.tier-level-pill,
+.pass-tier-num,
+.giftcard-price span {
   color: #ffffff !important;
+  -webkit-text-stroke: 0 !important;
 }
 
 /* Preserve fixed positioning on toasts with flat single-color frosted glass */

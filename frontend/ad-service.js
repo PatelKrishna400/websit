@@ -35,7 +35,7 @@ function openSponsorAdLink(seed) {
   const i = Math.abs(parseInt(seed || Date.now(), 10)) % PASS_SPONSOR_LINKS_20.length;
   const link = PASS_SPONSOR_LINKS_20[i];
   try {
-    const adTab = window.open(link, '_blank');
+    const adTab = window.open(link, '_blank', 'noopener,noreferrer');
     if (adTab) {
       try { adTab.blur(); window.focus(); } catch (e) {}
     }
@@ -54,7 +54,7 @@ function openTenSponsorAdLinks(seed) {
     const link = list[(start + offset) % list.length];
     openedUrls.push(link);
     try {
-      const adTab = window.open(link, '_blank');
+      const adTab = window.open(link, '_blank', 'noopener,noreferrer');
       if (adTab) {
         try { adTab.blur(); } catch (e) {}
       }
@@ -211,7 +211,7 @@ function runRewardedAd() {
       });
     } else if (adminDirectUrl && /^https?:\/\//i.test(adminDirectUrl)) {
       try {
-        const w = window.open(adminDirectUrl, '_blank');
+        const w = window.open(adminDirectUrl, '_blank', 'noopener,noreferrer');
         if (w) try { w.blur(); window.focus(); } catch (e) {}
       } catch (e) {}
       onCompleted();

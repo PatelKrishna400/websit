@@ -100,10 +100,16 @@ try {
 } catch (e) {}
 
 // ============================================================================
-// 1-HOUR UNLOCK COOLDOWN SYSTEM (Updated per user requirement)
+// COOLDOWN SYSTEM: Coins = 1 Hour, Tickets = 5 Hours
 // ============================================================================
 const SHOP_UNLOCK_STORAGE_KEY = 'task_game_shop_unlocks';
-const SHOP_UNLOCK_DURATION_MS = 1 * 60 * 60 * 1000; // 1 hour = 3,600,000 ms
+const SHOP_COIN_COOLDOWN_MS = 1 * 60 * 60 * 1000;   // 1 hour = 3,600,000 ms
+const SHOP_TICKET_COOLDOWN_MS = 5 * 60 * 60 * 1000; // 5 hours = 18,000,000 ms
+const SHOP_UNLOCK_DURATION_MS = SHOP_COIN_COOLDOWN_MS;
+
+function getItemCooldownMs(itemId) {
+  return itemId === 'ad_tickets' ? SHOP_TICKET_COOLDOWN_MS : SHOP_COIN_COOLDOWN_MS;
+}
 
 function getShopFreeCoinsAmount() {
   try {
@@ -284,9 +290,10 @@ function getItemUnlockRemaining(itemId) {
   return remaining;
 }
 
-function startItemUnlock(itemId, durationMs = SHOP_UNLOCK_DURATION_MS) {
+function startItemUnlock(itemId, durationMs) {
+  const dur = Number.isFinite(durationMs) ? durationMs : getItemCooldownMs(itemId);
   const unlocks = getShopUnlocks();
-  unlocks[itemId] = Date.now() + durationMs;
+  unlocks[itemId] = Date.now() + dur;
   saveShopUnlocks(unlocks);
   updateShopTimers();
   if (typeof window.saveCurrentProfileToFirestore === 'function') {
@@ -679,7 +686,7 @@ async function claimAdReward(rewardType, rewardAmount, itemId) {
   const curAds = parseInt(localStorage.getItem('ads_watched_count') || localStorage.getItem('task_game_ads_watched_count') || '0', 10) || 0;
   const nextAds = curAds + 1;
   const unlocks = getShopUnlocks();
-  unlocks[itemId] = Date.now() + SHOP_UNLOCK_DURATION_MS;
+  unlocks[itemId] = Date.now() + getItemCooldownMs(itemId);
 
   const txId = `shop_ad_${itemId}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   const isCoins = rewardType === 'coins';
@@ -744,7 +751,7 @@ async function claimAdReward(rewardType, rewardAmount, itemId) {
     if (typeof window.saveCurrentProfileToFirestore === 'function') {
       try { await Promise.race([Promise.resolve(window.saveCurrentProfileToFirestore()), new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
     }
-    alert(`🎉 Free Ticket Claimed!\n\nYou watched the ad and claimed +${exactReward} Ticket${exactReward === 1 ? '' : 's'} 🎟️!\n\n• New Ticket Balance: ${newTickets.toLocaleString()} 🎟️\n• Cooldown: Item unlocks in 1 hour`);
+    alert(`🎉 Free Ticket Claimed!\n\nYou watched the ad and claimed +${exactReward} Ticket${exactReward === 1 ? '' : 's'} 🎟️!\n\n• New Ticket Balance: ${newTickets.toLocaleString()} 🎟️\n• Cooldown: Item unlocks in 5 hours`);
     showShopToast(`🎉 +${exactReward} Free Ticket added!`, 'success');
   }
   return true;

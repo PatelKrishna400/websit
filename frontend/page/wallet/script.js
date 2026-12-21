@@ -34,10 +34,11 @@ function getWalletStats() {
   return { tasksCount };
 }
 
+const ULTRA_PORTAL_MIN_COMPLETED = 3;
 const DEFAULT_ULTRA_MILESTONES = [
-  { id: 'ultra_ms_50', title: '₹1,000 Amazon Shopping Voucher', requiredUltraTasks: 50, deductUltraTasks: 50, giftAmountInr: 1000, starCost: 10000, enabled: true },
-  { id: 'ultra_ms_100', title: '₹5,000 Amazon Shopping Voucher', requiredUltraTasks: 100, deductUltraTasks: 100, giftAmountInr: 5000, starCost: 50000, enabled: true },
-  { id: 'ultra_ms_250', title: '₹10,000 Amazon Shopping Voucher', requiredUltraTasks: 250, deductUltraTasks: 250, giftAmountInr: 10000, starCost: 100000, enabled: true }
+  { id: 'ultra_ms_3', title: '₹1,000 Amazon Shopping Voucher', requiredUltraTasks: 3, deductUltraTasks: 3, giftAmountInr: 1000, starCost: 10000, enabled: true },
+  { id: 'ultra_ms_15', title: '₹5,000 Amazon Shopping Voucher', requiredUltraTasks: 15, deductUltraTasks: 15, giftAmountInr: 5000, starCost: 50000, enabled: true },
+  { id: 'ultra_ms_30', title: '₹10,000 Amazon Shopping Voucher', requiredUltraTasks: 30, deductUltraTasks: 30, giftAmountInr: 10000, starCost: 100000, enabled: true }
 ];
 
 function getWalletSettings() {
@@ -184,12 +185,14 @@ function renderWalletUltraMilestones() {
   }
 
   const credits = getUltraCredits();
+  const totalUltraDone = getUltraTotalCompleted();
+  const portalUnlocked = totalUltraDone >= ULTRA_PORTAL_MIN_COMPLETED;
   const currentStars = parseInt(localStorage.getItem('task_game_stars') || '0', 10) || 0;
 
   const nextHtml = list.map(m => {
     const id = String(m.id || `ultra_ms_${m.requiredUltraTasks}`);
     const gift = Math.max(1000, parseInt(m.giftAmountInr || 1000, 10) || 1000);
-    const req = gift >= 10000 ? 250 : (gift >= 5000 ? 100 : 50);
+    const req = gift >= 10000 ? 30 : (gift >= 5000 ? 15 : 3);
     const deduct = req;
     const defaultStars = gift * 10;
     const parsedStar = m.starCost !== undefined ? parseInt(m.starCost, 10) : defaultStars;
@@ -198,7 +201,7 @@ function renderWalletUltraMilestones() {
     const pct = Math.min(100, Math.round((shownProg / req) * 100));
     const hasCredits = credits >= req && credits >= deduct;
     const hasStars = currentStars >= starCost;
-    const canUnlock = hasCredits && hasStars;
+    const canUnlock = portalUnlocked && hasCredits && hasStars;
     const imgPath = getVoucherImageForInr(gift);
     const safeTitle = escapeHtml(m.title || `₹${gift.toLocaleString()} Amazon Shopping Voucher`);
 
@@ -216,9 +219,9 @@ function renderWalletUltraMilestones() {
             </span>
             <h3 class="giftcard-name">${safeTitle}</h3>
             <div style="margin-top:5px;">
-              <div style="display:flex;justify-content:space-between;font-size:0.68rem;font-weight:800;color:#cbd5e1;margin-bottom:3px;">
-                <span>Ultra Tasks / Credits: ${shownProg.toLocaleString()} / ${req.toLocaleString()}</span>
-                <span style="color:#38bdf8;">Uses ${deduct.toLocaleString()} Credits</span>
+              <div style="display:flex;justify-content:space-between;font-size:0.68rem;font-weight:800;color:#ffffff;margin-bottom:3px;">
+                <span>Portal: ${Math.min(totalUltraDone, ULTRA_PORTAL_MIN_COMPLETED)}/${ULTRA_PORTAL_MIN_COMPLETED} Ultra • Credits: ${shownProg.toLocaleString()}/${req.toLocaleString()}</span>
+                <span style="color:${portalUnlocked ? '#34d399' : '#fbbf24'};">${portalUnlocked ? '✓ Verified' : '🔒 Locked'}</span>
               </div>
               <div style="height:7px;background:rgba(15,23,42,0.9);border-radius:999px;overflow:hidden;border:1px solid rgba(250,204,21,0.3);">
                 <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#f59e0b,#10b981);border-radius:999px;"></div>
@@ -231,7 +234,7 @@ function renderWalletUltraMilestones() {
               <span class="price-val">${starCost.toLocaleString()}</span>
               <span class="price-unit">Stars + ${deduct} Credits</span>
             </div>
-            <button class="btn-buy-giftcard" data-claim-milestone="${escapeHtml(id)}" onclick='openConfiguredMilestoneOffer(${JSON.stringify(id)})' style="${canUnlock ? 'background:linear-gradient(135deg,#f59e0b,#d97706);color:#1e1b4b;' : ''}">${walletStickerHtml('sticker-unlock.png')}<span>Unlock Request</span></button>
+            <button class="btn-buy-giftcard" data-claim-milestone="${escapeHtml(id)}" onclick='openConfiguredMilestoneOffer(${JSON.stringify(id)})' style="${canUnlock ? 'background:linear-gradient(135deg,#f59e0b,#d97706);color:#1e1b4b;' : ''}">${walletStickerHtml('sticker-unlock.png')}<span>${portalUnlocked ? 'Unlock Request' : 'Need 3 Ultra'}</span></button>
           </div>
         </div>
       </div>
@@ -251,7 +254,7 @@ function openConfiguredMilestoneOffer(milestoneId) {
   const defaultStars = gift * 10;
   const parsedStar = m.starCost !== undefined ? parseInt(m.starCost, 10) : defaultStars;
   const starCost = (Number.isFinite(parsedStar) && parsedStar > 0) ? Math.max(defaultStars, parsedStar) : defaultStars;
-  const reqUltra = gift >= 10000 ? 250 : (gift >= 5000 ? 100 : 50);
+  const reqUltra = gift >= 10000 ? 30 : (gift >= 5000 ? 15 : 3);
   const deductUltra = reqUltra;
   openBuyModal(gift, starCost, m.title || `₹${gift.toLocaleString()} Amazon Shopping Voucher`, getVoucherImageForInr(gift), {
     offerKey: String(m.id),
@@ -470,6 +473,13 @@ async function handleConfirmBuy(event) {
   if (isOneTimeOnly && (claimedMap.one_time_offer || localStorage.getItem('wallet_one_time_offer_claimed') === 'true')) {
     if (submitBtn) { submitBtn.disabled = false; submitBtn.classList.remove('loading'); }
     alert('❌ This offer has already been claimed (1-Time Only).');
+    return;
+  }
+
+  const totalUltraDone = getUltraTotalCompleted();
+  if (totalUltraDone < ULTRA_PORTAL_MIN_COMPLETED) {
+    if (submitBtn) { submitBtn.disabled = false; submitBtn.classList.remove('loading'); }
+    alert(`🔒 Complete ${ULTRA_PORTAL_MIN_COMPLETED} Ultra Tasks to unlock the Request Portal (Completed: ${totalUltraDone}/${ULTRA_PORTAL_MIN_COMPLETED}).`);
     return;
   }
 

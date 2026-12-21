@@ -1,5 +1,5 @@
 /* Tap Empire Service Worker — Instant Media Cache & Network-First App Shell */
-const CACHE_NAME = 'tap-empire-v6';
+const CACHE_NAME = 'tap-empire-v7';
 const MEDIA_EXT_RE = /\.(?:png|jpe?g|webp|webm|gif|ico|svg)$/i;
 const SHELL_ASSET_RE = /\.(?:css|js)$/i;
 
@@ -19,6 +19,15 @@ const CORE_PRECACHE_URLS = [
   './frontend/page/wallet/index.html',
   './frontend/page/wallet/style.css',
   './frontend/page/wallet/script.js',
+  './frontend/page/wallet/assets/amazon_1000.jpg',
+  './frontend/page/wallet/assets/amazon_5000.jpg',
+  './frontend/page/wallet/assets/amazon_10000.jpg',
+  './frontend/assets/stickers/sticker-coin.png',
+  './frontend/assets/stickers/sticker-star.png',
+  './frontend/assets/stickers/sticker-ticket.png',
+  './frontend/assets/stickers/sticker-diamond.png',
+  './frontend/assets/stickers/sticker-flame.png',
+  './frontend/assets/stickers/sticker-gift.png',
   './frontend/page/profile/index.html',
   './frontend/page/profile/style.css',
   './frontend/page/profile/script.js',
