@@ -475,6 +475,49 @@ body, button, input, select, textarea {
   -webkit-text-stroke: 0 !important;
 }
 
+/* Unified cross-device number typography (identical on Mobile & Desktop) */
+.coin-value,
+.star-value,
+.ticket-value,
+.diamond-value,
+.streak-value,
+.price-val,
+.price-unit,
+.cooldown-timer-tab,
+.shop-balance-pill span,
+.cat-banner-stat-pill span,
+#walletBalanceTop,
+#walletStarsTop,
+#walletUltraCreditsVal,
+#walletUltraTotalVal,
+#hudCoins,
+#hudStars,
+#hudTickets,
+#hudDiamonds,
+#userCoinsDisplay,
+#userStarsDisplay,
+#userStreakDisplay,
+#catBannerCoinVal,
+#catBannerBronzeVal,
+#catBannerSilverVal,
+#levelNumBadge,
+#targetLevelBadge,
+#taskCountText,
+#passHeroSeasonNum,
+#passHeroSeasonCountdown,
+#megaPrizeLevelText,
+#megaPrizeProgressBarText,
+.tier-level-pill,
+.pass-tier-num,
+.giftcard-price span,
+[data-daily-reset-timer] {
+  font-family: 'Fredoka', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif !important;
+  font-variant-numeric: tabular-nums !important;
+  font-feature-settings: "tnum" 1, "lnum" 1 !important;
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+}
+
 /* Preserve fixed positioning on toasts with flat single-color frosted glass */
 .arcade-toast-pill {
   position: fixed !important;
