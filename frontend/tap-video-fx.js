@@ -445,41 +445,9 @@
       return;
     }
 
-    // 2. Shop Free Cards
-    const adCoins = target.closest('#adCoinsCard');
-    if (adCoins) {
-      playInBackgroundHost(adCoins, assetUrl('assets/shop/free-coins-bg.webm'), {
-        objectPosition: 'right center'
-      });
+    // 2 & 3. Shop Free Cards & Square Pack Tabs use fixed static images (no video animation)
+    if (target.closest('#adCoinsCard, #adTicketsCard, .shop-square-card, .star-shop-card')) {
       return;
-    }
-    const adTickets = target.closest('#adTicketsCard');
-    if (adTickets) {
-      playInBackgroundHost(adTickets, assetUrl('assets/shop/free-tickets-bg.webm'), {
-        objectPosition: 'right center'
-      });
-      return;
-    }
-
-    // 3. Shop 6 Square Pack Tabs (Star Store + Ticket Store)
-    const sqCard = target.closest('.shop-square-card');
-    if (sqCard) {
-      const sqMap = [
-        ['sq-star-1', 'assets/shop/star-pack-1.webm'],
-        ['sq-star-2', 'assets/shop/star-pack-2.webm'],
-        ['sq-star-3', 'assets/shop/star-pack-3.webm'],
-        ['sq-ticket-1', 'assets/shop/ticket-pack-1.webm'],
-        ['sq-ticket-2', 'assets/shop/ticket-pack-2.webm'],
-        ['sq-ticket-3', 'assets/shop/ticket-pack-3.webm'],
-      ];
-      for (let i = 0; i < sqMap.length; i++) {
-        if (sqCard.classList.contains(sqMap[i][0])) {
-          playInBackgroundHost(sqCard, assetUrl(sqMap[i][1]), {
-            objectPosition: 'center center'
-          });
-          return;
-        }
-      }
     }
 
     // 4. Wallet Voucher Cards
@@ -531,35 +499,20 @@
       return;
     }
 
-    // 7. Daily Streak Day Cards & Streak Popup Hero
-    const dayCard = target.closest('.streak-day-card');
-    if (dayCard) {
-      const dImg = dayCard.querySelector('.streak-day-reward-ico img') ||
-        dayCard.querySelector('img[src*="sticker-crown"], img[src*="sticker-ticket"], img[src*="sticker-diamond"]') ||
-        dayCard.querySelector('img');
-      if (dImg) {
-        const vid = resolveVideoFromImageSrc(dImg.src || dImg.getAttribute('src'));
-        if (vid) playInImageSlot(dImg, vid, { objectFit: 'contain', borderRadius: '8px' });
-      }
-      return;
-    }
-    const streakCard = target.closest('.streak-modal-card');
-    if (streakCard) {
-      playInBackgroundHost(streakCard, assetUrl('assets/streak/streak-popup-bg.webm'), {
-        objectPosition: 'center top'
-      });
+    // 7. Daily Streak uses fixed static images (no animation)
+    if (target.closest('.streak-modal-overlay, .streak-modal-card, #homeDailyStreakBtn')) {
       return;
     }
 
     // 8. Bottom Navigation & UI Controls use pure Liquid-Glass animations (No Video)
-    // 9. Fallback direct large image tap (strictly excluding UI controls, menu bar, and small pills)
+    // 9. Fallback direct large image tap (strictly excluding UI controls, menu bar, streak, and small pills)
     const directImg = target.closest('img');
     if (
       directImg &&
       directImg.getAttribute('src') &&
       !directImg.classList.contains('ui-3d-sticker-xs') &&
       !directImg.classList.contains('ui-3d-sticker-sm') &&
-      !directImg.closest('.below-menu-bar, .header-pills, .pass-sticky-header, button, [role="tab"], [class*="btn-"]')
+      !directImg.closest('.below-menu-bar, .header-pills, .pass-sticky-header, .streak-modal-overlay, .streak-modal-card, #homeDailyStreakBtn, #adCoinsCard, #adTicketsCard, .shop-square-card, .star-shop-card, button, [role="tab"], [class*="btn-"]')
     ) {
       const vid = resolveVideoFromImageSrc(directImg.src || directImg.getAttribute('src'));
       if (vid) {

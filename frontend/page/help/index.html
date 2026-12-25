@@ -32,18 +32,17 @@
       </div>
 
       <div class="header-pills">
-        <div class="coin-pill" id="coinPill" title="Balance Manager &bull; Coins" onclick="window.openBalanceManageModal && window.openBalanceManageModal('coins')">
+        <div class="ticket-pill" id="ticketPill" title="Tickets">
+          <img src="../../assets/stickers/sticker-ticket.png" alt="Tickets" class="ui-3d-sticker-sm" decoding="async" />
+          <span class="ticket-value" id="helpTicketsTop">0</span>
+        </div>
+        <div class="coin-pill" id="coinPill" title="Coins">
           <img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-sm" decoding="async" />
           <span class="coin-value" id="helpBalanceTop">0</span>
         </div>
-        <div class="star-pill" id="starPill" title="Balance Manager &bull; Stars" onclick="window.openBalanceManageModal && window.openBalanceManageModal('stars')">
+        <div class="star-pill" id="starPill" title="Stars">
           <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-sm" decoding="async" />
           <span class="star-value" id="helpStarsTop">0</span>
-        </div>
-        <div class="streak-pill" id="streakPill" title="Daily Streak Rewards &bull; Tap to open" onclick="openDailyStreakModal()">
-          <span class="streak-logo"><img src="../../assets/stickers/sticker-flame.png" alt="Streak" class="ui-3d-sticker-sm" decoding="async" /></span>
-          <span class="streak-value" id="userStreakDisplay">Day 1</span>
-          <span class="streak-badge-dot" id="streakNotificationDot" style="display: none;"></span>
         </div>
       </div>
     </header>
@@ -196,35 +195,35 @@
     <nav class="below-menu-bar" id="belowMenuBar" aria-label="Bottom Navigation">
       <a href="../shop/index.html" class="below-menu-item" id="menuShop" title="Shop">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-shop.png" alt="Shop" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
+          <img src="../../assets/menu/menu-shop.png" alt="Shop" class="menu-3d-sticker" style="width: 36px; height: 36px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Shop</span>
       </a>
 
-      <a href="../leaderboard/index.html" class="below-menu-item" id="menuLeaderboard" title="Pass">
+      <a href="../vip-tasks/index.html" class="below-menu-item" id="menuVipTasks" title="VIP Tasks">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-pass.png" alt="Pass" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
+          <img src="../../assets/menu/menu-vip.png" alt="VIP Tasks" class="menu-3d-sticker" style="width: 36px; height: 36px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
-        <span class="menu-label">Pass</span>
+        <span class="menu-label">VIP Tasks</span>
       </a>
 
       <a href="../home/index.html" class="below-menu-item center-home-btn" id="menuHome" title="Home">
         <div class="center-home-icon-wrap">
-          <img src="../../assets/menu/nav-home.png" alt="Home" class="menu-3d-sticker center-home-3d-sticker" style="width: 42px; height: 42px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
+          <img src="../../assets/menu/menu-home.png" alt="Home" class="menu-3d-sticker center-home-3d-sticker" style="width: 42px; height: 42px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Home</span>
       </a>
 
       <a href="../wallet/index.html" class="below-menu-item" id="menuWallet" title="Wallet">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-wallet.png" alt="Wallet" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
+          <img src="../../assets/menu/menu-wallet.png" alt="Wallet" class="menu-3d-sticker" style="width: 36px; height: 36px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Wallet</span>
       </a>
 
       <a href="../profile/index.html" class="below-menu-item active" id="menuProfile" title="Profile">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-profile.png" alt="Profile" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
+          <img src="../../assets/menu/menu-profile.png" alt="Profile" class="menu-3d-sticker" style="width: 36px; height: 36px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Profile</span>
       </a>

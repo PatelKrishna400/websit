@@ -690,63 +690,23 @@
     if (!task) return { coins: 0, tickets: 0, stars: 0, diamonds: 0, bronzeCoins: 0, silverCoins: 0, walletCredits: 0, inr: 0 };
     const cat = normalizeCategory(task.category, task);
     const hasVal = (v) => v !== undefined && v !== null && v !== '';
-    if (cat === 'quiz') {
-      const bRew = hasVal(task.rewardBronzeCoins) ? Math.max(0, parseInt(task.rewardBronzeCoins, 10) || 0) : 0;
-      const cRew = hasVal(task.rewardCoins) ? Math.max(0, parseInt(task.rewardCoins, 10) || 0) : 0;
-      const sRew = hasVal(task.rewardStars) ? Math.max(0, parseInt(task.rewardStars, 10) || 0) : 0;
-      return { coins: cRew, tickets: 0, stars: sRew, diamonds: 0, bronzeCoins: bRew, silverCoins: 0, walletCredits: 0, inr: 0 };
-    }
-    if (cat === 'ultra') {
-      const sRaw = hasVal(task.rewardStars) ? parseInt(task.rewardStars, 10) : ULTRA_REWARD_STARS;
-      const cRaw = hasVal(task.rewardCoins) ? parseInt(task.rewardCoins, 10) : 0;
-      const wcRaw = hasVal(task.walletCreditsReward) ? Math.max(1, parseInt(task.walletCreditsReward, 10) || 1) : 1;
-      return { coins: Math.max(0, cRaw || 0), tickets: 0, stars: Math.max(0, sRaw || 0), diamonds: 0, bronzeCoins: 0, silverCoins: 0, walletCredits: wcRaw, inr: 0 };
-    }
-    if (cat === 'diamond') {
-      const bRaw = hasVal(task.rewardBronzeCoins) ? Math.max(0, parseInt(task.rewardBronzeCoins, 10) || 0) : (hasVal(task.bronzeReward) ? Math.max(0, parseInt(task.bronzeReward, 10) || 0) : 1);
-      const dRaw = hasVal(task.rewardDiamonds) ? Math.max(0, parseInt(task.rewardDiamonds, 10) || 0) : (hasVal(task.diamondReward) ? Math.max(0, parseInt(task.diamondReward, 10) || 0) : 0);
-      return { coins: 0, tickets: 0, stars: 0, diamonds: dRaw, bronzeCoins: (bRaw === 0 && dRaw === 0) ? 1 : bRaw, silverCoins: 0, walletCredits: 0, inr: 0 };
-    }
-
-    const rawStars = hasVal(task.rewardStars) ? task.rewardStars : (hasVal(task.stars) ? task.stars : 0);
-    const stars = Math.max(0, parseInt(rawStars, 10) || 0);
-    if (cat === 'star') {
-      return { coins: 0, tickets: 0, stars, diamonds: 0, bronzeCoins: 0, silverCoins: 0, walletCredits: 0, inr: 0 };
-    }
-
     const rawCoins = hasVal(task.rewardCoins) ? task.rewardCoins
       : (hasVal(task.bonusCoins) ? task.bonusCoins
         : (hasVal(task.reward) ? task.reward
-          : (hasVal(task.coins) ? task.coins : 0)));
-    const coins = Math.max(0, parseInt(rawCoins, 10) || 0);
-
-    const rawTickets = hasVal(task.rewardTickets) ? task.rewardTickets
-      : (hasVal(task.ticketReward) ? task.ticketReward
-        : (hasVal(task.tickets) ? task.tickets : (cat === 'common' && coins === 0 ? 50 : 0)));
-    const tickets = Math.max(0, parseInt(rawTickets, 10) || 0);
-
-    const diamonds = Math.max(0, parseInt(task.rewardDiamonds || '0', 10) || 0);
-    const bronzeCoins = Math.max(0, parseInt(task.rewardBronzeCoins || '0', 10) || 0);
-    const silverCoins = Math.max(0, parseInt(task.rewardSilverCoins || '0', 10) || 0);
-    const inr = Math.max(0, parseInt(task.inrReward || '0', 10) || 0);
-    return { coins, tickets, stars, diamonds, bronzeCoins, silverCoins, walletCredits: 0, inr };
+          : (hasVal(task.coins) ? task.coins
+            : (hasVal(task.rewardStars) ? task.rewardStars
+              : (hasVal(task.rewardTickets) ? task.rewardTickets
+                : (hasVal(task.rewardDiamonds) ? task.rewardDiamonds
+                  : (hasVal(task.rewardBronzeCoins) ? task.rewardBronzeCoins
+                    : (hasVal(task.rewardSilverCoins) ? task.rewardSilverCoins : 0))))))));
+    let coins = Math.max(0, parseInt(rawCoins, 10) || 0);
+    if (coins === 0 && cat === 'common') coins = 50;
+    return { coins, tickets: 0, stars: 0, diamonds: 0, bronzeCoins: 0, silverCoins: 0, walletCredits: 0, inr: 0 };
   }
 
-  function formatRewardParts(rew, task) {
-    const cat = task ? normalizeCategory(task.category, task) : '';
-    const parts = [];
-    if (rew.walletCredits > 0) parts.push(`👑 +${rew.walletCredits} Wallet Credit`);
-    if (rew.bronzeCoins > 0) parts.push(`🥉 +${rew.bronzeCoins.toLocaleString()} Bronze`);
-    if (rew.silverCoins > 0) parts.push(`🥈 +${rew.silverCoins.toLocaleString()} Silver`);
-    if (rew.coins > 0) parts.push(`🪙 +${rew.coins.toLocaleString()}`);
-    if (rew.tickets > 0) parts.push(`🎟️ +${rew.tickets.toLocaleString()}`);
-    if (rew.stars > 0) parts.push(`⭐ +${rew.stars.toLocaleString()}`);
-    if (rew.diamonds > 0) parts.push(`💎 +${rew.diamonds.toLocaleString()}`);
-    if (parts.length > 0) return parts.join(' • ');
-    if (cat === 'story') return '🎧 Story Task (Counts 3+3 → 5 Silver)';
-    if (cat === 'video') return '🎬 Video Task (Counts 3+3 → 5 Silver)';
-    if (cat === 'quiz') return '🧠 Challenge (+1 Pass Level)';
-    return 'Free Mission';
+  function formatRewardParts(rew) {
+    if (rew && rew.coins > 0) return `🪙 +${rew.coins.toLocaleString()}`;
+    return '🪙 +0';
   }
 
   function getTaskTimingStatus(task) {
@@ -2190,8 +2150,10 @@
         </div>`;
     }
 
-    // Filter out expired quiz or ultra tasks automatically once timer expires
+    // Filter out completed, expired quiz or ultra tasks automatically
+    const completedMapFilter = getCompletedMap();
     const filteredVisible = visibleTasks.filter(t => {
+      if (completedMapFilter[t.id]) return false;
       const timing = getTaskTimingStatus(t);
       if (cat === 'quiz' && timing.status === 'expired' && t.hideOnExpire !== false) return false;
       if (cat === 'ultra' && timing.status === 'expired') return false;
@@ -2229,6 +2191,7 @@
     if (typeof window.renderHomeCommonTasksSection === 'function') window.renderHomeCommonTasksSection();
     if (typeof window.renderTasks === 'function') window.renderTasks();
     if (typeof window.renderCategoryTasks === 'function') window.renderCategoryTasks();
+    if (typeof window.renderVipTasksPage === 'function') window.renderVipTasksPage();
     if (typeof window.updateHomeHubCounters === 'function') window.updateHomeHubCounters();
   }
 
@@ -2604,6 +2567,68 @@
     startQuizQuestionTimer();
   }
 
+  function renderAllTasksIntoContainer(containerEl, options = {}) {
+    if (!containerEl) return;
+    const completedMap = getCompletedMap();
+    const allTasks = getStoredTasks().filter((t) => {
+      if (completedMap[t.id]) return false; // Completed tasks removed
+      const timing = getTaskTimingStatus(t);
+      if (timing.status === 'expired') return false;
+      if (options.vipOnly) {
+        const c = String(t.category || '').toLowerCase();
+        const isVip = c === 'vip' || c === 'vip_task' || c === 'star' || c === 'pro' || c === 'ultra' || !!t.vipPackageId || !!t.isVip;
+        if (!isVip) return false;
+      }
+      return true;
+    });
+
+    if (allTasks.length === 0) {
+      containerEl.innerHTML = `
+        <div style="text-align:center;padding:2rem 1rem;background:rgba(10,23,56,0.85);border:1.5px dashed rgba(56,189,248,0.45);border-radius:16px;">
+          <div style="font-size:2rem;margin-bottom:0.4rem;">🪙</div>
+          <div style="font-weight:900;color:#fff;font-size:0.95rem;">${options.emptyTitle || 'No Active Tasks'}</div>
+          <div style="font-size:0.75rem;color:#94a3b8;margin-top:0.25rem;">${options.emptyHint || 'All tasks completed or waiting for Admin to add new tasks.'}</div>
+        </div>`;
+      return;
+    }
+
+    containerEl.innerHTML = allTasks.map((t) => renderTaskRowCard(t, options)).join('');
+  }
+
+  function getVipTaskPackages() {
+    const settings = getSettings();
+    const rawList = Array.isArray(settings.vipTaskPackages) && settings.vipTaskPackages.length > 0
+      ? settings.vipTaskPackages
+      : (Array.isArray(settings.vipPackages) && settings.vipPackages.length > 0 ? settings.vipPackages : []);
+    return rawList.filter((p) => p && p.enabled !== false).map((p, idx) => ({
+      id: String(p.id || `vip_pkg_${idx + 1}`),
+      title: String(p.title || `${parseInt(p.targetTasks || 30, 10) || 30} Tasks VIP Package`),
+      targetTasks: Math.max(1, parseInt(p.targetTasks || p.tasksRequired || 30, 10) || 30),
+      giftCardTitle: String(p.giftCardTitle || p.giftTitle || `₹${parseInt(p.giftAmountInr || 1000, 10) || 1000} Gift Card`),
+      giftAmountInr: Math.max(1, parseInt(p.giftAmountInr || 1000, 10) || 1000),
+      description: String(p.description || 'Complete all tasks in this package to earn your Gift Card directly.'),
+      enabled: p.enabled !== false
+    }));
+  }
+
+  function getVipPackageCompletedCount(pkgId) {
+    const completedMap = getCompletedMap();
+    const allTasks = getStoredTasks();
+    const vipTasks = allTasks.filter((t) => {
+      const c = String(t.category || '').toLowerCase();
+      return c === 'vip' || c === 'vip_task' || c === 'star' || c === 'pro' || c === 'ultra' || !!t.vipPackageId || !!t.isVip;
+    });
+    const pool = vipTasks.length > 0 ? vipTasks : allTasks;
+    const pkgTasks = pool.filter((t) => !t.vipPackageId || t.vipPackageId === pkgId);
+    const doneInTasks = pkgTasks.filter((t) => !!completedMap[t.id]).length;
+    const totalDone = Object.keys(completedMap).length;
+    return Math.max(doneInTasks, vipTasks.length === 0 ? totalDone : doneInTasks);
+  }
+
+  function getVipClaimedPackagesMap() {
+    return safeJsonParse(localStorage.getItem('tap_empire_vip_claimed_packages'), {});
+  }
+
   window.TapEngine = {
     CATEGORY_META,
     CATEGORY_THEMES,
@@ -2652,6 +2677,10 @@
     openTenTaskSponsorLinks,
     watchAdForExtraCommonTasks,
     renderCategoryIntoContainer,
+    renderAllTasksIntoContainer,
+    getVipTaskPackages,
+    getVipPackageCompletedCount,
+    getVipClaimedPackagesMap,
     refreshAllTaskViews
   };
 

@@ -197,33 +197,52 @@ body, button, input, select, textarea {
 }
 
 .below-menu-bar .below-menu-item:hover:not(.active) {
-  background: rgba(255, 255, 255, 0.08) !important;
+  background: transparent !important;
   background-image: none !important;
-  border-color: rgba(255, 255, 255, 0.18) !important;
+  border-color: transparent !important;
 }
 
-/* Active Menu Item = Single Clean Frosted White/Slate Capsule (No Double Inner Box) */
+/* Active Menu Item = Clean Transparent (No Box Background) */
 .below-menu-bar .below-menu-item.active,
 .below-menu-bar .below-menu-item.active:not(.center-home-btn),
 .below-menu-bar .center-home-btn.active {
-  background: rgba(255, 255, 255, 0.16) !important;
+  background: transparent !important;
   background-image: none !important;
-  border: 1px solid rgba(255, 255, 255, 0.42) !important;
+  border: 1px solid transparent !important;
   border-radius: 14px !important;
-  box-shadow:
-    0 4px 14px rgba(0, 0, 0, 0.20),
-    inset 0 1px 0 rgba(255, 255, 255, 0.46) !important;
+  box-shadow: none !important;
 }
 
-/* Clean Borderless Icon Slots Aligned on One Baseline (Uniform 28x28 Box & 24px Sticker) */
-.below-menu-bar .menu-icon-wrap,
-.below-menu-bar .center-home-icon-wrap {
+/* Larger Clean Borderless Icon Slots */
+.below-menu-bar .menu-icon-wrap {
   position: relative !important;
-  width: 28px !important;
-  height: 28px !important;
+  width: 38px !important;
+  height: 38px !important;
   margin: 0 !important;
   padding: 0 !important;
-  border-radius: 10px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  background-image: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transform: none !important;
+  animation: none !important;
+  transition: transform 0.26s var(--lg-ease-spring), opacity 0.24s ease !important;
+}
+
+.below-menu-bar .center-home-icon-wrap {
+  position: relative !important;
+  width: 44px !important;
+  height: 44px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
   background: transparent !important;
   background-image: none !important;
   backdrop-filter: none !important;
@@ -245,15 +264,27 @@ body, button, input, select, textarea {
   content: none !important;
 }
 
-.below-menu-bar .menu-3d-sticker,
+.below-menu-bar .menu-3d-sticker {
+  position: relative !important;
+  z-index: 2;
+  width: 36px !important;
+  height: 36px !important;
+  object-fit: contain !important;
+  opacity: 0.9 !important;
+  animation: none !important;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35)) !important;
+  transition: transform 0.26s var(--lg-ease-spring), filter 0.24s ease, opacity 0.24s ease !important;
+}
+
 .below-menu-bar .center-home-3d-sticker {
   position: relative !important;
   z-index: 2;
-  width: 24px !important;
-  height: 24px !important;
-  opacity: 0.84 !important;
+  width: 42px !important;
+  height: 42px !important;
+  object-fit: contain !important;
+  opacity: 0.92 !important;
   animation: none !important;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.30)) !important;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.4)) !important;
   transition: transform 0.26s var(--lg-ease-spring), filter 0.24s ease, opacity 0.24s ease !important;
 }
 
@@ -282,7 +313,7 @@ body, button, input, select, textarea {
   background-image: none !important;
   border: none !important;
   box-shadow: none !important;
-  animation: liquidOrbFloat 4.2s ease-in-out infinite !important;
+  animation: none !important;
 }
 
 .below-menu-bar .below-menu-item.active .menu-3d-sticker,
@@ -1088,7 +1119,6 @@ button[onclick*="navigateBack"]:hover,
    5. MONOCHROME SINGLE-COLOR FROSTED GLASS MODALS & CARDS (Zero Gradients)
    ========================================================================== */
 
-.streak-modal-card,
 .invite-friends-card,
 .reward-modal-card,
 .vip-modal-box,

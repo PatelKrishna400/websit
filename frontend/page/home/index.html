@@ -43,7 +43,7 @@
   </script>
   <script defer src="../../ad-service.js"></script>
 
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=3">
   <link rel="stylesheet" href="../../glass-theme.css">
 </head>
 <body>
@@ -61,222 +61,76 @@
         </div>
       </div>
       <div class="header-pills">
-        <div class="coin-pill" id="coinPill" title="Balance Manager &bull; Coins" onclick="window.openBalanceManageModal && window.openBalanceManageModal('coins')">
+        <div class="ticket-pill" id="ticketPill" title="Tickets">
+          <img src="../../assets/stickers/sticker-ticket.png" alt="Tickets" class="ui-3d-sticker-sm" decoding="async" />
+          <span class="ticket-value" id="userTicketsDisplay">0</span>
+        </div>
+        <div class="coin-pill" id="coinPill" title="Coins">
           <img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-sm" decoding="async" />
           <span class="coin-value" id="userCoinsDisplay">0</span>
         </div>
-        <div class="star-pill" id="starPill" title="Balance Manager &bull; Stars" onclick="window.openBalanceManageModal && window.openBalanceManageModal('stars')">
+        <div class="star-pill" id="starPill" title="Stars">
           <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-sm" decoding="async" />
           <span class="star-value" id="userStarsDisplay">0</span>
-        </div>
-        <div class="streak-pill" id="streakPill" title="Daily Streak Rewards &bull; Tap to open" onclick="openDailyStreakModal()">
-          <span class="streak-logo"><img src="../../assets/stickers/sticker-flame.png" alt="Streak" class="ui-3d-sticker-sm" decoding="async" /></span>
-          <span class="streak-value" id="userStreakDisplay">Day 1</span>
-          <span class="streak-badge-dot" id="streakNotificationDot" style="display: none;"></span>
         </div>
       </div>
     </header>
     <script>(function(){try{var a=localStorage.getItem('player_avatar')||'avatar-1.png';var m=String(a).match(/avatar-([1-8])\.png/i);var f=m?('avatar-'+m[1]+'.png'):'avatar-1.png';var s='../../assets/avatars/'+f;var img=document.querySelector('#headerUserAvatar img.sticker-3d-avatar-img');if(img&&img.getAttribute('src')!==s)img.setAttribute('src',s);if(typeof Image==='function'){var p=new Image();p.decoding='sync';p.src=s;}var u=localStorage.getItem('player_username');var n=document.getElementById('headerUserName');if(n&&u&&u.trim())n.textContent=u.trim();}catch(e){}})();</script>
 
-    <!-- Page Content (Tasks) -->
+    <!-- Page Content (All Tasks + Daily Streak Button) -->
     <main class="page-content">
 
-      <!-- Sticky Task Controls: Event Banner + Category Switcher Tabs Stay In Place On Scroll -->
-      <div class="sticky-task-controls" id="stickyTaskControls">
-
-        <!-- Vertical Task Category Hub Cards (Clean Tabs + Themed Art Backgrounds) -->
-        <div class="task-category-hub" id="taskCategoryHub">
-          
-          <!-- 1. Common Tasks Card (Light Blue • White Smoke & Flying Tickets) -->
-          <div class="task-hub-card hub-card-common" id="hubCardCommon" onclick="openTaskCategoryPage('common')" role="button" tabindex="0" title="Click to open Common Tasks">
-            <div class="hub-card-left">
-              <div class="hub-card-icon-wrap common-glow">
-                <img src="../../assets/stickers/sticker-ticket.png" alt="Common Tasks" class="hub-card-3d-logo" style="width:42px;height:42px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
-              </div>
-              <div class="hub-card-info">
-                <div class="hub-card-title-row">
-                  <span class="hub-card-title">Common Tasks</span>
-                </div>
-              </div>
-            </div>
-            <div class="hub-card-right">
-              <span class="hub-card-arrow common-arrow">Open ➜</span>
-            </div>
+      <!-- Daily Streak Button on Home Page -->
+      <button type="button" class="home-daily-streak-btn" id="homeDailyStreakBtn" onclick="openDailyStreakModal()" title="Daily Streak Rewards" style="background-image: linear-gradient(90deg, rgba(6, 14, 36, 0.88) 0%, rgba(6, 14, 36, 0.55) 55%, rgba(6, 14, 36, 0.35) 100%), url('../../assets/streak/streak-tab-banner.jpg?v=2'); background-size: cover; background-position: center; background-repeat: no-repeat;">
+        <div class="home-streak-left">
+          <img src="../../assets/stickers/sticker-flame.png" alt="Streak" class="ui-3d-sticker-md" decoding="async" />
+          <div class="home-streak-copy">
+            <span class="home-streak-title">Daily Streak</span>
+            <span class="home-streak-sub">Claim daily Tickets &amp; Coins</span>
           </div>
-
-          <!-- 2. Coin Tasks Card (Deep Blue • Coin Heap & Coin Chest Box) -->
-          <div class="task-hub-card hub-card-coin" id="hubCardCoin" onclick="openTaskCategoryPage('simple')" role="button" tabindex="0" title="Click to open Coin Tasks">
-            <div class="hub-card-left">
-              <div class="hub-card-icon-wrap coin-glow">
-                <img src="../../assets/stickers/sticker-coin.png" alt="Coin Tasks" class="hub-card-3d-logo" style="width:42px;height:42px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
-              </div>
-              <div class="hub-card-info">
-                <div class="hub-card-title-row">
-                  <span class="hub-card-title">Coin Tasks</span>
-                </div>
-              </div>
-            </div>
-            <div class="hub-card-right">
-              <span class="hub-card-arrow coin-arrow">Open ➜</span>
-            </div>
-          </div>
-
-          <!-- 3. Star Tasks Card (Purple • Star Heap & Star Chest Box) -->
-          <div class="task-hub-card hub-card-star" id="hubCardStar" onclick="openTaskCategoryPage('premium')" role="button" tabindex="0" title="Click to open Star Tasks">
-            <div class="hub-card-left">
-              <div class="hub-card-icon-wrap star-glow">
-                <img src="../../assets/stickers/sticker-star.png" alt="Star Tasks" class="hub-card-3d-logo" style="width:42px;height:42px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
-              </div>
-              <div class="hub-card-info">
-                <div class="hub-card-title-row">
-                  <span class="hub-card-title">Star Tasks</span>
-                </div>
-              </div>
-            </div>
-            <div class="hub-card-right">
-              <span class="hub-card-arrow star-arrow">Open ➜</span>
-            </div>
-          </div>
-
-          <!-- 4. Pro Tasks Card (Silver Theme • Flying Stars with Silver Wave) -->
-          <div class="task-hub-card hub-card-pro" id="hubCardPro" onclick="openTaskCategoryPage('pro')" role="button" tabindex="0" title="Click to open Pro Tasks">
-            <div class="hub-card-left">
-              <div class="hub-card-icon-wrap pro-glow">
-                <img src="../../assets/stickers/sticker-crown.png" alt="Pro Tasks" class="hub-card-3d-logo" style="width:42px;height:42px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
-              </div>
-              <div class="hub-card-info">
-                <div class="hub-card-title-row">
-                  <span class="hub-card-title">Pro Tasks</span>
-                </div>
-              </div>
-            </div>
-            <div class="hub-card-right">
-              <span class="hub-card-arrow pro-arrow">Open ➜</span>
-            </div>
-          </div>
-
-          <!-- 5. Ultra Tasks Card (Golden Luxury Theme) -->
-          <div class="task-hub-card hub-card-ultra" id="hubCardUltra" onclick="openTaskCategoryPage('ultra')" role="button" tabindex="0" title="Click to open Ultra Tasks">
-            <div class="hub-card-left">
-              <div class="hub-card-icon-wrap ultra-glow">
-                <img src="../../assets/stickers/sticker-bolt.png" alt="Ultra Tasks" class="hub-card-3d-logo" style="width:42px;height:42px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
-              </div>
-              <div class="hub-card-info">
-                <div class="hub-card-title-row">
-                  <span class="hub-card-title">Ultra Tasks</span>
-                </div>
-              </div>
-            </div>
-            <div class="hub-card-right">
-              <span class="hub-card-arrow ultra-arrow">Open ➜</span>
-            </div>
-          </div>
-
-          <!-- 6. Quiz Tasks Card (Emerald / Mint Brain Theme) -->
-          <div class="task-hub-card hub-card-quiz" id="hubCardQuiz" onclick="openTaskCategoryPage('quiz')" role="button" tabindex="0" title="Click to open Quiz Tasks">
-            <div class="hub-card-left">
-              <div class="hub-card-icon-wrap quiz-glow">
-                <img src="../../assets/stickers/sticker-brain.png" alt="Quiz Tasks" class="hub-card-3d-logo" style="width:42px;height:42px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
-              </div>
-              <div class="hub-card-info">
-                <div class="hub-card-title-row">
-                  <span class="hub-card-title">Quiz Tasks</span>
-                </div>
-              </div>
-            </div>
-            <div class="hub-card-right">
-              <span class="hub-card-arrow quiz-arrow">Open ➜</span>
-            </div>
-          </div>
-
-          <!-- 7. Diamond Tasks Card (White Diamonds Theme) -->
-          <div class="task-hub-card hub-card-diamond" id="hubCardDiamond" onclick="openTaskCategoryPage('diamond')" role="button" tabindex="0" title="Click to open Diamond Tasks">
-            <div class="hub-card-left">
-              <div class="hub-card-icon-wrap diamond-glow">
-                <img src="../../assets/stickers/sticker-diamond.png" alt="Diamond Tasks" class="hub-card-3d-logo" style="width:42px;height:42px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
-              </div>
-              <div class="hub-card-info">
-                <div class="hub-card-title-row">
-                  <span class="hub-card-title">Diamond Tasks</span>
-                </div>
-              </div>
-            </div>
-            <div class="hub-card-right">
-              <span class="hub-card-arrow diamond-arrow">Open ➜</span>
-            </div>
-          </div>
-
-          <!-- 8. Story Tasks (Audio) Card -->
-          <div class="task-hub-card hub-card-story" id="hubCardStory" onclick="openTaskCategoryPage('story')" role="button" tabindex="0" title="Click to open Story Tasks (Audio)">
-            <div class="hub-card-left">
-              <div class="hub-card-icon-wrap story-glow">
-                <img src="../../assets/stickers/sticker-story.png" alt="Story Tasks" class="hub-card-3d-logo" style="width:42px;height:42px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
-              </div>
-              <div class="hub-card-info">
-                <div class="hub-card-title-row">
-                  <span class="hub-card-title">Story Tasks</span>
-                </div>
-              </div>
-            </div>
-            <div class="hub-card-right">
-              <span class="hub-card-arrow story-arrow">Open ➜</span>
-            </div>
-          </div>
-
-          <!-- 9. Video Tasks Card -->
-          <div class="task-hub-card hub-card-video" id="hubCardVideo" onclick="openTaskCategoryPage('video')" role="button" tabindex="0" title="Click to open Video Tasks">
-            <div class="hub-card-left">
-              <div class="hub-card-icon-wrap video-glow">
-                <img src="../../assets/stickers/sticker-video.png" alt="Video Tasks" class="hub-card-3d-logo" style="width:42px;height:42px;object-fit:contain;display:block;pointer-events:none;" decoding="async" />
-              </div>
-              <div class="hub-card-info">
-                <div class="hub-card-title-row">
-                  <span class="hub-card-title">Video Tasks</span>
-                </div>
-              </div>
-            </div>
-            <div class="hub-card-right">
-              <span class="hub-card-arrow video-arrow">Open ➜</span>
-            </div>
-          </div>
-
         </div>
+        <div class="home-streak-right">
+          <span class="streak-value home-streak-day-pill" id="userStreakDisplay">Day 1</span>
+          <span class="streak-badge-dot" id="streakNotificationDot" style="display: none;"></span>
+        </div>
+      </button>
 
-      </div><!-- /.sticky-task-controls -->
+      <!-- All Tasks List (Simple, No Search Bar, No Filter, Completed Tasks Removed, Coin Win Only) -->
+      <div class="home-tasks-list" id="homeTasksList"></div>
 
     </main>
 
     <!-- Below Menu Bar (Shop, Leaderboard, Home Center, Wallet, Profile) -->
     <nav class="below-menu-bar" id="belowMenuBar" aria-label="Bottom Navigation">
       
-      <!-- 1. Shop Page Link (Beside Leaderboard) -->
+      <!-- 1. Shop Page Link -->
       <a href="../shop/index.html" class="below-menu-item" id="menuShop" title="Shop">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-shop.png" alt="Shop" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
+          <img src="../../assets/menu/menu-shop.png" alt="Shop" class="menu-3d-sticker" style="width: 36px; height: 36px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Shop</span>
       </a>
 
-      <!-- 2. Leaderboard Page Link -->
-      <a href="../leaderboard/index.html" class="below-menu-item" id="menuLeaderboard" title="Leaderboard">
+      <!-- 2. VIP Tasks Page Link -->
+      <a href="../vip-tasks/index.html" class="below-menu-item" id="menuVipTasks" title="VIP Tasks">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-pass.png" alt="Pass" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
+          <img src="../../assets/menu/menu-vip.png" alt="VIP Tasks" class="menu-3d-sticker" style="width: 36px; height: 36px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
-        <span class="menu-label">Pass</span>
+        <span class="menu-label">VIP Tasks</span>
       </a>
 
       <!-- 3. Home Page Link (Center Elevated) -->
       <a href="../home/index.html" class="below-menu-item center-home-btn active" id="menuHome" title="Home">
         <div class="center-home-icon-wrap">
-          <img src="../../assets/menu/nav-home.png" alt="Home" class="menu-3d-sticker center-home-3d-sticker" style="width: 42px; height: 42px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
+          <img src="../../assets/menu/menu-home.png" alt="Home" class="menu-3d-sticker center-home-3d-sticker" style="width: 42px; height: 42px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Home</span>
       </a>
 
-      <!-- 4. Wallet Page Link (Between Home and Profile) -->
+      <!-- 4. Wallet Page Link -->
       <a href="../wallet/index.html" class="below-menu-item" id="menuWallet" title="Wallet">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-wallet.png" alt="Wallet" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
+          <img src="../../assets/menu/menu-wallet.png" alt="Wallet" class="menu-3d-sticker" style="width: 36px; height: 36px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Wallet</span>
       </a>
@@ -284,7 +138,7 @@
       <!-- 5. Profile Page Link -->
       <a href="../profile/index.html" class="below-menu-item" id="menuProfile" title="Profile">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-profile.png" alt="Profile" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
+          <img src="../../assets/menu/menu-profile.png" alt="Profile" class="menu-3d-sticker" style="width: 36px; height: 36px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Profile</span>
       </a>
@@ -448,9 +302,9 @@
 
 
 
-  <script src="../../task-engine.js" defer></script>
-  <script src="script.js" defer></script>
-  <script src="../../daily-streak.js" defer></script>
+  <script src="../../task-engine.js?v=3" defer></script>
+  <script src="script.js?v=3" defer></script>
+  <script src="../../daily-streak.js?v=3" defer></script>
   <script src="../../tap-video-fx.js" defer></script>
 
   <!-- REWARDED AD MODAL (Watch Ad to Unlock +5 More Tasks) -->

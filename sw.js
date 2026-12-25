@@ -1,5 +1,5 @@
 /* Tap Empire Service Worker — Instant Media Cache & Network-First App Shell */
-const CACHE_NAME = 'tap-empire-v7';
+const CACHE_NAME = 'tap-empire-v16';
 const MEDIA_EXT_RE = /\.(?:png|jpe?g|webp|webm|gif|ico|svg)$/i;
 const SHELL_ASSET_RE = /\.(?:css|js)$/i;
 
@@ -44,6 +44,16 @@ const CORE_PRECACHE_URLS = [
   './frontend/page/leaderboard/assets/gift-diamond-open.png',
   './frontend/page/leaderboard/assets/gift-star-closed.png',
   './frontend/page/leaderboard/assets/gift-star-open.png',
+  './frontend/page/vip-tasks/index.html',
+  './frontend/page/vip-tasks/script.js',
+  './frontend/assets/stickers/vip-pass-badge.jpg',
+  './frontend/assets/stickers/vip-pass-banner.jpg',
+  './frontend/assets/streak/streak-tab-banner.jpg',
+  './frontend/assets/menu/menu-shop.png',
+  './frontend/assets/menu/menu-vip.png',
+  './frontend/assets/menu/menu-home.png',
+  './frontend/assets/menu/menu-wallet.png',
+  './frontend/assets/menu/menu-profile.png',
   './frontend/page/tasks/index.html',
   './frontend/page/tasks/script.js'
 ];

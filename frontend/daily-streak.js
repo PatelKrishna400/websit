@@ -37,12 +37,12 @@
 
   const STREAK_REWARDS = [
     { day: 1, tickets: 1, diamonds: 0, coins: 0, label: '1 Ticket', link: 'https://uplcm.com/4/12169313' },
-    { day: 2, tickets: 0, diamonds: 1, coins: 0, label: '1 Diamond', link: 'https://uplcm.com/4/12169338' },
+    { day: 2, tickets: 0, diamonds: 0, coins: 10, label: '10 Coins', link: 'https://uplcm.com/4/12169338' },
     { day: 3, tickets: 2, diamonds: 0, coins: 0, label: '2 Tickets', link: 'https://uplcm.com/4/12169321' },
-    { day: 4, tickets: 0, diamonds: 2, coins: 0, label: '2 Diamonds', link: 'https://uplcm.com/4/12169324' },
+    { day: 4, tickets: 0, diamonds: 0, coins: 20, label: '20 Coins', link: 'https://uplcm.com/4/12169324' },
     { day: 5, tickets: 4, diamonds: 0, coins: 0, label: '4 Tickets', link: 'https://uplcm.com/4/12169336' },
-    { day: 6, tickets: 0, diamonds: 4, coins: 0, label: '4 Diamonds', link: 'https://uplcm.com/4/11834220' },
-    { day: 7, tickets: 6, diamonds: 6, coins: 0, label: '6 Tickets + 6 Diamonds', link: 'https://uplcm.com/4/12169323' }
+    { day: 6, tickets: 0, diamonds: 0, coins: 30, label: '30 Coins', link: 'https://uplcm.com/4/11834220' },
+    { day: 7, tickets: 6, diamonds: 0, coins: 50, label: '6 Tickets + 50 Coins', link: 'https://uplcm.com/4/12169323' }
   ];
 
   function getStreakLocalDateString(offsetDays = 0) {
@@ -140,15 +140,6 @@
       }
       .streak-pill.has-claim {
         border-color: #fb923c;
-        animation: streakPulseAnim 1.8s infinite ease-in-out;
-      }
-      @keyframes streakPulseAnim {
-        0%, 100% {
-          box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.6);
-        }
-        50% {
-          box-shadow: 0 0 0 5px rgba(249, 115, 22, 0);
-        }
       }
       .streak-badge-dot {
         position: absolute;
@@ -173,33 +164,27 @@
         z-index: 10000;
         padding: 1rem;
         opacity: 0;
-        transition: opacity 0.25s ease;
       }
       .streak-modal-overlay.active {
         opacity: 1;
       }
       .streak-modal-card {
-        background-color: #060e24;
+        background-color: #060e24 !important;
         background-image:
           linear-gradient(180deg, rgba(6, 14, 36, 0.14) 0%, rgba(6, 14, 36, 0.78) 38%, rgba(6, 14, 36, 0.97) 72%),
-          url('${streakAssetUrl('assets/streak/streak-popup-bg.png')}');
-        background-size: cover;
-        background-position: center top;
-        background-repeat: no-repeat;
+          url('${streakAssetUrl('assets/streak/streak-popup-bg.png')}') !important;
+        background-size: cover !important;
+        background-position: center top !important;
+        background-repeat: no-repeat !important;
         border: 1.5px solid rgba(249, 115, 22, 0.55);
         border-radius: 22px;
         padding: 1.25rem;
         width: 100%;
         max-width: 390px;
         box-shadow: 0 18px 50px rgba(0, 0, 0, 0.85), 0 0 28px rgba(249, 115, 22, 0.22);
-        animation: streakSlideUpAnim 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         max-height: 90vh;
         overflow-y: auto;
         box-sizing: border-box;
-      }
-      @keyframes streakSlideUpAnim {
-        from { transform: translateY(30px) scale(0.95); opacity: 0; }
-        to { transform: translateY(0) scale(1); opacity: 1; }
       }
       .streak-3d-ico-xs {
         width: 14px;
@@ -463,7 +448,7 @@
             <div class="streak-fire-icon">${streakSticker('sticker-flame.png', 'streak-3d-hero', 'Streak Flame')}</div>
             <div>
               <h2 class="streak-modal-title">Daily Streak Rewards</h2>
-              <p class="streak-modal-subtitle">Log in daily to claim free Tickets &amp; Diamonds!</p>
+              <p class="streak-modal-subtitle">Log in daily to claim free Tickets &amp; Coins!</p>
             </div>
           </div>
           <button type="button" class="btn-close-streak" onclick="closeDailyStreakModal()" title="Close">✕</button>
@@ -606,7 +591,7 @@
                 <div>
                   <div style="font-size:0.68rem; font-weight:800; color:#facc15; letter-spacing:0.06em;">DAY 7 • GRAND PRIZE</div>
                   <div style="font-size:0.84rem; font-weight:900; color:#ffffff; margin-top:2px; display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
-                    ${streakSticker('sticker-ticket.png', 'streak-3d-ico-xs')} ${r.tickets} Tickets + ${streakSticker('sticker-diamond.png', 'streak-3d-ico-xs')} ${r.diamonds} Diamonds
+                    ${streakSticker('sticker-ticket.png', 'streak-3d-ico-xs')} ${r.tickets} Tickets + ${streakSticker('sticker-coin.png', 'streak-3d-ico-xs')} ${r.coins} Coins
                   </div>
                 </div>
               </div>
@@ -615,8 +600,8 @@
           `;
         }
 
-        const rewardImg = r.diamonds > 0
-          ? streakSticker('sticker-diamond.png', 'streak-3d-ico-md', 'Diamonds')
+        const rewardImg = r.coins > 0
+          ? streakSticker('sticker-coin.png', 'streak-3d-ico-md', 'Coins')
           : streakSticker('sticker-ticket.png', 'streak-3d-ico-md', 'Tickets');
         return `
           <div class="${cardClass}">

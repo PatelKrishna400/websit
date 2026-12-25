@@ -13,10 +13,13 @@
       window.updateAllDomBalances();
     } else {
       const c = parseInt(localStorage.getItem('task_game_coins') || '0', 10) || 0;
+      const t = parseInt(localStorage.getItem('task_user_tickets') || localStorage.getItem('user_tickets') || '0', 10) || 0;
       const s = parseInt(localStorage.getItem('task_game_stars') || '0', 10) || 0;
       const elC = document.getElementById('userCoinsDisplay');
+      const elT = document.getElementById('userTicketsDisplay');
       const elS = document.getElementById('userStarsDisplay');
       if (elC) elC.textContent = c.toLocaleString();
+      if (elT) elT.textContent = t.toLocaleString();
       if (elS) elS.textContent = s.toLocaleString();
     }
     if (typeof window.updateDailyStreakHeaderDisplays === 'function') {
@@ -30,50 +33,15 @@
     }
   }
 
-  function updateHomeHubCounters() {
-    if (!window.TapEngine) return;
-    const tasks = window.TapEngine.getStoredTasks();
-    const counts = { common: 0, simple: 0, star: 0, pro: 0, ultra: 0, quiz: 0, diamond: 0, story: 0, video: 0 };
-    tasks.forEach(t => {
-      const k = window.TapEngine.normalizeCategory(t.category, t);
-      if (counts[k] !== undefined) counts[k]++;
-    });
-
-    const setTxt = (id, val) => {
-      const el = document.getElementById(id);
-      if (el) el.textContent = String(val);
-    };
-    setTxt('commonTasksCount', counts.common);
-    setTxt('simpleTasksCount', counts.simple);
-    setTxt('premiumTasksCount', counts.star);
-    setTxt('proTasksCount', counts.pro);
-    setTxt('ultraTasksCount', counts.ultra);
-    setTxt('quizTasksCount', counts.quiz);
-    setTxt('diamondTasksCount', counts.diamond);
-    setTxt('storyTasksCount', counts.story);
-    setTxt('videoTasksCount', counts.video);
-
-    const proBadgeEl = document.getElementById('hubProTimerBadge');
-    if (proBadgeEl) {
-      const bundle = window.TapEngine.buildProGroupBundle();
-      if (!bundle || !bundle.active) {
-        proBadgeEl.textContent = '💎 Group';
-      } else if (bundle.isExpired) {
-        proBadgeEl.textContent = '⌛ Expired';
-      } else if (bundle.sharedEndMs > 0) {
-        const ms = Math.max(0, bundle.sharedEndMs - Date.now());
-        const hrs = Math.floor(ms / 3600000);
-        const mins = Math.floor((ms % 3600000) / 60000);
-        proBadgeEl.textContent = `⏱️ ${hrs}h ${mins}m`;
-      } else {
-        proBadgeEl.textContent = bundle.isUnlocked ? '🔓 Open' : `${bundle.costInfo.icon} ${bundle.costInfo.amount}`;
-      }
-    }
-  }
-
   function renderTasks() {
     updateCoinDisplay();
-    updateHomeHubCounters();
+    const listEl = document.getElementById('homeTasksList');
+    if (listEl && window.TapEngine && typeof window.TapEngine.renderAllTasksIntoContainer === 'function') {
+      window.TapEngine.renderAllTasksIntoContainer(listEl, {
+        emptyTitle: 'No Active Tasks',
+        emptyHint: 'All tasks completed or waiting for Admin to add new tasks.'
+      });
+    }
   }
 
   function openTaskCategoryPage(category) {

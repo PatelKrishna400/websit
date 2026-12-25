@@ -31,18 +31,17 @@
         </div>
       </div>
       <div class="header-pills">
-        <div class="coin-pill" id="coinPill" title="Balance Manager &bull; Coins" onclick="window.openBalanceManageModal && window.openBalanceManageModal('coins')">
+        <div class="ticket-pill" id="ticketPill" title="Tickets">
+          <img src="../../assets/stickers/sticker-ticket.png" alt="Tickets" class="ui-3d-sticker-sm" decoding="async" />
+          <span class="ticket-value" id="walletTicketsTop">0</span>
+        </div>
+        <div class="coin-pill" id="coinPill" title="Coins">
           <img src="../../assets/stickers/sticker-coin.png" alt="Coins" class="ui-3d-sticker-sm" decoding="async" />
           <span class="coin-value" id="walletBalanceTop">0</span>
         </div>
-        <div class="star-pill" id="starPill" title="Balance Manager &bull; Stars" onclick="window.openBalanceManageModal && window.openBalanceManageModal('stars')">
+        <div class="star-pill" id="starPill" title="Stars">
           <img src="../../assets/stickers/sticker-star.png" alt="Stars" class="ui-3d-sticker-sm" decoding="async" />
           <span class="star-value" id="walletStarsTop">0</span>
-        </div>
-        <div class="streak-pill" id="streakPill" title="Daily Streak Rewards &bull; Tap to open" onclick="openDailyStreakModal()">
-          <span class="streak-logo"><img src="../../assets/stickers/sticker-flame.png" alt="Streak" class="ui-3d-sticker-sm" decoding="async" /></span>
-          <span class="streak-value" id="userStreakDisplay">Day 1</span>
-          <span class="streak-badge-dot" id="streakNotificationDot" style="display: none;"></span>
         </div>
       </div>
     </header>
@@ -51,19 +50,7 @@
     <!-- Page Content -->
     <main class="page-content">
 
-      <!-- Wallet-Only Ultra Task Credits Strip -->
-      <div id="walletUltraCreditsStrip" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0.5rem 0.85rem;margin-bottom:0;flex-wrap:wrap;">
-        <div style="font-size:0.78rem;font-weight:900;color:#f8fafc;display:flex;align-items:center;gap:6px;">
-          <img src="../../assets/stickers/sticker-bolt.png" alt="" class="ui-3d-sticker-sm" decoding="async" />
-          <span>Available Ultra Credits:</span>
-          <b id="walletUltraCreditsVal" style="color:#ffffff;font-size:0.9rem;">0</b>
-        </div>
-        <div style="font-size:0.7rem;font-weight:700;color:#cbd5e1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span>Ultra Completed: <b id="walletUltraTotalVal" style="color:#38bdf8;">0</b></span>
-        </div>
-      </div>
-
-      <!-- VIEW 1: Unified Gift Card & Ultra Credit Offers -->
+      <!-- VIEW 1: Gift Card Offers (Stars Only) -->
       <div class="giftcard-list" id="walletViewStandard">
 
         <!-- Dynamic Gift Cards & Ultra Milestone Offers (Single unified non-duplicated list) -->
@@ -101,25 +88,11 @@
             </div>
           </div>
 
-          <!-- STEP 1: Two Progress Bars (Web Tasks + Stars Balance) -->
+          <!-- STEP 1: Stars Balance Requirement -->
           <div id="buyModalStep1" class="buy-modal-step">
             <div class="step-subheading">Requirement Check (Step 1 of 2)</div>
 
-            <!-- Loading Bar 1: Required Tasks (Ultra Tasks or Web Tasks) -->
-            <div class="wallet-req-box">
-              <div class="wallet-req-header">
-                <span class="req-title wallet-req-title-row" id="buyReqTasksLabel">
-                  <img src="../../assets/stickers/sticker-web.png" alt="" class="ui-3d-sticker-xs" decoding="async" />
-                  <span>Web Tasks Completed</span>
-                </span>
-                <span class="req-val font-mono" style="color: #38bdf8;" id="buyReqTasksVal">0 / 100</span>
-              </div>
-              <div class="wallet-bar-track">
-                <div class="wallet-bar-fill fill-blue" id="buyReqTasksBar" style="width: 0%;"></div>
-              </div>
-            </div>
-
-            <!-- Loading Bar 2: Stars Balance (e.g. 10,000 Stars needed) -->
+            <!-- Loading Bar: Stars Balance (e.g. 10,000 Stars needed) -->
             <div class="wallet-req-box">
               <div class="wallet-req-header">
                 <span class="req-title wallet-req-title-row">
@@ -227,23 +200,23 @@
       <!-- 1. Shop Page Link -->
       <a href="../shop/index.html" class="below-menu-item" id="menuShop" title="Shop">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-shop.png" alt="Shop" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
+          <img src="../../assets/menu/menu-shop.png" alt="Shop" class="menu-3d-sticker" style="width: 36px; height: 36px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Shop</span>
       </a>
 
-      <!-- 2. Pass Page Link -->
-      <a href="../leaderboard/index.html" class="below-menu-item" id="menuLeaderboard" title="Pass">
+      <!-- 2. VIP Tasks Page Link -->
+      <a href="../vip-tasks/index.html" class="below-menu-item" id="menuVipTasks" title="VIP Tasks">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-pass.png" alt="Pass" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
+          <img src="../../assets/menu/menu-vip.png" alt="VIP Tasks" class="menu-3d-sticker" style="width: 36px; height: 36px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
-        <span class="menu-label">Pass</span>
+        <span class="menu-label">VIP Tasks</span>
       </a>
 
       <!-- 3. Home Page Link (Center) -->
       <a href="../home/index.html" class="below-menu-item center-home-btn" id="menuHome" title="Home">
         <div class="center-home-icon-wrap">
-          <img src="../../assets/menu/nav-home.png" alt="Home" class="menu-3d-sticker center-home-3d-sticker" style="width: 42px; height: 42px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
+          <img src="../../assets/menu/menu-home.png" alt="Home" class="menu-3d-sticker center-home-3d-sticker" style="width: 42px; height: 42px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Home</span>
       </a>
@@ -251,7 +224,7 @@
       <!-- 4. Wallet Page Link (Active - Between Home and Profile) -->
       <a href="../wallet/index.html" class="below-menu-item active" id="menuWallet" title="Wallet">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-wallet.png" alt="Wallet" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
+          <img src="../../assets/menu/menu-wallet.png" alt="Wallet" class="menu-3d-sticker" style="width: 36px; height: 36px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Wallet</span>
       </a>
@@ -259,7 +232,7 @@
       <!-- 5. Profile Page Link -->
       <a href="../profile/index.html" class="below-menu-item" id="menuProfile" title="Profile">
         <div class="menu-icon-wrap">
-          <img src="../../assets/menu/nav-profile.png" alt="Profile" class="menu-3d-sticker" style="width: 32px; height: 32px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
+          <img src="../../assets/menu/menu-profile.png" alt="Profile" class="menu-3d-sticker" style="width: 36px; height: 36px; object-fit: contain; display: block; pointer-events: none;" decoding="async" />
         </div>
         <span class="menu-label">Profile</span>
       </a>

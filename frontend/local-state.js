@@ -768,6 +768,39 @@ async function sendPasswordReset(email) {
   return { ok: false, error: 'Email required' };
 }
 
+async function saveAppSettingsToCloud(patch = {}) {
+  const cur = getAppSettings();
+  const next = { ...cur, ...patch, updatedAt: Date.now() };
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+  try {
+    window.dispatchEvent(new CustomEvent('settings:changed', { detail: next }));
+  } catch (e) {}
+  if (window.TapEngine && typeof window.TapEngine.refreshAllTaskViews === 'function') {
+    try { window.TapEngine.refreshAllTaskViews(); } catch (e) {}
+  }
+  if (rtdb && sdkSet && sdkRef) {
+    try {
+      await ensureAuthReady(2000);
+      await sdkSet(sdkRef(rtdb, 'system/app_settings'), next);
+    } catch (e) {}
+  }
+  return next;
+}
+
+async function saveCloudTasks(tasksArr = []) {
+  const arr = Array.isArray(tasksArr) ? tasksArr : [];
+  const ts = Date.now();
+  localStorage.setItem('task_game_tasks_updated_at', String(ts));
+  syncTasksToLocalAndBroadcast(arr);
+  if (rtdb && sdkSet && sdkRef) {
+    try {
+      await ensureAuthReady(2000);
+      await sdkSet(sdkRef(rtdb, 'system/tasks_config'), { tasks: arr, updatedAt: ts });
+    } catch (e) {}
+  }
+  return arr;
+}
+
 const localStateApi = {
   app,
   analytics,
@@ -776,6 +809,8 @@ const localStateApi = {
   firebaseConfig,
   getEffectivePlayerUid,
   getAppSettings,
+  saveAppSettingsToCloud,
+  saveCloudTasks,
   atomicBalanceMutation,
   listenToCloudTasks,
   listenToAppSettings,
